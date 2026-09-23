@@ -1,0 +1,204 @@
+package io.github.aremn.arena;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.fml.ModList;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
+
+/**
+ * Local HTTP API the MCP server talks to. Bound to loopback only.
+ *
+ * Every handler that touches the game runs on the client thread via {@link #onClient};
+ * the HTTP thread only parses, waits and serialises.
+ */
+final class ArenaServer {
+    static final Gson GSON = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
+    private static final int DEFAULT_PORT = 25590;
+    private static final long CLIENT_TIMEOUT_MS = 10_000;
+
+    interface Handler {
+        JsonObject handle(JsonObject body) throws Exception;
+    }
+
+    private ArenaServer() {
+    }
+
+    static void start() {
+        int port = Integer.getInteger("arena.port", DEFAULT_PORT);
+        try {
+            // Explicit IPv4: the pack's launch profile sets preferIPv6Addresses, which turns
+            // getLoopbackAddress() into ::1 and leaves 127.0.0.1 unreachable.
+            HttpServer http = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 0);
+            http.setExecutor(Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "arena-http");
+                t.setDaemon(true);
+                return t;
+            }));
+
+            route(http, "/ping", false, body -> onClient(ArenaServer::ping));
+            route(http, "/state", false, body -> onClient(StateReader::read));
+            route(http, "/baritone", true, body -> {
+                String command = str(body, "command");
+                return onClient(requireBaritone(() -> BaritoneBridge.execute(command)));
+            });
+            route(http, "/baritone/status", false, body -> {
+                long since = num(body, "since", 0);
+                return onClient(requireBaritone(() -> BaritoneBridge.status(since)));
+            });
+            route(http, "/baritone/stop", true, body -> onClient(requireBaritone(BaritoneBridge::stop)));
+
+            http.start();
+            ArenaMod.LOG.info("Arena API listening on 127.0.0.1:{}", port);
+        } catch (IOException e) {
+            ArenaMod.LOG.error("Arena API failed to start on port {}", port, e);
+        }
+    }
+
+    private static JsonObject ping() {
+        Minecraft mc = Minecraft.getInstance();
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        o.addProperty("inWorld", mc.player != null);
+        o.addProperty("baritone", baritoneLoaded());
+        return o;
+    }
+
+    static boolean baritoneLoaded() {
+        return ModList.get().isLoaded("baritoe");
+    }
+
+    /** Checked before BaritoneBridge is touched, so a missing Baritone is an error, not a class-loading crash. */
+    private static Supplier<JsonObject> requireBaritone(Supplier<JsonObject> task) {
+        if (!baritoneLoaded()) {
+            throw new IllegalStateException("Baritone is not installed");
+        }
+        if (Minecraft.getInstance().player == null) {
+            throw new IllegalStateException("not in a world");
+        }
+        return task;
+    }
+
+    /** Runs on the client thread and waits for the result. */
+    static JsonObject onClient(Supplier<JsonObject> task) throws Exception {
+        try {
+            return Minecraft.getInstance().submit(task).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            throw new IllegalStateException("client thread did not answer in " + CLIENT_TIMEOUT_MS + " ms");
+        } catch (java.util.concurrent.ExecutionException e) {
+            throw e.getCause() instanceof Exception ex ? ex : e;
+        }
+    }
+
+    private static void route(HttpServer http, String path, boolean post, Handler handler) {
+        http.createContext(path, exchange -> {
+            // createContext matches by prefix; keep routes exact.
+            if (!exchange.getRequestURI().getPath().equals(path)) {
+                send(exchange, 404, error("no such endpoint"));
+                return;
+            }
+            String method = exchange.getRequestMethod();
+            if (post != method.equals("POST") || !(method.equals("GET") || method.equals("POST"))) {
+                send(exchange, 405, error((post ? "POST" : "GET") + " expected"));
+                return;
+            }
+            long started = System.nanoTime();
+            JsonObject body = new JsonObject();
+            JsonObject result;
+            int code = 200;
+            try {
+                body = post ? readBody(exchange) : readQuery(exchange);
+                result = handler.handle(body);
+            } catch (IllegalArgumentException e) {
+                code = 400;
+                result = error(e.getMessage());
+            } catch (Exception e) {
+                code = 500;
+                result = error(e.getClass().getSimpleName() + ": " + e.getMessage());
+                ArenaMod.LOG.warn("Arena API {} failed", path, e);
+            }
+            send(exchange, code, result);
+            RunLog.record(method, path, body, result, code, (System.nanoTime() - started) / 1_000_000);
+        });
+    }
+
+    private static JsonObject readBody(HttpExchange exchange) throws IOException {
+        try (InputStream in = exchange.getRequestBody()) {
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
+            if (text.isEmpty()) {
+                return new JsonObject();
+            }
+            JsonElement parsed = JsonParser.parseString(text);
+            if (!parsed.isJsonObject()) {
+                throw new IllegalArgumentException("body must be a JSON object");
+            }
+            return parsed.getAsJsonObject();
+        }
+    }
+
+    private static JsonObject readQuery(HttpExchange exchange) {
+        JsonObject o = new JsonObject();
+        String query = exchange.getRequestURI().getRawQuery();
+        if (query == null) {
+            return o;
+        }
+        for (String pair : query.split("&")) {
+            int eq = pair.indexOf('=');
+            if (eq > 0) {
+                o.addProperty(URLDecoder.decode(pair.substring(0, eq), StandardCharsets.UTF_8),
+                        URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8));
+            }
+        }
+        return o;
+    }
+
+    private static void send(HttpExchange exchange, int code, JsonObject payload) throws IOException {
+        byte[] bytes = GSON.toJson(payload).getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+        exchange.sendResponseHeaders(code, bytes.length);
+        try (OutputStream out = exchange.getResponseBody()) {
+            out.write(bytes);
+        }
+    }
+
+    static JsonObject error(String message) {
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", false);
+        o.addProperty("error", message);
+        return o;
+    }
+
+    static String str(JsonObject body, String key) {
+        if (!body.has(key) || body.get(key).isJsonNull()) {
+            throw new IllegalArgumentException("missing '" + key + "'");
+        }
+        return body.get(key).getAsString();
+    }
+
+    static long num(JsonObject body, String key, long fallback) {
+        if (!body.has(key)) {
+            return fallback;
+        }
+        try {
+            return body.get(key).getAsLong();
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("'" + key + "' must be a number");
+        }
+    }
+}

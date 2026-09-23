@@ -1,0 +1,21 @@
+package io.github.aremn.arena;
+
+import com.mojang.logging.LogUtils;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import org.slf4j.Logger;
+
+@Mod(ArenaMod.MOD_ID)
+public final class ArenaMod {
+    public static final String MOD_ID = "arena";
+    public static final Logger LOG = LogUtils.getLogger();
+
+    public ArenaMod() {
+        // The agent drives a real client; a dedicated server has nothing to offer here.
+        if (FMLEnvironment.dist != Dist.CLIENT) {
+            return;
+        }
+        ArenaServer.start();
+    }
+}
