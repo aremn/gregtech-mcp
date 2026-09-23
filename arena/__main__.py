@@ -3,7 +3,8 @@
     python -m arena run [--budget-min 300] [--stall-min 90] [--category scratch|experience] [--dev] ...
     python -m arena check-isolation     verify the Player sees nothing but the arena tools
     python -m arena verify <protocol.jsonl>
-    python -m arena game up|down|pause|resume
+    python -m arena stop <run-id>       end a running run cleanly (summary, referee end)
+    python -m arena game up|down|pause|resume|lock|unlock
     python -m arena deploy              build the mod and install it into the instance
     python -m arena publish <run-id>    copy a finished run's public artifacts into runs/
 """
@@ -106,12 +107,15 @@ def main():
     v = sub.add_parser("verify")
     v.add_argument("protocol", type=Path)
 
+    st = sub.add_parser("stop")
+    st.add_argument("run_id")
+
     sub.add_parser("deploy")
     pb = sub.add_parser("publish")
     pb.add_argument("run_id")
 
     g = sub.add_parser("game")
-    g.add_argument("action", choices=["up", "down", "pause", "resume"])
+    g.add_argument("action", choices=["up", "down", "pause", "resume", "lock", "unlock"])
 
     args = ap.parse_args()
 
@@ -127,13 +131,20 @@ def main():
         start(cfg, args)
     elif args.cmd == "check-isolation":
         sys.exit(0 if check_isolation(cfg, args.model) else 1)
+    elif args.cmd == "stop":
+        target = cfg.runs_root / args.run_id
+        if not target.exists():
+            raise SystemExit(f"no run {args.run_id} in {cfg.runs_root}")
+        (target / "stop").touch()
+        print(f"stop requested; the orchestrator of {args.run_id} ends the run within a few seconds")
     elif args.cmd == "deploy":
         deploy(cfg)
     elif args.cmd == "publish":
         publish(cfg, args.run_id)
     elif args.cmd == "game":
         game = Game(cfg)
-        {"up": game.ensure_running, "down": game.kill, "pause": game.pause, "resume": game.resume}[args.action]()
+        {"up": game.ensure_running, "down": game.kill, "pause": game.pause, "resume": game.resume,
+         "lock": lambda: game.set_locked(True), "unlock": lambda: game.set_locked(False)}[args.action]()
 
 
 if __name__ == "__main__":

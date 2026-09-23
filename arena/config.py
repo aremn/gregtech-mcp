@@ -19,6 +19,7 @@ class Config:
     mcp_python: Path
     java_home: Path | None
     proxy: str | None
+    window: dict
 
     @property
     def api(self) -> str:
@@ -54,6 +55,7 @@ def load() -> Config:
         mcp_python=Path(raw.get("mcp_python", mcp_python)),
         java_home=Path(raw["java_home"]) if raw.get("java_home") else None,
         proxy=raw.get("proxy") or None,
+        window={"corner": "top-right", "width": 960, "height": 540} | raw.get("window", {}),
     )
 
 

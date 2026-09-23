@@ -1,12 +1,12 @@
 """Controlling the game client through the mod's orchestrator endpoints."""
 
 import json
-import re
 import subprocess
 import time
 import urllib.error
 import urllib.request
 
+from . import desktop
 from .config import ROOT, Config
 
 DETACHED = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -18,6 +18,9 @@ class Game:
     def __init__(self, cfg: Config, log=print):
         self.cfg = cfg
         self.log = log
+        # While True, the game window gets no mouse/keyboard input from the person at the computer.
+        self.locked = False
+        self._placed: set[int] = set()
 
     def api(self, method: str, path: str, body: dict | None = None, timeout: float = 10.0) -> dict | None:
         """None when the game is not reachable."""
@@ -44,16 +47,54 @@ class Game:
     def state(self) -> dict | None:
         return self.api("GET", "/state")
 
-    def launch(self):
+    # ------------------------------------------------------------ window
+
+    def _window(self, hwnd: int):
+        w = self.cfg.window
+        if hwnd not in self._placed:
+            desktop.place(hwnd, w["corner"], w["width"], w["height"])
+            self._placed.add(hwnd)
+        desktop.lock_input(hwnd, self.locked)
+
+    def guard_window(self):
+        """Keeps the game window in its corner and its input locked/unlocked as required."""
+        pid = desktop.listener_pid(self.cfg.api_port)
+        if pid:
+            for hwnd in desktop.java_windows(pid):
+                self._window(hwnd)
+
+    def set_locked(self, locked: bool):
+        self.locked = locked
+        self.guard_window()
+
+    # ------------------------------------------------------------ lifecycle
+
+    def launch(self, timeout: float = 300):
+        """Starts the game and waits for the API. Keeps the window in its corner and hands focus back."""
         self.log(f"launching game: {' '.join(self.cfg.launch_command)}")
+        focus = desktop.foreground()
+        before = desktop.java_windows()
         subprocess.Popen(self.cfg.launch_command, cwd=ROOT, creationflags=DETACHED,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            new = desktop.java_windows() - before
+            for hwnd in new:
+                self._window(hwnd)
+            if new and desktop.foreground() in new:
+                desktop.restore_focus(focus)
+            if self.api("GET", "/ping", timeout=2):
+                self.guard_window()
+                return
+            time.sleep(0.5)
+        raise TimeoutError(f"timed out after {timeout:.0f}s waiting for the arena API")
 
     def ensure_running(self, timeout: float = 300):
         """Game up and the arena API answering; launches it if needed."""
         if self.api("GET", "/ping") is None:
-            self.launch()
-            self.wait("arena API", lambda: self.api("GET", "/ping"), timeout, every=3)
+            self.launch(timeout)
+        else:
+            self.guard_window()
 
     def at_title(self) -> bool:
         s = self.state()
@@ -99,9 +140,9 @@ class Game:
         return self._set_paused(False)
 
     def kill(self):
-        """Kills whatever process listens on the API port (the game client)."""
-        out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True).stdout
-        pids = {m.group(1) for m in re.finditer(rf"127\.0\.0\.1:{self.cfg.api_port}\s+\S+\s+LISTENING\s+(\d+)", out)}
-        for pid in pids:
+        """Kills the process listening on the API port (the game client)."""
+        pid = desktop.listener_pid(self.cfg.api_port)
+        if pid:
             self.log(f"killing game pid {pid}")
-            subprocess.run(["taskkill", "/PID", pid, "/T", "/F"], capture_output=True)
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
+        self._placed.clear()

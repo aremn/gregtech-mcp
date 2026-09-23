@@ -29,6 +29,7 @@ If something is broken in a way that needs a code change, stop the run and repor
    `python -m arena run --budget-min 300 --stall-min 90 --category scratch`
    The orchestrator launches the game, creates the world, starts the Referee and runs Player episodes by itself.
 4. **Watch** `<runs_root>/<run-id>/orchestrator.log` every 10–20 minutes. Only intervene if the orchestrator process itself died: then report, do not restart the run.
+   From launch to the end of the run the game window sits in a screen corner with its mouse/keyboard input disabled, so nobody at the computer can disturb it. If the human asks to stop early: `python -m arena stop <run-id>` (clean end with summary). `python -m arena game unlock` gives the window back if a run crashed while locked.
 5. **When the run finishes:**
    - `python -m arena verify <runs_root>/<run-id>/protocol.jsonl` must print `ok`.
    - `python -m arena publish <run-id>` copies the public artifacts into `runs/<run-id>/`.

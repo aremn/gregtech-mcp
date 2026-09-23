@@ -143,7 +143,10 @@ class Run:
                 if events != progress_seen:
                     progress_seen, last_progress_active = events, now_active
                 reason = None
-                if now_active >= budget_s:
+                self.game.guard_window()  # corner + input lock, in case anything undid them
+                if self.stop_requested():
+                    reason = "operator_stop"
+                elif now_active >= budget_s:
                     reason = "budget"
                 elif now_active - last_progress_active >= stall_s:
                     reason = "stalled"
@@ -175,10 +178,15 @@ class Run:
                 wait = (res.reset_at - time.time() + 60) if res.reset_at else RATE_LIMIT_FALLBACK_WAIT_S
                 wait = max(60.0, wait)
                 self.log(f"rate limited; game paused, waiting {wait / 60:.0f} min (not counted)")
-                time.sleep(wait)
+                until = time.monotonic() + wait
+                while time.monotonic() < until and not self.stop_requested():
+                    time.sleep(10)
+                if self.stop_requested():
+                    end_reason = "operator_stop"
+                    break
                 continue  # the wait itself is not counted
 
-            if res.stopped_by in ("budget", "stalled"):
+            if res.stopped_by in ("budget", "stalled", "operator_stop"):
                 end_reason = res.stopped_by
                 break
             if res.stopped_by == "game_down" or self.game.api("GET", "/ping", timeout=5) is None:
@@ -223,8 +231,13 @@ class Run:
         self.game.load_world(self.world)
         self.game.pause()
 
+    def stop_requested(self) -> bool:
+        """`python -m arena stop <run>` drops this file; the run then ends cleanly with a summary."""
+        return (self.paths.root / "stop").exists()
+
     def finish(self, reason: str, active_s: float, episodes: int):
         self.game.pause()
+        self.game.set_locked(False)
         (self.paths.root / "referee.stop").touch()
         try:
             self.referee.wait(timeout=30)
@@ -245,7 +258,12 @@ class Run:
 def start(cfg: Config, opts):
     run = Run(cfg, opts)
     run.prepare()
-    run.start_world()
-    run.start_referee()
-    run.play()
+    # From launch to the end of the run the person at the computer cannot touch the game window.
+    run.game.locked = True
+    try:
+        run.start_world()
+        run.start_referee()
+        run.play()
+    finally:
+        run.game.set_locked(False)
     return run
