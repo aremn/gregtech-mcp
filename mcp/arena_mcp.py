@@ -160,6 +160,89 @@ async def wait_idle(timeout_s: float = 120.0) -> dict[str, Any]:
     return status
 
 
+@mcp.tool()
+async def open_inventory() -> dict[str, Any]:
+    """Open your inventory screen (with the 2x2 crafting grid). Returns the same as `screen`."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/screen/open_inventory")
+
+
+@mcp.tool()
+async def screen() -> dict[str, Any]:
+    """Describe the open container screen: every slot with its menu index (`slot`), owner and item, plus the carried stack.
+
+    Owner "player" is your own inventory as shown in this screen. Other owners are the block's slots
+    (crafting grid, furnace, machine, chest ...). Menu indices differ between screens.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("GET", "/screen")
+
+
+@mcp.tool()
+async def click_slot(slot: int, button: int = 0, mode: str = "pickup") -> dict[str, Any]:
+    """Click a slot of the open screen, exactly like a mouse click.
+
+    mode "pickup": button 0 = left click (pick up / put down the whole stack), 1 = right click (half / one item).
+    mode "quick_move": shift-click, moves the stack between the container and your inventory.
+    mode "swap": swap the slot with hotbar slot `button` (0-8).
+    mode "throw": drop from the slot (button 1 = whole stack).  Use slot -999 with "pickup" to drop the carried stack.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/screen/click", json={"slot": slot, "button": button, "mode": mode})
+
+
+@mcp.tool()
+async def craft(item: str, times: int = 1) -> dict[str, Any]:
+    """Craft an item in the open inventory (2x2) or crafting table (3x3), like the recipe viewer's "+" button.
+
+    Moves the ingredients from your inventory into the grid and takes the result, `times` times (max 64).
+    `item` is a registry id such as "minecraft:crafting_table". Reports what is missing if it cannot.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/craft", json={"item": item, "times": times})
+
+
+@mcp.tool()
+async def close_screen() -> dict[str, Any]:
+    """Close the open screen (inventory, crafting table, machine ...)."""
+    return await _call("POST", "/screen/close")
+
+
+@mcp.tool()
+async def select_hotbar(slot: int) -> dict[str, Any]:
+    """Hold the item in hotbar slot 0-8 (inventory slots 0-8)."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/hotbar", json={"slot": slot})
+
+
+@mcp.tool()
+async def use_block(x: int, y: int, z: int, face: str) -> dict[str, Any]:
+    """Right-click a face of the block at x y z with the held item.
+
+    Opens crafting tables, furnaces and machines; with a block in hand, places it against that face.
+    face: up, down, north, south, east, west. The face must be within reach (~4.5 blocks) and visible.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/use", json={"x": x, "y": y, "z": z, "face": face})
+
+
+@mcp.tool()
+async def break_block(x: int, y: int, z: int) -> dict[str, Any]:
+    """Break the block at x y z with the held item, like holding the attack button (up to 30 s).
+
+    The block must be within reach and visible. Drops land on the ground; walk over them (e.g. Baritone goto) to pick them up.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/break", json={"x": x, "y": y, "z": z}, timeout=40.0)
+
+
 # ---------------------------------------------------------------- run
 
 @mcp.tool()
