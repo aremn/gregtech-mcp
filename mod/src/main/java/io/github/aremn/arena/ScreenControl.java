@@ -219,7 +219,12 @@ final class ScreenControl {
         }
         ItemStack result = t.menu.getSlot(0).getItem();
         if (!result.isEmpty() && result.is(t.target)) {
+            int before = mc.player.getInventory().countItem(t.target);
             mc.gameMode.handleInventoryMouseClick(t.menu.containerId, 0, 0, ClickType.QUICK_MOVE, mc.player);
+            if (mc.player.getInventory().countItem(t.target) <= before) {
+                finishCraft(t, "no room in your inventory for the result; free a slot first");
+                return;
+            }
             t.made++;
             t.filled = false;
             if (t.made >= t.times) {

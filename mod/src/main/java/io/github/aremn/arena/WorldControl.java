@@ -66,6 +66,11 @@ final class WorldControl {
     static JsonObject pause() {
         Minecraft mc = Minecraft.getInstance();
         requireWorld(mc);
+        // The pause menu does not open over another screen (a furnace the Player left open, say).
+        if (mc.screen != null && !mc.screen.isPauseScreen()) {
+            mc.player.closeContainer();
+            mc.setScreen(null);
+        }
         mc.pauseGame(false);
         return paused(true);
     }

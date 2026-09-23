@@ -194,7 +194,7 @@ final class ActionControl {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = ScreenControl.requirePlayer(mc);
         if (mc.screen != null) {
-            throw new IllegalStateException("close the open screen first");
+            throw new IllegalStateException("close the open screen first (" + mc.screen.getClass().getSimpleName() + " is open)");
         }
         if (!(p.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem)) {
             throw new IllegalStateException("hold a placeable block first (select_hotbar)");
@@ -213,7 +213,9 @@ final class ActionControl {
             BlockPos target = ground.above();
             var groundState = mc.level.getBlockState(ground);
             var targetState = mc.level.getBlockState(target);
-            boolean solidGround = !groundState.isAir() && !groundState.canBeReplaced() && groundState.isFaceSturdy(mc.level, ground, Direction.UP);
+            boolean solidGround = !groundState.isAir() && !groundState.canBeReplaced() && groundState.isFaceSturdy(mc.level, ground, Direction.UP)
+                    // Right-clicking a table, furnace or machine opens it instead of placing on it.
+                    && groundState.getMenuProvider(mc.level, ground) == null && mc.level.getBlockEntity(ground) == null;
             boolean freeTarget = targetState.isAir() || targetState.canBeReplaced();
             boolean clearOfPlayer = !p.getBoundingBox().intersects(new net.minecraft.world.phys.AABB(target));
             if (!solidGround || !freeTarget || !clearOfPlayer) {
@@ -230,7 +232,11 @@ final class ActionControl {
                 p.swing(InteractionHand.MAIN_HAND);
             }
             JsonObject o = new JsonObject();
-            o.addProperty("ok", r.consumesAction());
+            boolean placed = !mc.level.getBlockState(target).isAir() && !mc.level.getBlockState(target).canBeReplaced();
+            o.addProperty("ok", r.consumesAction() && placed);
+            if (!placed) {
+                o.addProperty("error", "the block was not placed there");
+            }
             o.addProperty("placed", item);
             o.addProperty("x", target.getX());
             o.addProperty("y", target.getY());

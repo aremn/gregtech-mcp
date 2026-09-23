@@ -35,6 +35,8 @@ final class BaritoneBridge {
         Settings s = BaritoneAPI.getSettings();
         // No x-ray: ores are only targeted once actually seen (docs/RULES.md).
         s.legitMine.value = true;
+        // Stop using a tool before it breaks, as a careful player would.
+        s.itemSaver.value = true;
 
         Consumer<Component> chat = s.logger.value;
         s.logger.value = msg -> {
