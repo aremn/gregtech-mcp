@@ -1,0 +1,16 @@
+# build
+mod/build/
+mod/.gradle/
+mod/run/
+mod/libs/*.jar
+**/__pycache__/
+.venv/
+*.pyc
+
+# machine-local: how this machine launches the game, private denylists, tokens
+local/
+arena.local.json
+
+# runs keep sanitised logs and reports, never raw game data
+runs/*/saves/
+runs/*/raw/

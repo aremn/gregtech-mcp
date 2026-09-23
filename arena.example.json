@@ -1,0 +1,7 @@
+{
+  "_comment": "Copy to arena.local.json (gitignored) and fill in for your machine.",
+  "game_dir": "C:/path/to/your/instance",
+  "launch_command": ["path/to/your/launcher", "--args"],
+  "api_port": 25590,
+  "runs_root": "C:/arena-runs"
+}
