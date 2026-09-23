@@ -1,0 +1,96 @@
+# Architecture
+
+## Components
+
+```
+Operator (Claude Code, full tools)            Referee (python -m arena.referee)
+   │ python -m arena run start                   │ polls /referee/* every few s
+   ▼                                              │ hash-chained protocol.jsonl
+Orchestrator (python -m arena) ──────────────────┤
+   │ launches game via arena.local.json           │
+   │ POST /world/create (title screen only)       ▼
+   │ spawns Player episodes             Game client + integrated server
+   ▼                                     └ mod `arena` (127.0.0.1)
+Player (headless Claude Code)                  /state /baritone ...   ← player senses & hands
+   │ MCP stdio                                  /world/* /game/*       ← orchestrator only
+   ▼                                            /referee/*             ← referee only
+mcp/arena_mcp.py ── exposes only player endpoints + notes/recipes/quests
+```
+
+## Trust boundaries
+
+**The Player is the only party whose play counts, and it has no shell.** It is started as
+a headless Claude Code process with:
+
+| Flag / env | Effect |
+|---|---|
+| `--system-prompt-file player/SYSTEM.md` | Replaces the default coding-assistant prompt |
+| `--strict-mcp-config --mcp-config <run>/mcp.json` | The arena MCP server is the only MCP server; account connectors are not loaded |
+| `--permission-mode dontAsk --allowedTools "mcp__arena__*"` | Every other tool (Bash, Read, Write, Web*) is denied without prompting |
+| `--setting-sources ""` + `--settings player/settings.json` | Ignores user/project settings of the host machine |
+| `CLAUDE_CONFIG_DIR=<run>/claude-config` | Fresh config: no host memory, no host CLAUDE.md, no history |
+| cwd `<runs_root>/<run>/player`, outside the user profile | No CLAUDE.md files are discovered from parent directories |
+| `CLAUDE_CODE_OAUTH_TOKEN` from `local/` | Auth without touching the host's config dir |
+
+Everything the Player can do goes through `mcp/arena_mcp.py`, which forwards only the
+player endpoints of the mod. Those endpoints act like a player: slot clicks, use/attack,
+Baritone. They never mutate the world directly. World-creation, pause and referee
+endpoints exist in the same mod but are not reachable through MCP.
+
+A pre-run smoke test (`python -m arena check-isolation`) asks a Player session to list its
+tools and quote its instructions; the run refuses to start if anything beyond `mcp__arena__*`
+shows up.
+
+**The Operator has full tools and is not trusted to be honest; it is made accountable.**
+- The protocol records the repo commit; a dirty working tree marks the run unofficial.
+- The Referee writes `protocol.jsonl` where each line carries the SHA-256 of the previous one.
+- The world is saved and archived at every milestone; anyone can open the save and check.
+- The action log is written by the mod, not by any agent.
+- The Operator prompt forbids touching the game after start except restarting a crashed client, which is itself logged.
+
+## Episodes and memory
+
+GregTech does not fit into a context window. Instead of relying on automatic compaction,
+a run is split into **episodes**: each is a fresh Player session that starts by reading its
+notes and must leave them updated. An episode ends when the Player yields, hits the
+per-episode turn cap, or the context is nearly full. The Orchestrator then starts the next
+one with the remaining budget. Losing everything not written down is the design, not an
+accident: it forces the Player to keep real memory.
+
+| Memory | Where | Tools | Lifetime |
+|---|---|---|---|
+| Run notes | `<run>/memory/*.md` | `notes_list`, `notes_read`, `notes_write` | One run |
+| Knowledge base | `knowledge/` in the repo, copied read-only into the run | `knowledge_read` | Across runs, category *with experience* only |
+
+After a run, a **retro** episode may propose updates to the knowledge base; the Operator
+commits them, and the next run records which knowledge-base commit it started from.
+
+Large reference data never lives in context. The Player looks it up on demand:
+`recipes` / `uses` (the in-game recipe viewer), `quests` (the quest book), `state` / `scan`.
+
+## Recipe viewer parity
+
+The recipe tools return exactly what a human sees in the pack's recipe viewer (EMI/JEI):
+recipes from the client recipe manager, including GregTech machine recipes with EU/t,
+duration and circuit number. Search by name or id, recipes producing an item, recipes
+consuming an item. No recursive crafting-tree calculator: the Player plans itself.
+
+## Quests
+
+The `quests` tool exposes the pack's quest book as the player sees it: chapters, quests,
+descriptions, tasks, completion checkmarks. The Player's prompt presents quests as hints
+from the pack authors, not as orders.
+
+## Budget and scoring
+
+- Budget: **5 hours of active time** per run. Time spent waiting on subscription rate
+  limits or a crashed client is excluded; the game is paused during such waits.
+- The game is **not** paused while the Player thinks: like a human, thinking costs game time.
+- Early stop: no new quest completed for 90 minutes → run closed as *stalled*.
+- Score: the furthest milestone reached within budget, plus active time to each milestone.
+
+## Referee
+
+The Referee reads authoritative server-side state through the mod's `/referee/*`
+endpoints (inventory, game mode, difficulty, cheats flag, command usage, quest progress)
+and awards milestones defined in `docs/RULES.md`. It never exposes anything to the Player.

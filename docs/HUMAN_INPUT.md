@@ -1,0 +1,38 @@
+# Human input log
+
+The arena's code, tools, run protocol and the Player's playbook are written by Claude.
+A human (the project owner) sets goals and constraints, approves forks, operates the
+machine and reports bugs. Every message from the human that shaped the project is
+logged here, one line each, so the "Claude built it" claim can be judged on the record.
+
+Categories:
+- **goal**: what to achieve
+- **constraint**: limits (budget, legal, privacy)
+- **decision**: a choice between options Claude proposed
+- **direction**: design direction not proposed by Claude
+- **approval**: go-ahead for an action (downloads, publishing)
+- **bug**: a problem report
+- **game**: GregTech/Minecraft knowledge
+- **process**: how to work (commit style etc.)
+
+Human-written lines of code: 0.
+
+| Date | Category | Input |
+|---|---|---|
+| 2026-09-23 | goal | Be the first to take an AI agent through GregTech tiers in GCPM and publish an open arena; the pre-existing idea card lists tiers, Baritone + own mod + MCP as the approach |
+| 2026-09-23 | goal | "Pull the plan, let's start trying, I need a detailed plan" |
+| 2026-09-23 | approval | Downloads: Baritone 1.10.5, Forge MDK + Gradle deps, MCP SDK |
+| 2026-09-23 | decision | No x-ray: Baritone `legitMine`, perception limited to what is visible (Claude's recommended option) |
+| 2026-09-23 | process | Commits strictly follow Conventional Commits 1.0.0 |
+| 2026-09-23 | bug | "The game is at the title screen but your task is still hanging" (API bound to IPv6 only) |
+| 2026-09-23 | direction | This session builds the tool, not a run: Claude designs both the Player's hands and how it plays; runs happen in new sessions from a prompt Claude writes, reporting back. A run session must launch the game and create the world itself |
+| 2026-09-23 | constraint | The Player sees the same repo and must have no way to cheat or influence the referee |
+| 2026-09-23 | constraint | Public repo for reproducibility; no personal data from the host machine may leak |
+| 2026-09-23 | direction | GregTech is huge: context will not fit, the Player must rely on memory; asked for options. Staged goals: reach LV, then MV, then push further and faster; time as the loss condition |
+| 2026-09-23 | direction | Asked how to keep the claim "Claude built the tools itself" honest while still steering; asked for proposals |
+| 2026-09-23 | decision | Memory: run notes + cross-run knowledge base, two result categories (Claude's recommended option) |
+| 2026-09-23 | decision | Budget 5 h of active time instead of the proposed 8 h; start with a 1 h trial; early stops |
+| 2026-09-23 | decision | No web for the Player |
+| 2026-09-23 | game | Use the in-game recipe viewer instead: GregTech has many diverging versions, so only what is really in the game is reliable. Must stay at human parity (what a player can click through) |
+| 2026-09-23 | game | The pack's quest book is very good ("following it is 90% of success"), but the Player must treat it as hints, not instructions; fine if it concludes that by itself |
+| 2026-09-23 | constraint | Do not distribute the game or the instance and do not describe how it was launched; only state which modpack build was used |
