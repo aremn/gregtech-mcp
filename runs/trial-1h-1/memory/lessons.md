@@ -1,0 +1,17 @@
+- ACTIONS: only ~149 tool calls per episode. Each call counts. Use long baritone jobs, few state checks.
+- Ores are gtceu:* ids (gtceu:deepslate_iron_ore, gtceu:deepslate_copper_ore, gtceu:deepslate_chalcopyrite_ore, gtceu:deepslate_pyrite_ore ...). Vanilla ore ids found nothing. Raw pyrite smelts->iron ingot, raw chalcopyrite->copper ingot.
+- Baritone mine with no known ores digs tunnels far away. 'mine' logs from deep underground walked back to old tunnel and failed. 'surface' and far goto fail silently deep down.
+- Baritone only uses tools in HOTBAR; keep pickaxes in slots 0-8.
+- place_nearby: fails in 1-wide holes (break adjacent block first); if table/furnace adjacent it may open it instead of placing. Move away from interactive blocks. Verify with state.
+- Craft/place fail if a screen is secretly still open.
+- Furnace menu: 0 input,1 fuel,2 output; player invSlot N(9-35) -> menu N-6; hotbar invSlot N -> menu N+30.
+- Inventory menu: invSlot 9-35 -> same index; hotbar N -> 36+N. swap mode button=hotbar slot.
+- Planks: 4 per log by hand. Iron hammer: 6 iron+stick. Plate: hammer+2 ingots.
+- Quest chain intro: Hammer time -> Important Tools (wrench,file,saw) -> Onwards to Bronze (32 copper/tin, choice reward=pick tin) -> 24 bronze ingots -> Steam chapter.
+- Baritone branch-mine Y is setting legitMineYLevel (was -59!). Use `set legitMineYLevel 40` before `mine` for tin (cassiterite ~y10-80). 'mine N ...' with count stops instantly (counts other items) - use no count.
+- Furnace in deep tunnel had 8 pyrite left; left there. 10 iron ingots in inv (ep2).
+- Full inventory: craft tool says ok but nothing crafted. Offhand (inventory menu slot 45) is a free slot trick. Thrown items are re-picked if you stay.
+- place_nearby near a crafting table may OPEN it instead (reports 'placed' falsely). Prefer use_block on a ground block's top face with the block held.
+- quick_move of fuel moves the WHOLE stack; right-click (button 1) picks half.
+- `goto <y>` fails from caves. 'mine <logs>' from y40 found surface forest.
+- Iron tools break fast when baritone digs tunnels; hammer is used as pickaxe by baritone.

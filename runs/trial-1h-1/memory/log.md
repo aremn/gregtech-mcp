@@ -1,0 +1,3 @@
+ep1: logs, wood+stone pick, found Cu/chalcopyrite/pyrite/iron vein at -338,-33,-437 (y=-33). Made iron hammer + iron pickaxe. Wasted time: baritone wandered to old tunnel -392,-57,-673; ghost placements near tables. Ran out of actions (149/episode — budget actions carefully, batch calls!).
+ep2: collected pyrite iron (10 ingots). Baritone mined at y-59 (legitMineYLevel); set to 40 -> found cassiterite sand vein -92,41,-619. Hammer+iron pick broke. Mining logs brought me to forest -281,68,126; built base with table + 3 furnaces smelting copper/tin/stone. Inventory-full problem wasted many actions.
+ep2 end (~57min): milestone M0.5 Bronze ingot reached. Next: steam age (check recipes for small bronze boiler / steam machines; need hammer for plates: remake iron hammer).

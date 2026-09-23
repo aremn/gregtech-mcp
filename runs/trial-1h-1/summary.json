@@ -1,0 +1,26 @@
+{
+  "run": "trial-1h-1",
+  "end_reason": "player_idle",
+  "episodes": 5,
+  "active_minutes": 59.2,
+  "budget_minutes": 60,
+  "milestones": {
+    "T0": {
+      "name": "Four logs (smoke test)",
+      "ts": "2026-09-23T22:16:21+00:00",
+      "game_time": 769
+    },
+    "M0": {
+      "name": "Stone pickaxe",
+      "ts": "2026-09-23T22:18:14+00:00",
+      "game_time": 3019
+    },
+    "M0.5": {
+      "name": "Bronze ingot",
+      "ts": "2026-09-23T23:12:40+00:00",
+      "game_time": 68315
+    }
+  },
+  "violations": [],
+  "official": false
+}

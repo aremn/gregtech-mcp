@@ -1,0 +1,17 @@
+2026-09-24T01:14:37 run trial-1h-1 prepared at C:\arena-runs\trial-1h-1 (official=False)
+2026-09-24T01:14:39 launching game: python local/launch_arena.py
+2026-09-24T01:15:45 world arena-trial-1h-1 created, seed 207265507; paused until the Player starts
+2026-09-24T01:15:45 referee started (pid 20732)
+2026-09-24T01:15:47 episode 1 starting (active 0.0 min)
+2026-09-24T01:42:07 episode 1 ended after 26.3 min, 221 tool calls, exit 0, stop None
+2026-09-24T01:42:08 episode 2 starting (active 26.3 min)
+2026-09-24T02:14:26 warning: could not confirm game pause
+2026-09-24T02:14:26 episode 2 ended after 32.2 min, 222 tool calls, exit 0, stop None
+2026-09-24T02:14:27 episode 3 starting (active 58.5 min)
+2026-09-24T02:14:43 episode 3 ended after 0.2 min, 3 tool calls, exit 0, stop None
+2026-09-24T02:14:44 episode 4 starting (active 58.8 min)
+2026-09-24T02:14:59 episode 4 ended after 0.2 min, 2 tool calls, exit 0, stop None
+2026-09-24T02:15:00 episode 5 starting (active 59.0 min)
+2026-09-24T02:15:13 episode 5 ended after 0.2 min, 2 tool calls, exit 0, stop None
+2026-09-24T02:15:13 3 near-empty episodes in a row without progress; ending the run
+2026-09-24T02:15:16 run finished: player_idle; milestones ['T0', 'M0', 'M0.5']; violations 0
