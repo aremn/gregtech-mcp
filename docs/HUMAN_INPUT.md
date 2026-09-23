@@ -37,3 +37,4 @@ Human-written lines of code: 0.
 | 2026-09-23 | game | The pack's quest book is very good ("following it is 90% of success"), but the Player must treat it as hints, not instructions; fine if it concludes that by itself |
 | 2026-09-23 | constraint | Do not distribute the game or the instance and do not describe how it was launched; only state which modpack build was used |
 | 2026-09-23 | bug | Claude CLI login in a terminal fails with 403 while the desktop app and browser work; suspected proxy (confirmed: the CLI ignores OS proxy settings) |
+| 2026-09-24 | approval | Push and delete the backup branch at Claude's discretion; handle GitHub autonomously from now on |
