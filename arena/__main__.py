@@ -63,7 +63,14 @@ def deploy(cfg):
     if cfg.java_home:
         env["JAVA_HOME"] = str(cfg.java_home)
     gradlew = mod / ("gradlew.bat" if os.name == "nt" else "gradlew")
-    subprocess.run([str(gradlew), "build", "--console=plain", "-q"], cwd=mod, env=env, check=True)
+    args = [str(gradlew), "build", "--console=plain", "-q"]
+    if cfg.proxy:
+        # Gradle ignores HTTPS_PROXY; it needs JVM system properties.
+        from urllib.parse import urlparse
+        u = urlparse(cfg.proxy)
+        for scheme in ("http", "https"):
+            args += [f"-D{scheme}.proxyHost={u.hostname}", f"-D{scheme}.proxyPort={u.port}"]
+    subprocess.run(args, cwd=mod, env=env, check=True)
     jar = max((mod / "build" / "libs").glob("arena-*.jar"), key=lambda p: p.stat().st_mtime)
     mods = cfg.game_dir / "mods"
     for old in mods.glob("arena-*.jar"):
