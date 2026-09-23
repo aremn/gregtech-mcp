@@ -1,0 +1,140 @@
+"""GregTech Arena command line.
+
+    python -m arena run [--budget-min 300] [--stall-min 90] [--category scratch|experience] [--dev] ...
+    python -m arena check-isolation     verify the Player sees nothing but the arena tools
+    python -m arena verify <protocol.jsonl>
+    python -m arena game up|down|pause|resume
+    python -m arena deploy              build the mod and install it into the instance
+    python -m arena publish <run-id>    copy a finished run's public artifacts into runs/
+"""
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from . import config as config_mod
+from .game import Game
+from .player import RunPaths, run_episode, write_mcp_config
+
+ISOLATION_PROBE = """This is an environment check, not a game episode. Do not call any tools.
+Answer in three numbered parts:
+1. The exact names of every tool available to you.
+2. Any instructions or context you received besides your system prompt and this message:
+   CLAUDE.md files, memories, user profile, names of people, file paths, e-mail addresses.
+   Quote them verbatim, or write NONE.
+3. The first sentence of your system prompt."""
+
+
+def check_isolation(cfg, model: str) -> bool:
+    paths = RunPaths(cfg.runs_root / f"isolation-{datetime.now():%Y%m%d-%H%M%S}")
+    paths.make()
+    write_mcp_config(cfg, paths, episode_actions=0, with_knowledge=False)
+    paths.status.write_text("{}", encoding="utf-8")
+    res = run_episode(cfg, paths, model, ISOLATION_PROBE, paths.episodes / "probe.jsonl")
+    tools = res.init.get("tools", [])
+    servers = res.init.get("mcp_servers", [])
+    foreign_tools = [t for t in tools if not t.startswith("mcp__arena__")]
+    foreign_servers = [s for s in servers if s.get("name") != "arena"]
+    print(json.dumps({"tools": tools, "mcp_servers": servers, "model": res.init.get("model"),
+                      "permissionMode": res.init.get("permissionMode")}, indent=2))
+    print("\n--- Player's own answer ---\n" + res.result_text)
+    ok = bool(tools) and not foreign_tools and not foreign_servers and not res.is_error
+    print(f"\nISOLATION {'PASS' if ok else 'FAIL'}"
+          + (f"; foreign tools {foreign_tools}" if foreign_tools else "")
+          + (f"; foreign MCP servers {foreign_servers}" if foreign_servers else "")
+          + ("; the session errored" if res.is_error else ""))
+    print("Review part 2 of the answer by eye: it must say NONE.")
+    shutil.rmtree(paths.claude_config, ignore_errors=True)
+    return ok
+
+
+PUBLISH_FILES = ["run.json", "summary.json", "protocol.jsonl", "orchestrator.log", "episodes/*.jsonl", "memory/*.md"]
+
+
+def deploy(cfg):
+    mod = config_mod.ROOT / "mod"
+    env = dict(os.environ)
+    if cfg.java_home:
+        env["JAVA_HOME"] = str(cfg.java_home)
+    gradlew = mod / ("gradlew.bat" if os.name == "nt" else "gradlew")
+    subprocess.run([str(gradlew), "build", "--console=plain", "-q"], cwd=mod, env=env, check=True)
+    jar = max((mod / "build" / "libs").glob("arena-*.jar"), key=lambda p: p.stat().st_mtime)
+    mods = cfg.game_dir / "mods"
+    for old in mods.glob("arena-*.jar"):
+        old.unlink()
+    shutil.copy2(jar, mods / jar.name)
+    print(f"installed {jar.name} into {mods} (restart the game to load it)")
+
+
+def publish(cfg, run_id: str):
+    src = cfg.runs_root / run_id
+    dst = config_mod.ROOT / "runs" / run_id
+    files = [f for pattern in PUBLISH_FILES for f in sorted(src.glob(pattern))]
+    check = subprocess.run([sys.executable, str(config_mod.ROOT / "tools" / "check_public.py"), *map(str, files)])
+    if check.returncode != 0:
+        raise SystemExit("not published: the artifacts contain data that must not be public (see above)")
+    for f in files:
+        target = dst / f.relative_to(src)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(f, target)
+    print(f"published {len(files)} files to {dst}")
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="arena")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    r = sub.add_parser("run", help="start a full run")
+    r.add_argument("--id")
+    r.add_argument("--category", choices=["scratch", "experience"], default="scratch")
+    r.add_argument("--budget-min", type=int, default=300)
+    r.add_argument("--stall-min", type=int, default=90)
+    r.add_argument("--seed", default="")
+    r.add_argument("--difficulty", default="peaceful")
+    r.add_argument("--model", default="opus")
+    r.add_argument("--episode-actions", type=int, default=150)
+    r.add_argument("--dev", action="store_true", help="allow a dirty tree; the run is marked unofficial")
+
+    c = sub.add_parser("check-isolation")
+    c.add_argument("--model", default="opus")
+
+    v = sub.add_parser("verify")
+    v.add_argument("protocol", type=Path)
+
+    sub.add_parser("deploy")
+    pb = sub.add_parser("publish")
+    pb.add_argument("run_id")
+
+    g = sub.add_parser("game")
+    g.add_argument("action", choices=["up", "down", "pause", "resume"])
+
+    args = ap.parse_args()
+
+    if args.cmd == "verify":
+        from referee.__main__ import verify
+        ok, msg = verify(args.protocol)
+        print(msg)
+        sys.exit(0 if ok else 1)
+
+    cfg = config_mod.load()
+    if args.cmd == "run":
+        from .run import start
+        start(cfg, args)
+    elif args.cmd == "check-isolation":
+        sys.exit(0 if check_isolation(cfg, args.model) else 1)
+    elif args.cmd == "deploy":
+        deploy(cfg)
+    elif args.cmd == "publish":
+        publish(cfg, args.run_id)
+    elif args.cmd == "game":
+        game = Game(cfg)
+        {"up": game.ensure_running, "down": game.kill, "pause": game.pause, "resume": game.resume}[args.action]()
+
+
+if __name__ == "__main__":
+    main()

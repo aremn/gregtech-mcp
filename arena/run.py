@@ -1,0 +1,232 @@
+"""A full run: fresh world, Referee, and Player episodes until the budget or a stop condition."""
+
+import json
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+from .config import ROOT, Config
+from .game import Game
+from .player import EpisodeResult, RunPaths, run_episode, write_mcp_config
+
+RATE_LIMIT_FALLBACK_WAIT_S = 15 * 60
+MAX_FAILED_EPISODES = 3
+
+
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+class Run:
+    def __init__(self, cfg: Config, opts):
+        self.cfg = cfg
+        self.opts = opts
+        self.id = opts.id or datetime.now().strftime("%Y%m%d-%H%M%S")
+        self.paths = RunPaths(cfg.runs_root / self.id)
+        if self.paths.root.exists():
+            raise SystemExit(f"run {self.id} already exists at {self.paths.root}")
+        self.paths.make()
+        self.log_file = open(self.paths.root / "orchestrator.log", "a", encoding="utf-8")
+        self.game = Game(cfg, log=self.log)
+        self.world = f"arena-{self.id}"
+
+    def log(self, msg: str):
+        line = f"{datetime.now().isoformat(timespec='seconds')} {msg}"
+        print(line, flush=True)
+        self.log_file.write(line + "\n")
+        self.log_file.flush()
+
+    # ------------------------------------------------------------ setup
+
+    def prepare(self):
+        dirty = bool(git("status", "--porcelain"))
+        if dirty and not self.opts.dev:
+            raise SystemExit("working tree is dirty: commit first, or pass --dev for an unofficial run")
+        with_knowledge = self.opts.category == "experience"
+        if with_knowledge:
+            shutil.copytree(ROOT / "knowledge", self.paths.knowledge, dirs_exist_ok=True)
+        run = {
+            "id": self.id, "world": self.world, "category": self.opts.category,
+            "official": not dirty and not self.opts.dev,
+            "commit": git("rev-parse", "HEAD"), "dirty": dirty,
+            "knowledge_commit": git("log", "-1", "--format=%H", "--", "knowledge") if with_knowledge else None,
+            "seed": self.opts.seed, "difficulty": self.opts.difficulty, "model": self.opts.model,
+            "budget_min": self.opts.budget_min, "stall_min": self.opts.stall_min,
+            "episode_actions": self.opts.episode_actions,
+            "started": datetime.now().astimezone().isoformat(timespec="seconds"),
+        }
+        (self.paths.root / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
+        write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, with_knowledge)
+        self.run_meta = run
+        self.log(f"run {self.id} prepared at {self.paths.root} (official={run['official']})")
+
+    def start_world(self):
+        self.game.ensure_running()
+        if self.game.in_world():
+            self.log("a world is already open; restarting the client to get back to a clean title screen")
+            self.game.kill()
+            time.sleep(5)
+            self.game.ensure_running()
+        res = self.game.create_world(self.world, self.opts.seed, self.opts.difficulty)
+        self.run_meta["seed_value"] = res.get("seed")
+        (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
+        self.game.pause()
+        self.log(f"world {self.world} created, seed {res.get('seed')}; paused until the Player starts")
+
+    def start_referee(self):
+        self.referee = subprocess.Popen(
+            [sys.executable, "-m", "referee", "--run-dir", str(self.paths.root), "--port", str(self.cfg.api_port)],
+            cwd=ROOT, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            stdout=open(self.paths.root / "referee.log", "a"), stderr=subprocess.STDOUT)
+        self.log(f"referee started (pid {self.referee.pid})")
+
+    # ------------------------------------------------------------ status
+
+    def referee_state(self) -> dict:
+        path = self.paths.root / "referee_state.json"
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return {"milestones": {}, "progress_events": 0}
+
+    def write_status(self, episode: int, active_s: float, wrap_up: bool = False):
+        ref = self.referee_state()
+        status = {
+            "run": self.id, "category": self.opts.category, "episode": episode,
+            "active_minutes_used": round(active_s / 60, 1), "active_minutes_budget": self.opts.budget_min,
+            "milestones_reached": [f"{k}: {v['name']}" for k, v in ref.get("milestones", {}).items()],
+            "wrap_up": wrap_up,
+        }
+        self.paths.status.write_text(json.dumps(status, indent=2), encoding="utf-8")
+
+    def episode_prompt(self, n: int, active_s: float) -> str:
+        ref = self.referee_state()
+        reached = ", ".join(f"{k} ({v['name']})" for k, v in ref.get("milestones", {}).items()) or "none yet"
+        first = n == 1
+        return "\n".join([
+            f"Episode {n}.",
+            f"Active time used: {active_s / 60:.0f} of {self.opts.budget_min} minutes.",
+            f"Milestones reached: {reached}.",
+            "This is a brand-new world and your notes are empty." if first
+            else "Start by reading your notes: they are all you remember.",
+        ])
+
+    # ------------------------------------------------------------ main loop
+
+    def play(self):
+        budget_s = self.opts.budget_min * 60
+        stall_s = self.opts.stall_min * 60
+        active_s = 0.0
+        progress_seen = self.referee_state().get("progress_events", 0)
+        last_progress_active = 0.0
+        episode = 1
+        failures = 0
+        end_reason = None
+
+        while active_s < budget_s:
+            self.write_status(episode, active_s)
+            self.game.resume()
+            ep_started = time.monotonic()
+            down_since: list[float] = []
+
+            def should_stop():
+                nonlocal progress_seen, last_progress_active
+                now_active = active_s + (time.monotonic() - ep_started)
+                events = self.referee_state().get("progress_events", 0)
+                if events != progress_seen:
+                    progress_seen, last_progress_active = events, now_active
+                reason = None
+                if now_active >= budget_s:
+                    reason = "budget"
+                elif now_active - last_progress_active >= stall_s:
+                    reason = "stalled"
+                elif self.game.api("GET", "/ping", timeout=5) is None:
+                    down_since.append(time.monotonic())
+                    if time.monotonic() - down_since[0] > 60:
+                        reason = "game_down"
+                else:
+                    down_since.clear()
+                if reason:
+                    self.log(f"episode {episode}: stop requested ({reason})")
+                    self.write_status(episode, now_active, wrap_up=True)
+                return reason
+
+            transcript = self.paths.episodes / f"ep-{episode:03d}-{datetime.now():%H%M%S}.jsonl"
+            self.log(f"episode {episode} starting (active {active_s / 60:.1f} min)")
+            res = run_episode(self.cfg, self.paths, self.opts.model, self.episode_prompt(episode, active_s),
+                              transcript, should_stop)
+            self.game.pause()
+            self.record_episode(episode, res)
+            active_s += res.seconds
+
+            if res.rate_limited:
+                wait = (res.reset_at - time.time() + 60) if res.reset_at else RATE_LIMIT_FALLBACK_WAIT_S
+                wait = max(60.0, wait)
+                self.log(f"rate limited; game paused, waiting {wait / 60:.0f} min (not counted)")
+                time.sleep(wait)
+                continue  # the wait itself is not counted
+
+            if res.stopped_by in ("budget", "stalled"):
+                end_reason = res.stopped_by
+                break
+            if res.stopped_by == "game_down" or self.game.api("GET", "/ping", timeout=5) is None:
+                self.recover()
+            if res.exit_code not in (0, None) and res.tool_calls == 0:
+                failures += 1
+                if failures >= MAX_FAILED_EPISODES:
+                    end_reason = "player_failing"
+                    self.log(f"{failures} failed episodes in a row; last output: {res.result_text[:300]}")
+                    break
+            else:
+                failures = 0
+            episode += 1
+
+        self.finish(end_reason or "budget", active_s, episode)
+
+    def record_episode(self, n: int, res: EpisodeResult):
+        entry = {"episode": n, "seconds": round(res.seconds, 1), "exit": res.exit_code,
+                 "tool_calls": res.tool_calls, "stopped_by": res.stopped_by,
+                 "rate_limited": res.rate_limited, "is_error": res.is_error, "usage": res.usage,
+                 "result": res.result_text[:2000]}
+        with open(self.paths.episodes / "index.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        self.log(f"episode {n} ended after {res.seconds / 60:.1f} min, {res.tool_calls} tool calls, "
+                 f"exit {res.exit_code}, stop {res.stopped_by}")
+
+    def recover(self):
+        self.log("game unreachable: restarting the client and reloading the world")
+        self.game.kill()
+        time.sleep(5)
+        self.game.ensure_running()
+        self.game.load_world(self.world)
+        self.game.pause()
+
+    def finish(self, reason: str, active_s: float, episodes: int):
+        self.game.pause()
+        (self.paths.root / "referee.stop").touch()
+        try:
+            self.referee.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            self.referee.kill()
+        ref = self.referee_state()
+        summary = {
+            "run": self.id, "end_reason": reason, "episodes": episodes,
+            "active_minutes": round(active_s / 60, 1), "budget_minutes": self.opts.budget_min,
+            "milestones": ref.get("milestones", {}), "violations": ref.get("violations", []),
+            "official": self.run_meta["official"],
+        }
+        (self.paths.root / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        self.log(f"run finished: {reason}; milestones {list(summary['milestones'])}; "
+                 f"violations {len(summary['violations'])}")
+
+
+def start(cfg: Config, opts):
+    run = Run(cfg, opts)
+    run.prepare()
+    run.start_world()
+    run.start_referee()
+    run.play()
+    return run
