@@ -16,6 +16,7 @@ RATE_LIMIT_FALLBACK_WAIT_S = 15 * 60
 MAX_FAILED_EPISODES = 3
 IDLE_EPISODE_CALLS = 5
 MAX_IDLE_EPISODES = 3
+MIN_EPISODE_S = 120  # do not start an episode with less budget than this left
 
 
 def git(*args: str) -> str:
@@ -131,6 +132,9 @@ class Run:
         end_reason = None
 
         while active_s < budget_s:
+            if budget_s - active_s < MIN_EPISODE_S:
+                self.log(f"less than {MIN_EPISODE_S // 60} min of budget left; not starting another episode")
+                break
             self.write_status(episode, active_s)
             self.game.resume()
             ep_started = time.monotonic()

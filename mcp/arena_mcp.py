@@ -98,12 +98,16 @@ async def baritone(command: str) -> dict[str, Any]:
 
     Useful commands:
       goto <x> <y> <z> | goto <x> <z> | goto <block_id>   walk to coordinates or the nearest known block
-      mine [count] <block_id>...   e.g. `mine 4 oak_log birch_log`; ores are targeted only once seen (no x-ray)
+      mine [count] <block_id>...   e.g. `mine 4 oak_log birch_log`; ores are targeted only once seen (no x-ray).
+                                   count = how many you want to HOLD in total, not how many more to mine
+      set legitMineYLevel <y>      the height at which `mine` branch-mines when it has not seen the target yet
+      set <setting> <value>        other Baritone settings (see `help set`)
       explore                      walk into unexplored terrain
       farm [radius]                harvest and replant crops
       stop                         cancel everything (same as `baritone_stop`)
       help [command]               Baritone's own help
     Baritone's replies to the command are returned in `messages`.
+    Baritone only uses tools that are in your hotbar (slots 0-8), and stops using a tool that is about to break.
     """
     if (refused := _gate()) is not None:
         return refused
