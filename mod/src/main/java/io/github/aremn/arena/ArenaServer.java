@@ -64,6 +64,37 @@ final class ArenaServer {
             });
             route(http, "/baritone/stop", true, body -> onClient(requireBaritone(BaritoneBridge::stop)));
 
+            route(http, "/screen", false, body -> onClient(ScreenControl::describe));
+            route(http, "/screen/open_inventory", true, body -> onClient(ScreenControl::openInventory));
+            route(http, "/screen/close", true, body -> onClient(ScreenControl::close));
+            route(http, "/screen/click", true, body -> {
+                int slot = (int) num(body, "slot", Long.MIN_VALUE);
+                int button = (int) num(body, "button", 0);
+                String mode = body.has("mode") ? body.get("mode").getAsString() : "pickup";
+                return onClient(() -> ScreenControl.click(slot, button, mode));
+            });
+            route(http, "/craft", true, body -> {
+                String item = str(body, "item");
+                int times = (int) num(body, "times", 1);
+                return onClient(() -> ScreenControl.craft(item, Math.max(1, Math.min(times, 64))));
+            });
+            route(http, "/hotbar", true, body -> {
+                int slot = (int) num(body, "slot", -1);
+                return onClient(() -> ActionControl.selectSlot(slot));
+            });
+            route(http, "/use", true, body -> {
+                int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
+                String face = str(body, "face");
+                return onClient(() -> ActionControl.useBlock(x, y, z, face));
+            });
+            route(http, "/break", true, body -> {
+                int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
+                // Started on the client thread, awaited here: breaking takes many ticks.
+                var future = Minecraft.getInstance().submit(() -> ActionControl.breakBlock(x, y, z))
+                        .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                return ActionControl.await(future);
+            });
+
             // Orchestrator and Referee only. The MCP server never forwards these.
             route(http, "/world/create", true, body -> {
                 String world = str(body, "world");

@@ -73,6 +73,21 @@ final class BaritoneBridge {
         return messageSeq;
     }
 
+    /** "Mine BlockOptionalMetaLookup{[BlockOptionalMeta{block=Block{minecraft:oak_log}...]}" -> "Mine minecraft:oak_log". */
+    private static String shortName(String name) {
+        int brace = name.indexOf('{');
+        if (brace < 0) {
+            return name;
+        }
+        String head = name.substring(0, brace).replace("BlockOptionalMetaLookup", "").trim();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Block\\{([a-z0-9_.:-]+)}").matcher(name);
+        java.util.List<String> blocks = new java.util.ArrayList<>();
+        while (m.find()) {
+            blocks.add(m.group(1));
+        }
+        return blocks.isEmpty() ? head : head + " " + String.join(" ", blocks);
+    }
+
     static JsonObject execute(String command) {
         IBaritone b = baritone();
         long before = lastSeq();
@@ -102,7 +117,7 @@ final class BaritoneBridge {
                 b.getCustomGoalProcess(), b.getMineProcess(), b.getGetToBlockProcess(),
                 b.getExploreProcess(), b.getFarmProcess(), b.getBuilderProcess(), b.getFollowProcess())) {
             if (p.isActive()) {
-                active.add(p.displayName());
+                active.add(shortName(p.displayName()));
             }
         }
         boolean pathing = b.getPathingBehavior().isPathing();
