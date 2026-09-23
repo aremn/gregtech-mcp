@@ -21,6 +21,8 @@ MILESTONES = Path(__file__).resolve().parent / "milestones.json"
 POLL_S = 5
 LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never proxy the game API
 HEARTBEAT_S = 60
+# The server thread can stall for a while (chunk generation); only a lasting silence counts as lost.
+UNREACHABLE_AFTER = 3
 
 
 class Protocol:
@@ -96,6 +98,7 @@ def main():
     quests_done = set(state["quests_done"])
     commands_seen = 0
     reachable = None
+    misses = 0
     last_heartbeat = 0.0
 
     if protocol.seq == 0:
@@ -107,7 +110,8 @@ def main():
         snap = snapshot(args.port)
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         if snap is None or not snap.get("inWorld"):
-            if reachable is not False:
+            misses += 1
+            if reachable is not False and misses >= UNREACHABLE_AFTER:
                 protocol.write("world_unreachable")
                 reachable = False
             time.sleep(POLL_S)
@@ -115,6 +119,7 @@ def main():
         if reachable is False:
             protocol.write("world_reachable", game_time=snap["gameTime"])
         reachable = True
+        misses = 0
 
         # Rule checks against authoritative server state.
         problems = []
