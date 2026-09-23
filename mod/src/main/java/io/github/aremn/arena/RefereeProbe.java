@@ -84,6 +84,9 @@ final class RefereeProbe {
                 }
             }
             pj.add("inventory", items);
+            if (net.minecraftforge.fml.ModList.get().isLoaded("ftbquests")) {
+                pj.add("questsCompleted", RefereeQuests.completed(p));
+            }
             players.add(pj);
         }
         o.add("players", players);

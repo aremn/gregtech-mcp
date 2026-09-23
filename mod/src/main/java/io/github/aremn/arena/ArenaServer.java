@@ -112,6 +112,41 @@ final class ArenaServer {
                 return ActionControl.await(future);
             });
 
+            // Perception and knowledge a player has: sight, the recipe viewer, the quest book.
+            route(http, "/scan", false, body -> {
+                int radius = (int) num(body, "radius", 12);
+                String filter = body.has("filter") ? body.get("filter").getAsString() : null;
+                return onClient(() -> Surroundings.scan(radius, filter));
+            });
+            route(http, "/recipes", false, body -> {
+                String item = str(body, "item");
+                int offset = (int) num(body, "offset", 0), limit = (int) num(body, "limit", 6);
+                return onClient(() -> RecipeViewer.recipesFor(item, offset, Math.min(limit, 20)));
+            });
+            route(http, "/uses", false, body -> {
+                String item = str(body, "item");
+                int offset = (int) num(body, "offset", 0), limit = (int) num(body, "limit", 6);
+                return onClient(() -> RecipeViewer.usesOf(item, offset, Math.min(limit, 20)));
+            });
+            route(http, "/search", false, body -> {
+                String q = str(body, "q");
+                int limit = (int) num(body, "limit", 25);
+                return onClient(() -> RecipeViewer.search(q, Math.min(limit, 60)));
+            });
+            route(http, "/quests", false, body -> onClient(requireMod("ftbquests", QuestBook::chapters)));
+            route(http, "/quests/chapter", false, body -> {
+                String id = str(body, "id");
+                return onClient(requireMod("ftbquests", () -> QuestBook.chapter(id)));
+            });
+            route(http, "/quests/submit", true, body -> {
+                String id = str(body, "id");
+                return onClient(requireMod("ftbquests", () -> QuestBook.submit(id)));
+            });
+            route(http, "/quests/quest", false, body -> {
+                String id = str(body, "id");
+                return onClient(requireMod("ftbquests", () -> QuestBook.quest(id)));
+            });
+
             // Orchestrator and Referee only. The MCP server never forwards these.
             route(http, "/world/create", true, body -> {
                 String world = str(body, "world");
@@ -146,6 +181,13 @@ final class ArenaServer {
 
     static boolean baritoneLoaded() {
         return ModList.get().isLoaded("baritoe");
+    }
+
+    private static Supplier<JsonObject> requireMod(String modId, Supplier<JsonObject> task) {
+        if (!ModList.get().isLoaded(modId)) {
+            throw new IllegalStateException(modId + " is not installed");
+        }
+        return task;
     }
 
     /** Checked before BaritoneBridge is touched, so a missing Baritone is an error, not a class-loading crash. */
