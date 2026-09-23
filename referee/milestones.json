@@ -1,0 +1,6 @@
+[
+  {"id": "T0", "name": "Four logs (smoke test)", "check": {"type": "inventory", "match": "^minecraft:[a-z_]+_log$", "min": 4}},
+  {"id": "M0", "name": "Stone pickaxe", "check": {"type": "inventory", "match": "^minecraft:stone_pickaxe$"}},
+  {"id": "M0.5", "name": "Bronze ingot", "check": {"type": "inventory", "match": "^gtceu:bronze_ingot$"}},
+  {"id": "M1.5", "name": "Steel ingot", "check": {"type": "inventory", "match": "^gtceu:steel_ingot$"}}
+]
