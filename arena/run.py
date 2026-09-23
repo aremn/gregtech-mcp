@@ -14,6 +14,8 @@ from .player import EpisodeResult, RunPaths, run_episode, write_mcp_config
 
 RATE_LIMIT_FALLBACK_WAIT_S = 15 * 60
 MAX_FAILED_EPISODES = 3
+IDLE_EPISODE_CALLS = 5
+MAX_IDLE_EPISODES = 3
 
 
 def git(*args: str) -> str:
@@ -124,6 +126,8 @@ class Run:
         last_progress_active = 0.0
         episode = 1
         failures = 0
+        idle_streak = 0
+        idle_mark = progress_seen
         end_reason = None
 
         while active_s < budget_s:
@@ -151,7 +155,8 @@ class Run:
                     down_since.clear()
                 if reason:
                     self.log(f"episode {episode}: stop requested ({reason})")
-                    self.write_status(episode, now_active, wrap_up=True)
+                # Keep run_info current for the Player, not just at episode start.
+                self.write_status(episode, now_active, wrap_up=bool(reason))
                 return reason
 
             transcript = self.paths.episodes / f"ep-{episode:03d}-{datetime.now():%H%M%S}.jsonl"
@@ -186,6 +191,16 @@ class Run:
                     break
             else:
                 failures = 0
+            # A Player that keeps yielding at once without progress only burns session start-ups.
+            if res.tool_calls < IDLE_EPISODE_CALLS and self.referee_state().get("progress_events", 0) == idle_mark:
+                idle_streak += 1
+                if idle_streak >= MAX_IDLE_EPISODES:
+                    end_reason = "player_idle"
+                    self.log(f"{idle_streak} near-empty episodes in a row without progress; ending the run")
+                    break
+            else:
+                idle_streak = 0
+                idle_mark = self.referee_state().get("progress_events", 0)
             episode += 1
 
         self.finish(end_reason or "budget", active_s, episode)
