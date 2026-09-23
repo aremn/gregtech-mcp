@@ -72,7 +72,7 @@ final class QuestBook {
     static JsonObject chapter(String code) {
         ClientQuestFile f = file();
         TeamData team = f.selfTeamData;
-        Chapter ch = f.getChapter(QuestObjectBase.parseCodeString(code));
+        Chapter ch = findChapter(f, code);
         if (ch == null || !ch.isVisible(team)) {
             throw new IllegalArgumentException("no visible chapter " + code + " (see quests())");
         }
@@ -97,7 +97,7 @@ final class QuestBook {
     static JsonObject quest(String code) {
         ClientQuestFile f = file();
         TeamData team = f.selfTeamData;
-        Quest q = f.getQuest(QuestObjectBase.parseCodeString(code));
+        Quest q = findQuest(f, code);
         if (q == null || !q.isVisible(team)) {
             throw new IllegalArgumentException("no visible quest " + code);
         }
@@ -162,7 +162,7 @@ final class QuestBook {
     static JsonObject submit(String code) {
         ClientQuestFile f = file();
         TeamData team = f.selfTeamData;
-        Quest q = f.getQuest(QuestObjectBase.parseCodeString(code));
+        Quest q = findQuest(f, code);
         if (q == null || !q.isVisible(team)) {
             throw new IllegalArgumentException("no visible quest " + code);
         }
@@ -202,6 +202,38 @@ final class QuestBook {
         o.addProperty("note", team.isCompleted(q) ? "quest complete"
                 : "submitted; the server decides. Check the quest again in a moment, then submit again to claim rewards");
         return o;
+    }
+
+    /** By code (as listed) or, like typing in the book's search, by title. */
+    private static Chapter findChapter(ClientQuestFile f, String key) {
+        Chapter byCode = byCode(key) == 0 ? null : f.getChapter(byCode(key));
+        if (byCode != null) {
+            return byCode;
+        }
+        return f.getAllChapters().stream().filter(c -> text(c.getTitle()).equalsIgnoreCase(key.trim())).findFirst().orElse(null);
+    }
+
+    private static Quest findQuest(ClientQuestFile f, String key) {
+        Quest byCode = byCode(key) == 0 ? null : f.getQuest(byCode(key));
+        if (byCode != null) {
+            return byCode;
+        }
+        for (Chapter c : f.getAllChapters()) {
+            for (Quest q : c.getQuests()) {
+                if (text(q.getTitle()).equalsIgnoreCase(key.trim())) {
+                    return q;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static long byCode(String key) {
+        try {
+            return QuestObjectBase.parseCodeString(key.trim());
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     private static JsonObject ref(TeamData team, QuestObject obj) {
