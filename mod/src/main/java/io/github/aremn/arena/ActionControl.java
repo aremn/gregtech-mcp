@@ -144,14 +144,33 @@ final class ActionControl {
         if (eye.distanceTo(hit) > p.getBlockReach()) {
             throw new IllegalArgumentException(String.format("out of reach: %.1f blocks, reach is %.1f", eye.distanceTo(hit), p.getBlockReach()));
         }
-        BlockHitResult seen = mc.level.clip(new ClipContext(eye, hit.add(Vec3.atLowerCornerOf(face.getNormal()).scale(-0.01)),
-                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
-        if (seen.getType() != HitResult.Type.BLOCK || !seen.getBlockPos().equals(pos)) {
-            throw new IllegalArgumentException("that face is not visible from here (something is in the way)");
+        if (mc.level.getBlockState(pos).isAir()) {
+            throw new IllegalArgumentException("there is no block at " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " (air)");
+        }
+        BlockPos blocker = blocker(mc, p, pos, face, hit);
+        if (blocker != null) {
+            throw new IllegalArgumentException("that face is not visible from here: "
+                    + BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(blocker).getBlock()) + " at "
+                    + blocker.getX() + " " + blocker.getY() + " " + blocker.getZ() + " is in the way");
         }
     }
 
-    /** The first face of the block the player can see within reach, or null. */
+    /** Null if the player's eye can see `hit` on `pos`; otherwise the block in the way. */
+    private static BlockPos blocker(Minecraft mc, LocalPlayer p, BlockPos pos, Direction face, Vec3 hit) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 end = hit.add(Vec3.atLowerCornerOf(face.getNormal()).scale(-0.01));
+        BlockHitResult outline = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
+        if (outline.getType() == HitResult.Type.BLOCK && outline.getBlockPos().equals(pos)) {
+            return null;
+        }
+        BlockHitResult collider = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        if (collider.getType() == HitResult.Type.BLOCK && collider.getBlockPos().equals(pos)) {
+            return null;
+        }
+        return collider.getType() == HitResult.Type.BLOCK ? collider.getBlockPos() : outline.getBlockPos();
+    }
+
+    /** The nearest face of the block the player can see within reach, or null. */
     private static Direction visibleFace(Minecraft mc, LocalPlayer p, BlockPos pos) {
         Vec3 eye = p.getEyePosition();
         Direction best = null;
@@ -159,17 +178,66 @@ final class ActionControl {
         for (Direction d : Direction.values()) {
             Vec3 hit = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(d.getNormal()).scale(0.5));
             double dist = eye.distanceTo(hit);
-            if (dist > p.getBlockReach() || dist >= bestDist) {
-                continue;
-            }
-            BlockHitResult seen = mc.level.clip(new ClipContext(eye, hit.add(Vec3.atLowerCornerOf(d.getNormal()).scale(-0.01)),
-                    ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
-            if (seen.getType() == HitResult.Type.BLOCK && seen.getBlockPos().equals(pos)) {
+            if (dist <= p.getBlockReach() && dist < bestDist && blocker(mc, p, pos, d, hit) == null) {
                 best = d;
                 bestDist = dist;
             }
         }
         return best;
+    }
+
+    /**
+     * Puts the held block down on the nearest free, visible spot within reach — what a player does
+     * without thinking when they "just place it here". Never inside the player.
+     */
+    static JsonObject placeNearby() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = ScreenControl.requirePlayer(mc);
+        if (mc.screen != null) {
+            throw new IllegalStateException("close the open screen first");
+        }
+        if (!(p.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem)) {
+            throw new IllegalStateException("hold a placeable block first (select_hotbar)");
+        }
+        BlockPos feet = p.blockPosition();
+        java.util.List<BlockPos> spots = new java.util.ArrayList<>();
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                for (int dy = -2; dy <= 1; dy++) {
+                    spots.add(feet.offset(dx, dy, dz));
+                }
+            }
+        }
+        spots.sort(java.util.Comparator.comparingDouble(b -> b.distSqr(feet)));
+        for (BlockPos ground : spots) {
+            BlockPos target = ground.above();
+            var groundState = mc.level.getBlockState(ground);
+            var targetState = mc.level.getBlockState(target);
+            boolean solidGround = !groundState.isAir() && !groundState.canBeReplaced() && groundState.isFaceSturdy(mc.level, ground, Direction.UP);
+            boolean freeTarget = targetState.isAir() || targetState.canBeReplaced();
+            boolean clearOfPlayer = !p.getBoundingBox().intersects(new net.minecraft.world.phys.AABB(target));
+            if (!solidGround || !freeTarget || !clearOfPlayer) {
+                continue;
+            }
+            Vec3 hit = Vec3.atCenterOf(ground).add(0, 0.5, 0);
+            if (p.getEyePosition().distanceTo(hit) > p.getBlockReach() || blocker(mc, p, ground, Direction.UP, hit) != null) {
+                continue;
+            }
+            String item = BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString();
+            look(p, hit);
+            InteractionResult r = mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, ground, false));
+            if (r.shouldSwing()) {
+                p.swing(InteractionHand.MAIN_HAND);
+            }
+            JsonObject o = new JsonObject();
+            o.addProperty("ok", r.consumesAction());
+            o.addProperty("placed", item);
+            o.addProperty("x", target.getX());
+            o.addProperty("y", target.getY());
+            o.addProperty("z", target.getZ());
+            return o;
+        }
+        throw new IllegalStateException("no free spot within reach to place a block; move somewhere more open");
     }
 
     private static void look(LocalPlayer p, Vec3 target) {

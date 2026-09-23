@@ -76,7 +76,9 @@ final class ArenaServer {
             route(http, "/craft", true, body -> {
                 String item = str(body, "item");
                 int times = (int) num(body, "times", 1);
-                return onClient(() -> ScreenControl.craft(item, Math.max(1, Math.min(times, 64))));
+                var future = Minecraft.getInstance().submit(() -> ScreenControl.craft(item, Math.max(1, Math.min(times, 64))))
+                        .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                return ActionControl.await(future);
             });
             route(http, "/hotbar", true, body -> {
                 int slot = (int) num(body, "slot", -1);
@@ -85,8 +87,23 @@ final class ArenaServer {
             route(http, "/use", true, body -> {
                 int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
                 String face = str(body, "face");
-                return onClient(() -> ActionControl.useBlock(x, y, z, face));
+                JsonObject result = onClient(() -> ActionControl.useBlock(x, y, z, face));
+                // A container screen opens only when the server answers, a few ticks later.
+                for (int i = 0; i < 10 && result.get("screen").isJsonNull(); i++) {
+                    Thread.sleep(50);
+                    String screen = onClient(() -> {
+                        JsonObject s = new JsonObject();
+                        var mc = Minecraft.getInstance();
+                        s.addProperty("screen", mc.screen == null ? null : mc.screen.getClass().getSimpleName());
+                        return s;
+                    }).get("screen") instanceof com.google.gson.JsonPrimitive prim ? prim.getAsString() : null;
+                    if (screen != null) {
+                        result.addProperty("screen", screen);
+                    }
+                }
+                return result;
             });
+            route(http, "/place_nearby", true, body -> onClient(ActionControl::placeNearby));
             route(http, "/break", true, body -> {
                 int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
                 // Started on the client thread, awaited here: breaking takes many ticks.
@@ -171,8 +188,13 @@ final class ArenaServer {
             int code = 200;
             try {
                 body = post ? readBody(exchange) : readQuery(exchange);
-                result = handler.handle(body);
-            } catch (IllegalArgumentException e) {
+                try {
+                    result = handler.handle(body);
+                } catch (java.util.concurrent.ExecutionException e) {
+                    // Handlers that submit to the client thread themselves get their errors wrapped.
+                    throw e.getCause() instanceof Exception cause ? cause : e;
+                }
+            } catch (IllegalArgumentException | IllegalStateException e) {
                 code = 400;
                 result = error(e.getMessage());
             } catch (Exception e) {

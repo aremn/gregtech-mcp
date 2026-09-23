@@ -233,6 +233,17 @@ async def use_block(x: int, y: int, z: int, face: str) -> dict[str, Any]:
 
 
 @mcp.tool()
+async def place_nearby() -> dict[str, Any]:
+    """Put the held block down on the nearest free spot within reach (never inside you). Returns where it went.
+
+    Select the block first with `select_hotbar`. Handy for crafting tables, furnaces and machines.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/place_nearby")
+
+
+@mcp.tool()
 async def break_block(x: int, y: int, z: int) -> dict[str, Any]:
     """Break the block at x y z with the held item, like holding the attack button (up to 30 s).
 

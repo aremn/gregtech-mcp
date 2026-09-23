@@ -22,8 +22,12 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Container screens: what is in them, clicking slots, and crafting the way JEI's "+" button does it
@@ -110,78 +114,164 @@ final class ScreenControl {
         return o;
     }
 
+    private static final int RESULT_WAIT_TICKS = 20;
+    private static CraftTask crafting;
+
+    /** Crafting runs over several ticks: the server decides the result, the client only sees it a tick later. */
+    private static final class CraftTask {
+        final AbstractContainerMenu menu;
+        final List<Ingredient> layout;
+        final int firstGrid;
+        final Item target;
+        final int times;
+        final CompletableFuture<JsonObject> done = new CompletableFuture<>();
+        int made;
+        int waited;
+        boolean filled;
+
+        CraftTask(AbstractContainerMenu menu, List<Ingredient> layout, int firstGrid, Item target, int times) {
+            this.menu = menu;
+            this.layout = layout;
+            this.firstGrid = firstGrid;
+            this.target = target;
+            this.times = times;
+        }
+    }
+
     /**
-     * Crafts `times` batches of the recipe that makes `itemId`, in the open inventory (2x2) or crafting table (3x3).
-     * Like JEI's transfer button: only uses what is in the player's inventory.
+     * Crafts `times` batches of a recipe that makes `itemId`, in the open inventory (2x2) or crafting table (3x3).
+     * Like JEI's transfer button: only uses what is in the player's inventory, and picks a recipe it can afford.
      */
-    static JsonObject craft(String itemId, int times) {
+    static CompletableFuture<JsonObject> craft(String itemId, int times) {
         Minecraft mc = Minecraft.getInstance();
-        LocalPlayer p = requirePlayer(mc);
+        requirePlayer(mc);
         AbstractContainerMenu menu = menu(mc);
         int gridSize;
-        int firstGrid;
         if (menu instanceof CraftingMenu) {
             gridSize = 3;
-            firstGrid = 1;
         } else if (menu instanceof InventoryMenu) {
             gridSize = 2;
-            firstGrid = 1;
         } else {
             throw new IllegalStateException("open the inventory (2x2) or a crafting table (3x3) first");
         }
         if (!menu.getCarried().isEmpty()) {
             throw new IllegalStateException("put down the carried item first");
         }
+        if (crafting != null) {
+            throw new IllegalStateException("already crafting");
+        }
         Item target = BuiltInRegistries.ITEM.getOptional(new ResourceLocation(itemId))
                 .orElseThrow(() -> new IllegalArgumentException("unknown item " + itemId));
 
-        List<CraftingRecipe> candidates = new ArrayList<>();
+        JsonArray problems = new JsonArray();
+        List<Ingredient> chosen = null;
+        boolean anyRecipe = false;
         for (CraftingRecipe r : mc.level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
-            if (r.getResultItem(mc.level.registryAccess()).is(target) && fits(r, gridSize)) {
-                candidates.add(r);
+            if (!r.getResultItem(mc.level.registryAccess()).is(target)) {
+                continue;
             }
-        }
-        if (candidates.isEmpty()) {
-            throw new IllegalArgumentException("no crafting recipe for " + itemId + " fits a " + gridSize + "x" + gridSize + " grid");
-        }
-
-        JsonArray tried = new JsonArray();
-        int made = 0;
-        for (CraftingRecipe recipe : candidates) {
-            List<Ingredient> layout = layout(recipe, gridSize);
-            String missing = null;
-            while (made < times) {
-                missing = fillGrid(mc, p, menu, layout, firstGrid);
-                if (missing != null) {
-                    break;
-                }
-                ItemStack result = menu.getSlot(0).getItem();
-                if (result.isEmpty() || !result.is(target)) {
-                    missing = "grid filled but no result appeared (recipe may need something else)";
-                    break;
-                }
-                mc.gameMode.handleInventoryMouseClick(menu.containerId, 0, 0, ClickType.QUICK_MOVE, p);
-                made++;
+            if (!fits(r, gridSize)) {
+                problems.add(r.getId() + ": needs a 3x3 crafting table");
+                continue;
             }
-            clearGrid(mc, p, menu, firstGrid, gridSize * gridSize);
-            if (made >= times) {
+            anyRecipe = true;
+            List<Ingredient> layout = layout(r, gridSize);
+            String missing = missing(menu, layout);
+            if (missing == null) {
+                chosen = layout;
                 break;
             }
-            tried.add(recipe.getId() + ": " + missing);
-            if (made > 0) {
-                break;
-            }
+            problems.add(r.getId() + ": " + missing);
         }
+        if (chosen == null) {
+            JsonObject o = new JsonObject();
+            o.addProperty("ok", false);
+            o.addProperty("item", itemId);
+            o.addProperty("error", anyRecipe ? "no recipe you can afford right now" : "no crafting recipe for this item fits here");
+            o.add("problems", problems);
+            return CompletableFuture.completedFuture(o);
+        }
+        crafting = new CraftTask(menu, chosen, 1, target, times);
+        return crafting.done;
+    }
 
+    /** One step per tick: fill the grid, wait for the server's result, take it, repeat. */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || crafting == null) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        CraftTask t = crafting;
+        if (mc.player == null || !(mc.screen instanceof AbstractContainerScreen<?> s) || s.getMenu() != t.menu) {
+            finishCraft(t, "interrupted: the screen was closed");
+            return;
+        }
+        if (!t.filled) {
+            String missing = fillGrid(mc, mc.player, t.menu, t.layout, t.firstGrid);
+            if (missing != null) {
+                finishCraft(t, t.made > 0 ? "ran out: " + missing : missing);
+                return;
+            }
+            t.filled = true;
+            t.waited = 0;
+            return;
+        }
+        ItemStack result = t.menu.getSlot(0).getItem();
+        if (!result.isEmpty() && result.is(t.target)) {
+            mc.gameMode.handleInventoryMouseClick(t.menu.containerId, 0, 0, ClickType.QUICK_MOVE, mc.player);
+            t.made++;
+            t.filled = false;
+            if (t.made >= t.times) {
+                finishCraft(t, null);
+            }
+            return;
+        }
+        if (++t.waited > RESULT_WAIT_TICKS) {
+            finishCraft(t, "the grid is filled but no result appeared; the recipe needs something else");
+        }
+    }
+
+    private static void finishCraft(CraftTask t, String problem) {
+        Minecraft mc = Minecraft.getInstance();
+        crafting = null;
+        if (mc.player != null && mc.screen instanceof AbstractContainerScreen<?> s && s.getMenu() == t.menu) {
+            clearGrid(mc, mc.player, t.menu, t.firstGrid, t.layout.size());
+        }
         JsonObject o = new JsonObject();
-        o.addProperty("ok", made > 0);
-        o.addProperty("item", itemId);
-        o.addProperty("batches", made);
-        o.addProperty("requested", times);
-        if (made < times) {
-            o.add("problems", tried);
+        o.addProperty("ok", t.made > 0);
+        o.addProperty("item", BuiltInRegistries.ITEM.getKey(t.target).toString());
+        o.addProperty("batches", t.made);
+        o.addProperty("requested", t.times);
+        if (problem != null) {
+            o.addProperty("problem", problem);
         }
-        return o;
+        t.done.complete(o);
+    }
+
+    /** Whether the inventory holds one matching item per cell (each item counted once). */
+    private static String missing(AbstractContainerMenu menu, List<Ingredient> layout) {
+        java.util.Map<Integer, Integer> used = new java.util.HashMap<>();
+        for (Ingredient ing : layout) {
+            if (ing.isEmpty()) {
+                continue;
+            }
+            boolean found = false;
+            for (Slot s : menu.slots) {
+                if (s.container instanceof Inventory && s.hasItem() && ing.test(s.getItem())
+                        && used.getOrDefault(s.index, 0) < s.getItem().getCount()) {
+                    used.merge(s.index, 1, Integer::sum);
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                ItemStack[] options = ing.getItems();
+                return "missing " + (options.length > 0 ? BuiltInRegistries.ITEM.getKey(options[0].getItem())
+                        + (options.length > 1 ? " (or " + (options.length - 1) + " alternatives)" : "") : "an ingredient");
+            }
+        }
+        return null;
     }
 
     private static boolean fits(CraftingRecipe r, int grid) {
