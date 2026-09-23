@@ -64,6 +64,22 @@ final class ArenaServer {
             });
             route(http, "/baritone/stop", true, body -> onClient(requireBaritone(BaritoneBridge::stop)));
 
+            // Orchestrator and Referee only. The MCP server never forwards these.
+            route(http, "/world/create", true, body -> {
+                String world = str(body, "world");
+                String seed = body.has("seed") ? body.get("seed").getAsString() : "";
+                String difficulty = body.has("difficulty") ? body.get("difficulty").getAsString() : "peaceful";
+                return onClient(() -> WorldControl.create(world, seed, difficulty));
+            });
+            route(http, "/world/load", true, body -> {
+                String world = str(body, "world");
+                return onClient(() -> WorldControl.load(world));
+            });
+            route(http, "/game/pause", true, body -> onClient(WorldControl::pause));
+            route(http, "/game/resume", true, body -> onClient(WorldControl::resume));
+            // Waits on the server thread, so it must not run on the client thread.
+            route(http, "/referee/snapshot", false, body -> RefereeProbe.snapshot());
+
             http.start();
             ArenaMod.LOG.info("Arena API listening on 127.0.0.1:{}", port);
         } catch (IOException e) {

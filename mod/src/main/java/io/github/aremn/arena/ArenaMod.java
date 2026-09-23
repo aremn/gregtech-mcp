@@ -2,6 +2,7 @@ package io.github.aremn.arena;
 
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.slf4j.Logger;
@@ -16,6 +17,7 @@ public final class ArenaMod {
         if (FMLEnvironment.dist != Dist.CLIENT) {
             return;
         }
+        MinecraftForge.EVENT_BUS.register(RefereeProbe.class);
         ArenaServer.start();
     }
 }

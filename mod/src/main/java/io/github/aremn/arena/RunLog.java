@@ -24,6 +24,10 @@ final class RunLog {
 
     static synchronized void record(String method, String path, JsonObject request, JsonObject response,
                                     int code, long millis) {
+        // Referee and health-check polling are not actions; they would bury the Player's trail.
+        if (code == 200 && (path.equals("/ping") || path.equals("/referee/snapshot"))) {
+            return;
+        }
         JsonObject line = new JsonObject();
         line.addProperty("ts", OffsetDateTime.now().toString());
         Minecraft mc = Minecraft.getInstance();

@@ -80,6 +80,8 @@ final class BaritoneBridge {
         boolean accepted = b.getCommandManager().execute(cmd);
         JsonObject o = status(before);
         o.addProperty("accepted", accepted);
+        // Baritone prints on the next tick; callers re-read status with since=seqBefore to get the replies.
+        o.addProperty("seqBefore", before);
         return o;
     }
 

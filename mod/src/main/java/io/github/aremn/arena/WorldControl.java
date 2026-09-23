@@ -1,0 +1,111 @@
+package io.github.aremn.arena;
+
+import com.google.gson.JsonObject;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+
+/**
+ * Orchestrator-only controls: create or open a world, pause and resume the game.
+ * Not exposed through MCP, so the Player can never choose its own world settings.
+ */
+final class WorldControl {
+    private WorldControl() {
+    }
+
+    /** Creates a fresh survival world with commands disabled. Only from the title screen. */
+    static JsonObject create(String levelId, String seedText, String difficultyName) {
+        Minecraft mc = Minecraft.getInstance();
+        requireTitleScreen(mc);
+        Difficulty difficulty = Difficulty.byName(difficultyName);
+        if (difficulty == null) {
+            throw new IllegalArgumentException("unknown difficulty '" + difficultyName + "'");
+        }
+        if (mc.getLevelSource().levelExists(levelId)) {
+            throw new IllegalArgumentException("world '" + levelId + "' already exists");
+        }
+        long seed = parseSeed(seedText);
+
+        LevelSettings settings = new LevelSettings(levelId, GameType.SURVIVAL, false, difficulty,
+                false, new GameRules(), WorldDataConfiguration.DEFAULT);
+        WorldOptions options = new WorldOptions(seed, true, false);
+        // Generation blocks the client thread for a long time; answer first, create on the next frame.
+        mc.tell(() -> mc.createWorldOpenFlows().createFreshLevel(levelId, settings, options,
+                WorldPresets::createNormalWorldDimensions));
+
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        o.addProperty("world", levelId);
+        o.addProperty("seed", seed);
+        o.addProperty("difficulty", difficulty.getKey());
+        return o;
+    }
+
+    /** Opens an existing world, e.g. after a client crash. Only from the title screen. */
+    static JsonObject load(String levelId) {
+        Minecraft mc = Minecraft.getInstance();
+        requireTitleScreen(mc);
+        if (!mc.getLevelSource().levelExists(levelId)) {
+            throw new IllegalArgumentException("world '" + levelId + "' does not exist");
+        }
+        mc.tell(() -> mc.createWorldOpenFlows().loadLevel(new SelectWorldScreen(new TitleScreen()), levelId));
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        o.addProperty("world", levelId);
+        return o;
+    }
+
+    /** Opens the pause menu; in singleplayer this stops the integrated server from ticking. */
+    static JsonObject pause() {
+        Minecraft mc = Minecraft.getInstance();
+        requireWorld(mc);
+        mc.pauseGame(false);
+        return paused(true);
+    }
+
+    static JsonObject resume() {
+        Minecraft mc = Minecraft.getInstance();
+        requireWorld(mc);
+        mc.setScreen(null);
+        return paused(false);
+    }
+
+    // mc.isPaused() only flips on the next frame, so report the requested state.
+    private static JsonObject paused(boolean paused) {
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        o.addProperty("paused", paused);
+        return o;
+    }
+
+    private static void requireTitleScreen(Minecraft mc) {
+        if (mc.level != null || !(mc.screen instanceof TitleScreen)) {
+            throw new IllegalStateException("only possible from the title screen");
+        }
+    }
+
+    private static void requireWorld(Minecraft mc) {
+        if (mc.level == null || mc.getSingleplayerServer() == null) {
+            throw new IllegalStateException("not in a singleplayer world");
+        }
+    }
+
+    /** Same rule as the vanilla create-world screen: numbers are used as-is, text is hashed. */
+    private static long parseSeed(String text) {
+        if (text == null || text.isBlank()) {
+            return WorldOptions.randomSeed();
+        }
+        try {
+            return Long.parseLong(text.trim());
+        } catch (NumberFormatException e) {
+            return text.trim().hashCode();
+        }
+    }
+}
