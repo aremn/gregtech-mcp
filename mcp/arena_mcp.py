@@ -42,7 +42,8 @@ mcp = MCPServer(
     ),
 )
 
-_client = httpx.AsyncClient(base_url=BASE, timeout=15.0)
+# trust_env=False: the game API is on loopback and must never go through a proxy from the environment.
+_client = httpx.AsyncClient(base_url=BASE, timeout=15.0, trust_env=False)
 _actions = 0
 
 

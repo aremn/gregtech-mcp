@@ -19,6 +19,7 @@ from pathlib import Path
 
 MILESTONES = Path(__file__).resolve().parent / "milestones.json"
 POLL_S = 5
+LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never proxy the game API
 HEARTBEAT_S = 60
 
 
@@ -59,7 +60,7 @@ def verify(path: Path) -> tuple[bool, str]:
 
 def snapshot(port: int) -> dict | None:
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/referee/snapshot", timeout=15) as r:
+        with LOOPBACK.open(f"http://127.0.0.1:{port}/referee/snapshot", timeout=15) as r:
             return json.loads(r.read().decode("utf-8"))
     except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError):
         return None

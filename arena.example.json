@@ -3,6 +3,7 @@
   "game_dir": "C:/path/to/your/instance",
   "launch_command": ["path/to/your/launcher", "--args"],
   "java_home": "path/to/jdk-17 (only needed for `python -m arena deploy`)",
+  "proxy": "optional http://host:port for the Player's Claude CLI; the CLI ignores OS proxy settings",
   "api_port": 25590,
   "runs_root": "C:/arena-runs"
 }

@@ -10,6 +10,8 @@ import urllib.request
 from .config import ROOT, Config
 
 DETACHED = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# The game API is on loopback: never route it through a proxy from the environment.
+LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 class Game:
@@ -23,7 +25,7 @@ class Game:
         req = urllib.request.Request(self.cfg.api + path, data=data, method=method,
                                      headers={"Content-Type": "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with LOOPBACK.open(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             return json.loads(e.read().decode("utf-8") or "{}") | {"http": e.code}

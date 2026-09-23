@@ -30,6 +30,9 @@ not comparable.
 5. Copy `arena.example.json` to `arena.local.json` and fill in:
    - `game_dir`: the instance directory (the one containing `mods/`, `saves/`, `config/`)
    - `launch_command`: whatever starts that instance on your machine, as an argv list
+   - `proxy` (optional): if your network needs an HTTP proxy to reach the Claude API. The Claude CLI
+     ignores OS proxy settings and only reads `HTTPS_PROXY`; the arena passes this value to the Player.
+     Game traffic on 127.0.0.1 never goes through a proxy.
 6. MCP server dependencies:
    ```bash
    cd mcp && python -m venv .venv && .venv/Scripts/python -m pip install "mcp[cli]" httpx

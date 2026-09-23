@@ -18,6 +18,7 @@ class Config:
     claude: Path
     mcp_python: Path
     java_home: Path | None
+    proxy: str | None
 
     @property
     def api(self) -> str:
@@ -52,6 +53,7 @@ def load() -> Config:
         claude=_find_claude(raw.get("claude")),
         mcp_python=Path(raw.get("mcp_python", mcp_python)),
         java_home=Path(raw["java_home"]) if raw.get("java_home") else None,
+        proxy=raw.get("proxy") or None,
     )
 
 

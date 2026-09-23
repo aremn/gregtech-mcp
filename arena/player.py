@@ -16,7 +16,9 @@ PLAYER_SETTINGS = ROOT / "player" / "settings.json"
 
 # Only these environment variables reach the Player process; nothing else from the host.
 PASSTHROUGH_ENV = ("SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "PATH",
-                   "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS")
+                   "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS",
+                   # Network: the CLI does not read the OS proxy settings, only these.
+                   "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
 
 LIMIT_RE = re.compile(r"(usage|rate)[ _-]?limit|limit reached|hit your limit", re.I)
 
@@ -93,8 +95,13 @@ def command(cfg: Config, paths: RunPaths, model: str) -> list[str]:
     ]
 
 
-def environment(paths: RunPaths) -> dict[str, str]:
+def environment(cfg: Config, paths: RunPaths) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if k.upper() in PASSTHROUGH_ENV}
+    if cfg.proxy:
+        env.update({"HTTP_PROXY": cfg.proxy, "HTTPS_PROXY": cfg.proxy})
+    # The Player's MCP server talks to the game on loopback; that must never go through a proxy.
+    no_proxy = {p for p in (env.get("NO_PROXY") or env.get("no_proxy") or "").split(",") if p}
+    env["NO_PROXY"] = ",".join(sorted(no_proxy | {"localhost", "127.0.0.1", "::1"}))
     env.update({
         "CLAUDE_CONFIG_DIR": str(paths.claude_config),
         "CLAUDE_CODE_OAUTH_TOKEN": oauth_token(),
@@ -120,7 +127,7 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
     """
     started = time.monotonic()
     proc = subprocess.Popen(
-        command(cfg, paths, model), cwd=paths.player_cwd, env=environment(paths),
+        command(cfg, paths, model), cwd=paths.player_cwd, env=environment(cfg, paths),
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
