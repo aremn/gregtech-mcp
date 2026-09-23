@@ -79,18 +79,28 @@ def deploy(cfg):
     print(f"installed {jar.name} into {mods} (restart the game to load it)")
 
 
+def _redact_home(text: str) -> str:
+    """Machine paths in CLI metadata (e.g. the shell it found) become <HOME>; plain or JSON-escaped."""
+    import re
+    sep = r"(?:\\\\|\\|/)"  # JSON-escaped backslash, backslash or slash
+    return re.sub(r"(?i)[a-z]:" + sep + "users" + sep + r"""[^\\/\s"']+""", "<HOME>", text)
+
+
 def publish(cfg, run_id: str):
     src = cfg.runs_root / run_id
     dst = config_mod.ROOT / "runs" / run_id
     files = [f for pattern in PUBLISH_FILES for f in sorted(src.glob(pattern))]
-    check = subprocess.run([sys.executable, str(config_mod.ROOT / "tools" / "check_public.py"), *map(str, files)])
-    if check.returncode != 0:
-        raise SystemExit("not published: the artifacts contain data that must not be public (see above)")
+    staged = []
     for f in files:
         target = dst / f.relative_to(src)
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(f, target)
-    print(f"published {len(files)} files to {dst}")
+        target.write_text(_redact_home(f.read_text(encoding="utf-8")), encoding="utf-8")
+        staged.append(target)
+    check = subprocess.run([sys.executable, str(config_mod.ROOT / "tools" / "check_public.py"), *map(str, staged)])
+    if check.returncode != 0:
+        shutil.rmtree(dst)
+        raise SystemExit("not published: the artifacts contain data that must not be public (see above)")
+    print(f"published {len(staged)} files to {dst}")
 
 
 def main():

@@ -15,7 +15,7 @@ SYSTEM_PROMPT = ROOT / "player" / "SYSTEM.md"
 PLAYER_SETTINGS = ROOT / "player" / "settings.json"
 
 # Only these environment variables reach the Player process; nothing else from the host.
-PASSTHROUGH_ENV = ("SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "PATH",
+PASSTHROUGH_ENV = ("SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP",
                    "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE", "OS",
                    # Network: the CLI does not read the OS proxy settings, only these.
                    "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
@@ -97,6 +97,10 @@ def command(cfg: Config, paths: RunPaths, model: str) -> list[str]:
 
 def environment(cfg: Config, paths: RunPaths) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if k.upper() in PASSTHROUGH_ENV}
+    # System directories only: the user's own PATH entries would reveal their home folder.
+    root = Path(os.environ.get("SYSTEMROOT", "C:/Windows"))
+    env["PATH"] = os.pathsep.join(str(p) for p in (root / "System32", root, root / "System32" / "Wbem",
+                                                   root / "System32" / "WindowsPowerShell" / "v1.0"))
     if cfg.proxy:
         env.update({"HTTP_PROXY": cfg.proxy, "HTTPS_PROXY": cfg.proxy})
     # The Player's MCP server talks to the game on loopback; that must never go through a proxy.
