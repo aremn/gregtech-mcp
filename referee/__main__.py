@@ -71,6 +71,8 @@ def check(milestone: dict, player: dict) -> bool:
     if c["type"] == "inventory":
         rx = re.compile(c["match"])
         return sum(i["count"] for i in player["inventory"] if rx.search(i["id"])) >= c.get("min", 1)
+    if c["type"] == "quest":
+        return c["id"] in player.get("questsCompleted", [])
     raise ValueError(f"unknown check type {c['type']}")
 
 
@@ -89,7 +91,9 @@ def main():
 
     state = json.loads(state_file.read_text(encoding="utf-8")) if state_file.exists() else {
         "milestones": {}, "items_seen": [], "violations": [], "progress_events": 0, "last_progress": None}
+    state.setdefault("quests_done", [])
     items_seen = set(state["items_seen"])
+    quests_done = set(state["quests_done"])
     commands_seen = 0
     reachable = None
     last_heartbeat = 0.0
@@ -141,6 +145,12 @@ def main():
                     state["progress_events"] += 1
                     state["last_progress"] = now
                     protocol.write("new_item", item=item["id"], game_time=snap["gameTime"])
+            for quest in player.get("questsCompleted", []):
+                if quest not in quests_done:
+                    quests_done.add(quest)
+                    state["progress_events"] += 1
+                    state["last_progress"] = now
+                    protocol.write("quest", id=quest, game_time=snap["gameTime"])
             for m in milestones:
                 if m["id"] not in state["milestones"] and check(m, player):
                     state["milestones"][m["id"]] = {"name": m["name"], "ts": now, "game_time": snap["gameTime"]}
@@ -156,10 +166,12 @@ def main():
                 last_heartbeat = time.monotonic()
 
         state["items_seen"] = sorted(items_seen)
+        state["quests_done"] = sorted(quests_done)
         state_file.write_text(json.dumps(state, indent=1), encoding="utf-8")
         time.sleep(POLL_S)
 
-    protocol.write("run_end", milestones=list(state["milestones"]), violations=len(state["violations"]))
+    protocol.write("run_end", milestones=list(state["milestones"]), quests=len(state["quests_done"]),
+                   violations=len(state["violations"]))
 
 
 if __name__ == "__main__":
