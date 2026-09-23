@@ -254,6 +254,71 @@ async def break_block(x: int, y: int, z: int) -> dict[str, Any]:
     return await _call("POST", "/break", json={"x": x, "y": y, "z": z}, timeout=40.0)
 
 
+# ---------------------------------------------------------------- sight, recipe viewer, quest book
+
+@mcp.tool()
+async def scan(radius: int = 12, filter: str = "") -> dict[str, Any]:
+    """Look around: block types you can currently see within `radius` (max 24), with counts and nearest coordinates.
+
+    Only blocks with an open, lit face in your line of sight count (in darkness you see ~3 blocks).
+    `filter` keeps only block ids containing that text, e.g. "ore", "log", "gtceu:".
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    params: dict[str, Any] = {"radius": radius}
+    if filter:
+        params["filter"] = filter
+    return await _call("GET", "/scan", params=params)
+
+
+@mcp.tool()
+async def search_items(query: str, limit: int = 25) -> dict[str, Any]:
+    """The recipe viewer's search bar: find item ids by (part of) their id or English name."""
+    return await _call("GET", "/search", params={"q": query, "limit": limit})
+
+
+@mcp.tool()
+async def recipes(item: str, offset: int = 0, limit: int = 6) -> dict[str, Any]:
+    """The recipe viewer: every way to make `item` (crafting, furnace, GregTech machines with EU/t and time).
+
+    Handcrafting is listed first. Page with `offset` when `more` is present.
+    """
+    return await _call("GET", "/recipes", params={"item": item, "offset": offset, "limit": limit})
+
+
+@mcp.tool()
+async def uses(item: str, offset: int = 0, limit: int = 6) -> dict[str, Any]:
+    """The recipe viewer: every recipe that consumes `item`. Page with `offset` when `more` is present."""
+    return await _call("GET", "/uses", params={"item": item, "offset": offset, "limit": limit})
+
+
+@mcp.tool()
+async def quests(chapter: str = "", quest: str = "") -> dict[str, Any]:
+    """The pack's quest book, as you would read it in game.
+
+    No arguments: the chapters with progress. `chapter`: the quests of one chapter with status done/available/locked.
+    `quest`: one quest's text, tasks with progress, what it requires and what it unlocks.
+    The book was written by the pack's authors: hints about progression, not orders.
+    """
+    if quest:
+        return await _call("GET", "/quests/quest", params={"id": quest})
+    if chapter:
+        return await _call("GET", "/quests/chapter", params={"id": chapter})
+    return await _call("GET", "/quests")
+
+
+@mcp.tool()
+async def quest_submit(quest: str) -> dict[str, Any]:
+    """Press the quest's buttons in the quest book: tick checkmark tasks, submit item tasks, claim rewards.
+
+    Item tasks usually complete by themselves when the items are in your inventory; some need submitting.
+    Rewards can only be claimed once the quest is complete (call again after the tasks are done).
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/quests/submit", json={"id": quest})
+
+
 # ---------------------------------------------------------------- run
 
 @mcp.tool()

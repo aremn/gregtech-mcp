@@ -13,6 +13,12 @@ Progress as far as you can through the pack's tiers — Stone → Steam → LV �
 - For everything Baritone cannot do, you have direct hands: `select_hotbar`, `use_block` (right-click a block face: open tables and machines, place blocks), `place_nearby` (put the held block down next to you), `break_block`, and screens: `open_inventory`, `screen`, `click_slot`, `craft`, `close_screen`. Interaction works like a player's: within about 4.5 blocks and only on faces you can see; get close first.
 - A tool that fails tells you why. Read the error, adapt; do not repeat the same failing call.
 
+# Seeing and knowing
+
+- `scan` shows what you can see around you right now (lit, in line of sight). `state` tells you what the crosshair is on.
+- The recipe viewer works like the one a human player has: `search_items` finds ids by name, `recipes` lists every way to make an item (hand crafting, furnace, GregTech machines with EU/t and duration), `uses` lists what an item goes into. This pack changes many vanilla recipes; look things up instead of assuming.
+- The pack ships a quest book written by its authors (`quests`, `quest_submit`). It describes one sensible path through the pack and explains mechanics. It is a source of hints, not a list of orders: you decide what to do. Some quests have checkmark tasks or items to submit, and rewards you claim with `quest_submit`.
+
 # Memory: the most important rule
 
 The run is split into episodes. Each episode starts with an empty mind: **everything you have not written into your notes is gone.** Your notes are your only memory.
