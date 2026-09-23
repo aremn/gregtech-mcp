@@ -59,8 +59,9 @@ def load() -> Config:
 
 def oauth_token() -> str:
     """Long-lived token from `claude setup-token`, kept out of git in local/."""
-    path = LOCAL / "claude-oauth-token"
-    if not path.exists():
+    # Notepad and friends like to append .txt; accept both.
+    path = next((p for p in (LOCAL / "claude-oauth-token", LOCAL / "claude-oauth-token.txt") if p.exists()), None)
+    if path is None or not path.read_text(encoding="utf-8").strip():
         raise SystemExit(
             "local/claude-oauth-token is missing. Run `claude setup-token` yourself and save the token "
             "into that file. The Player uses it so it never touches your own Claude config.")

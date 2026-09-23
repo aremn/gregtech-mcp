@@ -96,12 +96,12 @@ def main():
     r.add_argument("--stall-min", type=int, default=90)
     r.add_argument("--seed", default="")
     r.add_argument("--difficulty", default="peaceful")
-    r.add_argument("--model", default="opus")
+    r.add_argument("--model", default="claude-opus-5-5")
     r.add_argument("--episode-actions", type=int, default=150)
     r.add_argument("--dev", action="store_true", help="allow a dirty tree; the run is marked unofficial")
 
     c = sub.add_parser("check-isolation")
-    c.add_argument("--model", default="opus")
+    c.add_argument("--model", default="claude-opus-5-5")
 
     v = sub.add_parser("verify")
     v.add_argument("protocol", type=Path)

@@ -160,6 +160,10 @@ class Run:
                               transcript, should_stop)
             self.game.pause()
             self.record_episode(episode, res)
+            if res.init.get("model") and "model_resolved" not in self.run_meta:
+                self.run_meta["model_resolved"] = res.init["model"]
+                self.run_meta["claude_code_version"] = res.init.get("claude_code_version")
+                (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
             active_s += res.seconds
 
             if res.rate_limited:
