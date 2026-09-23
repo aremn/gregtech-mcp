@@ -38,3 +38,5 @@ Human-written lines of code: 0.
 | 2026-09-23 | constraint | Do not distribute the game or the instance and do not describe how it was launched; only state which modpack build was used |
 | 2026-09-23 | bug | Claude CLI login in a terminal fails with 403 while the desktop app and browser work; suspected proxy (confirmed: the CLI ignores OS proxy settings) |
 | 2026-09-24 | approval | Push and delete the backup branch at Claude's discretion; handle GitHub autonomously from now on |
+| 2026-09-24 | direction | The game window must open in the top-right corner, must not steal keyboard/mouse focus, and the person at the computer must be unable to touch it during a run so they cannot influence the result |
+| 2026-09-24 | goal | Start stage 2; stop the running test run if no longer needed |
