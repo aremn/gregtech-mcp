@@ -275,8 +275,7 @@ class Run:
 
     def finish(self, reason: str, active_s: float, episodes: int):
         self.game.api("POST", "/hud", {"clear": True}, timeout=3)
-        self.game.pause()
-        self.recorder.stop()
+        self.game.pause()  # the recording is finished after the client closes (see start())
         self.game.set_locked(False)
         (self.paths.root / "referee.stop").touch()
         try:
