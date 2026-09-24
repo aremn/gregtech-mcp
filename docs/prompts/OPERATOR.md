@@ -26,7 +26,8 @@ If something is broken in a way that needs a code change, stop the run and repor
    - `python -m arena deploy` to build and install the current mod; then `python -m arena game down` so the next start loads it.
 2. **Isolation check.** `python -m arena check-isolation`. It must print `ISOLATION PASS`, and part 2 of the Player's answer must say NONE. If either fails, stop and report.
 3. **Start the run** in the background and remember the run id it prints:
-   `python -m arena run --budget-min 300 --stall-min 90 --category scratch`
+   `python -m arena run --budget-min 120 --stall-min 45 --category scratch`
+   Do not raise the budget beyond `max_budget_min` in `arena.local.json`; the orchestrator refuses anyway.
    The orchestrator launches the game, creates the world, starts the Referee and runs Player episodes by itself.
 4. **Watch** `<runs_root>/<run-id>/orchestrator.log` every 10–20 minutes. Only intervene if the orchestrator process itself died: then report, do not restart the run.
    From launch to the end of the run the game window sits in a screen corner with its mouse/keyboard input disabled, so nobody at the computer can disturb it. If the human asks to stop early: `python -m arena stop <run-id>` (clean end with summary). `python -m arena game unlock` gives the window back if a run crashed while locked.

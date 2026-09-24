@@ -5,6 +5,7 @@
   "java_home": "path/to/jdk-17 (only needed for `python -m arena deploy`)",
   "proxy": "optional http://host:port for the Player's Claude CLI; the CLI ignores OS proxy settings",
   "window": {"corner": "top-right", "width": 960, "height": 540},
+  "max_budget_min": 120,
   "api_port": 25590,
   "runs_root": "C:/arena-runs"
 }

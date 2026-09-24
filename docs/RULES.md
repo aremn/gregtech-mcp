@@ -25,8 +25,8 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
 
 ## Budget
 
-- 5 hours of active time per run. Waiting on rate limits or crash recovery does not count; the game is paused meanwhile.
-- A run with no new quest completed for 90 minutes is stopped as *stalled*.
+- Currently **2 hours** of active time per run (a 5-hour category is planned once costs are measured). Waiting on rate limits or crash recovery does not count; the game is paused meanwhile.
+- A run with no progress (new quest, item or milestone) for 45 minutes is stopped as *stalled*.
 
 ## Milestones
 

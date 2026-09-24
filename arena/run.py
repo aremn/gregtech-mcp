@@ -45,6 +45,10 @@ class Run:
     # ------------------------------------------------------------ setup
 
     def prepare(self):
+        cap = self.cfg.max_budget_min
+        if cap is not None and self.opts.budget_min > cap:
+            raise SystemExit(f"budget {self.opts.budget_min} min exceeds max_budget_min {cap} in arena.local.json; "
+                             "longer runs need the machine owner's approval")
         dirty = bool(git("status", "--porcelain"))
         if dirty and not self.opts.dev:
             raise SystemExit("working tree is dirty: commit first, or pass --dev for an unofficial run")

@@ -83,10 +83,10 @@ from the pack authors, not as orders.
 
 ## Budget and scoring
 
-- Budget: **5 hours of active time** per run. Time spent waiting on subscription rate
+- Budget: **2 hours of active time** per run for now (5 hours planned), capped by `max_budget_min` in the machine-local config. Time spent waiting on subscription rate
   limits or a crashed client is excluded; the game is paused during such waits.
 - The game is **not** paused while the Player thinks: like a human, thinking costs game time.
-- Early stop: no new quest completed for 90 minutes → run closed as *stalled*.
+- Early stop: no progress (new quest, item or milestone) for 45 minutes → run closed as *stalled*; episodes are not started with under 2 minutes left.
 - Score: the furthest milestone reached within budget, plus active time to each milestone.
 
 ## Referee

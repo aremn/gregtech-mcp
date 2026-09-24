@@ -40,3 +40,5 @@ Human-written lines of code: 0.
 | 2026-09-24 | approval | Push and delete the backup branch at Claude's discretion; handle GitHub autonomously from now on |
 | 2026-09-24 | direction | The game window must open in the top-right corner, must not steal keyboard/mouse focus, and the person at the computer must be unable to touch it during a run so they cannot influence the result |
 | 2026-09-24 | goal | Start stage 2; stop the running test run if no longer needed |
+| 2026-09-24 | decision | Maximum run length 2 hours for now; 5-hour runs not approved until subscription usage is measured |
+| 2026-09-24 | process | Keep important state in Claude's own memory ahead of automatic context compaction |

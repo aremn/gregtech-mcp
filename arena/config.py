@@ -20,6 +20,7 @@ class Config:
     java_home: Path | None
     proxy: str | None
     window: dict
+    max_budget_min: int | None
 
     @property
     def api(self) -> str:
@@ -56,6 +57,7 @@ def load() -> Config:
         java_home=Path(raw["java_home"]) if raw.get("java_home") else None,
         proxy=raw.get("proxy") or None,
         window={"corner": "top-right", "width": 960, "height": 540} | raw.get("window", {}),
+        max_budget_min=raw.get("max_budget_min"),
     )
 
 
