@@ -60,3 +60,5 @@ Human-written lines of code: 0.
 | 2026-09-24 | decision | Repository made private for now; open it again once there is a result |
 | 2026-09-24 | bug | In trial-5h-1 Baritone seemed caught in an endless loop and the ore search took suspiciously long; stop the run and investigate |
 | 2026-09-24 | direction | Record the game sound too; videos are silent |
+| 2026-09-24 | decision | Next run: 5 hours, category with experience |
+| 2026-09-24 | process | Asked to verify that the retro session cannot see this chat, the repo or other memory |
