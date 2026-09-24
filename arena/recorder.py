@@ -129,10 +129,13 @@ class Recorder:
         if res.returncode == 0 and tmp.exists() and tmp.stat().st_size > 0:
             os.replace(tmp, video)
             self.log(f"game sound added to {video.name} (sound shifted {shift:+.1f} s)")
-            try:
-                wav.unlink()  # the sound now lives in the video; only fails if the client still runs
-            except OSError:
-                pass
+            # The sound now lives in the video. Unlinking only fails if the client still runs.
+            for leftover in (wav, video.with_suffix(".log"), video.parent / f"{self.run_id}.alsoft.ini"):
+                try:
+                    if leftover.suffix != ".log" or leftover.stat().st_size == 0:
+                        leftover.unlink()
+                except OSError:
+                    pass
         else:
             tmp.unlink(missing_ok=True)
             self.log(f"could not add game sound to {video.name}: {res.stderr.strip()[:200]}")
