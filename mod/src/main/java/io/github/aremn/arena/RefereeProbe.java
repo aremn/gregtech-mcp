@@ -73,6 +73,7 @@ final class RefereeProbe {
             pj.addProperty("z", Math.floor(p.getZ()));
             pj.addProperty("health", p.getHealth());
             pj.addProperty("dead", p.isDeadOrDying());
+            pj.addProperty("deaths", p.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.DEATHS)));
             JsonArray items = new JsonArray();
             Inventory inv = p.getInventory();
             for (int slot = 0; slot < inv.getContainerSize(); slot++) {

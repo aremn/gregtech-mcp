@@ -128,7 +128,10 @@ final class Surroundings {
     /** Line of sight from the eye to the block's centre reaches this block first. */
     private static boolean seen(Minecraft mc, LocalPlayer p, Vec3 eye, BlockPos pos) {
         Vec3 target = Vec3.atCenterOf(pos);
-        BlockHitResult hit = mc.level.clip(new ClipContext(eye, target, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
+        // Water and lava are seen at their surface: the ray must be able to stop on fluids for them.
+        boolean fluid = !mc.level.getBlockState(pos).getFluidState().isEmpty();
+        BlockHitResult hit = mc.level.clip(new ClipContext(eye, target, ClipContext.Block.VISUAL,
+                fluid ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, p));
         return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos);
     }
 }

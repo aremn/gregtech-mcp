@@ -85,6 +85,51 @@ final class ActionControl {
         return o;
     }
 
+    /**
+     * Right-click with the held item, optionally aiming at a point first: fill or empty a bucket on a
+     * fluid, throw, place something that aims by itself. Aim must be within reach.
+     */
+    static JsonObject useItem(Double x, Double y, Double z) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = ScreenControl.requirePlayer(mc);
+        if (mc.screen != null) {
+            throw new IllegalStateException("close the open screen first (" + mc.screen.getClass().getSimpleName() + " is open)");
+        }
+        if (x != null && y != null && z != null) {
+            Vec3 target = new Vec3(x, y, z);
+            if (p.getEyePosition().distanceTo(target) > p.getBlockReach() + 0.5) {
+                throw new IllegalArgumentException(String.format("out of reach: %.1f blocks", p.getEyePosition().distanceTo(target)));
+            }
+            look(p, target);
+        }
+        String before = BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString();
+        InteractionResult r = mc.gameMode.useItem(p, InteractionHand.MAIN_HAND);
+        if (r.shouldSwing()) {
+            p.swing(InteractionHand.MAIN_HAND);
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", r.consumesAction());
+        o.addProperty("result", r.name().toLowerCase());
+        o.addProperty("heldBefore", before);
+        o.add("heldAfter", p.getMainHandItem().isEmpty() ? null : StateReader.stack(p.getMainHandItem()));
+        return o;
+    }
+
+    /** The "Respawn" button of the death screen. */
+    static JsonObject respawn() {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = ScreenControl.requirePlayer(mc);
+        if (!p.isDeadOrDying()) {
+            throw new IllegalStateException("you are not dead");
+        }
+        p.respawn();
+        mc.setScreen(null);
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        o.addProperty("note", "respawned at your spawn point; your items stayed where you died and vanish after 5 minutes");
+        return o;
+    }
+
     /** Starts breaking a block; the returned future completes when it is gone or after a timeout. */
     static CompletableFuture<JsonObject> breakBlock(int x, int y, int z, boolean force) {
         Minecraft mc = Minecraft.getInstance();

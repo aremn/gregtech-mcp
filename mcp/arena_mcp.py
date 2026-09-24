@@ -250,6 +250,25 @@ async def use_block(x: int, y: int, z: int, face: str, sneak: bool = False) -> d
 
 
 @mcp.tool()
+async def use_item(x: float | None = None, y: float | None = None, z: float | None = None) -> dict[str, Any]:
+    """Right-click with the held item, like pressing the use button in the air.
+
+    Optionally aim at the point x y z first (within reach). This is how you fill an empty bucket from a
+    water or lava source (aim at the fluid), pour a bucket out, or use items that do not target a block face.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    body = {k: v for k, v in (("x", x), ("y", y), ("z", z)) if v is not None}
+    return await _call("POST", "/use_item", json=body)
+
+
+@mcp.tool()
+async def respawn() -> dict[str, Any]:
+    """Press "Respawn" on the death screen. Your items stay where you died for 5 minutes."""
+    return await _call("POST", "/respawn")
+
+
+@mcp.tool()
 async def place_nearby() -> dict[str, Any]:
     """Put the held block down on the nearest free spot within reach (never inside you). Returns where it went.
 

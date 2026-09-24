@@ -100,6 +100,7 @@ def main():
     items_seen = set(state["items_seen"])
     quests_done = set(state["quests_done"])
     commands_seen = 0
+    deaths_seen = state.get("deaths", 0)
     reachable = None
     misses = 0
     last_heartbeat = 0.0
@@ -147,6 +148,11 @@ def main():
                 protocol.write("violation", detail=p, game_time=snap["gameTime"])
 
         if player is not None:
+            if player.get("deaths", 0) > deaths_seen:
+                deaths_seen = player["deaths"]
+                state["deaths"] = deaths_seen
+                protocol.write("death", total=deaths_seen, pos=[player["x"], player["y"], player["z"]],
+                               game_time=snap["gameTime"])
             for item in player["inventory"]:
                 if item["id"] not in items_seen:
                     items_seen.add(item["id"])
@@ -179,6 +185,7 @@ def main():
         time.sleep(POLL_S)
 
     protocol.write("run_end", milestones=list(state["milestones"]), quests=len(state["quests_done"]),
+                   deaths=state.get("deaths", 0),
                    violations=len(state["violations"]))
 
 

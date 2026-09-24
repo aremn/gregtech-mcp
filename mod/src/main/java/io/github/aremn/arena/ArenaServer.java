@@ -110,6 +110,13 @@ final class ArenaServer {
                 return result;
             });
             route(http, "/place_nearby", true, body -> onClient(ActionControl::placeNearby));
+            route(http, "/use_item", true, body -> {
+                Double x = body.has("x") ? body.get("x").getAsDouble() : null;
+                Double y = body.has("y") ? body.get("y").getAsDouble() : null;
+                Double z = body.has("z") ? body.get("z").getAsDouble() : null;
+                return onClient(() -> ActionControl.useItem(x, y, z));
+            });
+            route(http, "/respawn", true, body -> onClient(ActionControl::respawn));
             route(http, "/break", true, body -> {
                 int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
                 // Started on the client thread, awaited here: breaking takes many ticks.
@@ -276,10 +283,22 @@ final class ArenaServer {
                 result = error(e.getClass().getSimpleName() + ": " + e.getMessage());
                 ArenaMod.LOG.warn("Arena API {} failed", path, e);
             }
+            if (isPlayerEndpoint(path) && !path.equals("/respawn")) {
+                var alerts = Alerts.current();
+                if (!alerts.isEmpty()) {
+                    result.add("alerts", alerts);
+                }
+            }
             send(exchange, code, result);
             RunLog.record(method, path, body, result, code, (System.nanoTime() - started) / 1_000_000);
             Hud.action(path, body, result, code);
         });
+    }
+
+    /** Everything except orchestrator, referee, developer and health-check endpoints. */
+    private static boolean isPlayerEndpoint(String path) {
+        return !(path.equals("/ping") || path.startsWith("/world") || path.startsWith("/game")
+                || path.startsWith("/referee") || path.startsWith("/dev") || path.equals("/hud"));
     }
 
     private static JsonObject readBody(HttpExchange exchange) throws IOException {

@@ -32,6 +32,8 @@ final class HudLines {
             case "/quests/quest" -> "read quest " + s(req, "id");
             case "/quests/submit" -> "submit quest " + s(req, "id");
             case "/machine" -> "inspect machine " + xyz(req);
+            case "/use_item" -> "use held item" + (req.has("x") ? " at " + xyz(req) : "");
+            case "/respawn" -> "respawn";
             default -> null; // /state, polling and orchestrator endpoints are not actions
         };
         if (what == null) {
