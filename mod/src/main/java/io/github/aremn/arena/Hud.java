@@ -51,8 +51,7 @@ final class Hud {
         return o;
     }
 
-    /** Called for every Player endpoint the mod handles. */
-    /** `tick` is the game time when the command arrived, before it ran. */
+    /** Called for every Player endpoint the mod handles; `tick` is the game time when the command arrived. */
     static void action(String path, JsonObject request, JsonObject response, int code, long tick) {
         if (!active) {
             return;
