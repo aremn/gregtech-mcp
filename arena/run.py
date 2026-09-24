@@ -73,18 +73,26 @@ class Run:
         self.log(f"run {self.id} prepared at {self.paths.root} (official={run['official']})")
 
     def start_world(self):
-        self.game.ensure_running()
-        if self.game.in_world():
-            self.log("a world is already open; restarting the client to get back to a clean title screen")
+        # Always a fresh client, recorded from its first window: the video then shows the title screen,
+        # world creation with its seed and generation, so a random seed is verifiably random.
+        if self.game.api("GET", "/ping") is not None:
+            self.log("restarting the client so the recording covers launch and world creation")
             self.game.kill()
             time.sleep(5)
-            self.game.ensure_running()
+        self.game.ensure_running(on_window=self.recorder.start)
+        self.follow_window()
         res = self.game.create_world(self.world, self.opts.seed, self.opts.difficulty)
         self.run_meta["seed_value"] = res.get("seed")
         (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
         self.game.pause()
         self.log(f"world {self.world} created, seed {res.get('seed')}; paused until the Player starts")
-        self.recorder.start(self.game.window_handle())
+        self.follow_window()
+
+    def follow_window(self):
+        """Keeps recording the game window; starts a new segment if the client replaced it."""
+        hwnd = self.game.window_handle()
+        if hwnd and hwnd != self.recorder.hwnd:
+            self.recorder.start(hwnd)
 
     def start_referee(self):
         self.referee = subprocess.Popen(
@@ -115,8 +123,9 @@ class Run:
     def hud_status(self, episode: int, active_s: float):
         ref = self.referee_state().get("milestones", {})
         last = f" · {list(ref)[-1]} {list(ref.values())[-1]['name']}" if ref else ""
-        self.game.api("POST", "/hud", {"status": f"Episode {episode} · {active_s / 60:.0f}/{self.opts.budget_min} min{last}"},
-                      timeout=3)
+        seed = self.run_meta.get("seed_value")
+        self.game.api("POST", "/hud", {"status": f"Episode {episode} · {active_s / 60:.0f}/{self.opts.budget_min} min"
+                                                 f"{last} · seed {seed}"}, timeout=3)
 
     def hud_intent(self, text: str):
         # First line only: the Player's short statement of what it is doing and why.
@@ -254,10 +263,10 @@ class Run:
         self.log("game unreachable: restarting the client and reloading the world")
         self.game.kill()
         time.sleep(5)
-        self.game.ensure_running()
+        self.game.ensure_running(on_window=self.recorder.start)  # the old window is gone: new segment
         self.game.load_world(self.world)
         self.game.pause()
-        self.recorder.start(self.game.window_handle())  # the old window is gone: new segment
+        self.follow_window()
 
     def stop_requested(self) -> bool:
         """`python -m arena stop <run>` drops this file; the run then ends cleanly with a summary."""

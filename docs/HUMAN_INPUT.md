@@ -54,3 +54,4 @@ Human-written lines of code: 0.
 | 2026-09-24 | direction | HUD: show the game tick each action arrived at; show 10 actions instead of 6 |
 | 2026-09-24 | bug | In trial-2h-2 Baritone mined cassiterite sand ore with a log in hand; the earlier test did not reproduce the real situation. Stop the run |
 | 2026-09-24 | constraint | Measured: the subscription allows running the Player 24/7; run length needs no cost cap, only a safety limit against runaway situations |
+| 2026-09-24 | direction | Start recording at game launch, not after world creation, so world generation is on video and the random-seed claim is verifiable |

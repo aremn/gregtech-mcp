@@ -73,18 +73,26 @@ class Game:
 
     # ------------------------------------------------------------ lifecycle
 
-    def launch(self, timeout: float = 300):
-        """Starts the game and waits for the API. Keeps the window in its corner and hands focus back."""
+    def launch(self, timeout: float = 300, on_window=None):
+        """Starts the game and waits for the API. Keeps the window in its corner and hands focus back.
+
+        `on_window(hwnd)` is called once, as soon as the game window appears (e.g. to start recording
+        before anything else happens).
+        """
         self.log(f"launching game: {' '.join(self.cfg.launch_command)}")
         focus = desktop.foreground()
         before = desktop.java_windows()
         subprocess.Popen(self.cfg.launch_command, cwd=ROOT, creationflags=DETACHED,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         deadline = time.monotonic() + timeout
+        announced = False
         while time.monotonic() < deadline:
             new = desktop.java_windows() - before
             for hwnd in new:
                 self._window(hwnd)
+            if new and on_window and not announced:
+                on_window(next(iter(new)))
+                announced = True
             if new and desktop.foreground() in new:
                 desktop.restore_focus(focus)
             if self.api("GET", "/ping", timeout=2):
@@ -93,10 +101,10 @@ class Game:
             time.sleep(0.5)
         raise TimeoutError(f"timed out after {timeout:.0f}s waiting for the arena API")
 
-    def ensure_running(self, timeout: float = 300):
+    def ensure_running(self, timeout: float = 300, on_window=None):
         """Game up and the arena API answering; launches it if needed."""
         if self.api("GET", "/ping") is None:
-            self.launch(timeout)
+            self.launch(timeout, on_window)
         else:
             self.guard_window()
 

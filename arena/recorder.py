@@ -19,6 +19,7 @@ class Recorder:
         self.log = log
         self.proc: subprocess.Popen | None = None
         self.part = 0
+        self.hwnd: int | None = None
         self.files: list[str] = []
 
     @property
@@ -33,6 +34,7 @@ class Recorder:
             self.log("recording: game window not found, not recording")
             return
         self.stop()
+        self.hwnd = hwnd
         self.part += 1
         out_dir = Path(self.settings["dir"])
         out_dir.mkdir(parents=True, exist_ok=True)
