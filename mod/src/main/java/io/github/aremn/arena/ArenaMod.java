@@ -21,6 +21,7 @@ public final class ArenaMod {
         MinecraftForge.EVENT_BUS.register(ActionControl.class);
         MinecraftForge.EVENT_BUS.register(ScreenControl.class);
         MinecraftForge.EVENT_BUS.register(Hud.class);
+        MinecraftForge.EVENT_BUS.register(Movement.class);
         ArenaServer.start();
     }
 }

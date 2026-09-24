@@ -35,6 +35,7 @@ final class HudLines {
             case "/machine" -> "inspect machine " + xyz(req);
             case "/use_item" -> "use held item" + (req.has("x") ? " at " + xyz(req) : "");
             case "/respawn" -> "respawn";
+            case "/move" -> "hold " + s(req, "keys") + " " + s(req, "seconds") + "s";
             default -> null; // /state, polling and orchestrator endpoints are not actions
         };
         if (what == null) {

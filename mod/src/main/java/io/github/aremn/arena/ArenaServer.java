@@ -117,6 +117,13 @@ final class ArenaServer {
                 return onClient(() -> ActionControl.useItem(x, y, z));
             });
             route(http, "/respawn", true, body -> onClient(ActionControl::respawn));
+            route(http, "/move", true, body -> {
+                String keys = str(body, "keys");
+                double seconds = body.has("seconds") ? body.get("seconds").getAsDouble() : 1.0;
+                var future = Minecraft.getInstance().submit(() -> Movement.hold(keys, seconds))
+                        .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                return Movement.await(future);
+            });
             route(http, "/break", true, body -> {
                 int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
                 // Started on the client thread, awaited here: breaking takes many ticks.
