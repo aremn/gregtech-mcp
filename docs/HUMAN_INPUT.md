@@ -48,3 +48,4 @@ Human-written lines of code: 0.
 | 2026-09-24 | approval | Download ffmpeg for recording |
 | 2026-09-24 | bug | Recording quality is too poor to follow; wants a 720p window and better encoding, since YouTube re-encodes |
 | 2026-09-24 | bug | The Player drowned in trial-2h-1 and seemed not to understand what happened with Baritone; stop the run early |
+| 2026-09-24 | approval | Start the next 2-hour run |
