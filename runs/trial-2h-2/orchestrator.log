@@ -1,0 +1,9 @@
+2026-09-24T21:41:28 run trial-2h-2 prepared at C:\arena-runs\trial-2h-2 (official=False)
+2026-09-24T21:41:30 launching game: python local/launch_arena.py
+2026-09-24T21:42:36 world arena-trial-2h-2 created, seed 207265507; paused until the Player starts
+2026-09-24T21:42:36 recording to E:\arena-recordings\trial-2h-2.mp4
+2026-09-24T21:42:36 referee started (pid 20272)
+2026-09-24T21:42:37 episode 1 starting (active 0.0 min)
+2026-09-24T22:00:47 episode 1: stop requested (operator_stop)
+2026-09-24T22:01:05 episode 1 ended after 18.4 min, 77 tool calls, exit 0, stop operator_stop
+2026-09-24T22:01:06 run finished: operator_stop; milestones ['T0', 'M0']; violations 0

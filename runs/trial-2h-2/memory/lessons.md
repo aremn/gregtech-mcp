@@ -1,0 +1,4 @@
+- ~149 actions per episode; batch calls.
+- `mine N cobblestone` can wander hundreds of blocks if tools near-break (Baritone won't use tool about to break). Keep spare pickaxes.
+- Quest "What do I need to progress?" (0436F7B60BDEB091) rewards 24 iron ingots: 4 sugar cane, 32 sand, 32 clay ball, 4 rubber sapling, 8 furnace. Needs "Beginning of it all" (6 logs + crafting table held).
+- craft tool works in inventory 2x2 or opened crafting table. Crafted items may land in main inventory (slot 35) -> swap to hotbar with click_slot mode swap.
