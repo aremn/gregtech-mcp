@@ -79,12 +79,12 @@ def write_mcp_config(cfg: Config, paths: RunPaths, episode_actions: int, with_kn
     paths.mcp_config.write_text(json.dumps(config, indent=2), encoding="utf-8")
 
 
-def command(cfg: Config, paths: RunPaths, model: str) -> list[str]:
+def command(cfg: Config, paths: RunPaths, model: str, system_prompt: Path = SYSTEM_PROMPT) -> list[str]:
     return [
         str(cfg.claude), "-p",
         "--output-format", "stream-json", "--verbose",
         "--model", model,
-        "--system-prompt-file", str(SYSTEM_PROMPT),
+        "--system-prompt-file", str(system_prompt),
         "--tools", "",                       # no built-in tools at all: no shell, no files, no web
         "--strict-mcp-config", "--mcp-config", str(paths.mcp_config),
         "--permission-mode", "dontAsk",
@@ -122,7 +122,8 @@ def _kill_tree(proc: subprocess.Popen):
 
 
 def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcript: Path,
-                should_stop=lambda: None, grace_s: float = 180.0, on_text=lambda text: None) -> EpisodeResult:
+                should_stop=lambda: None, grace_s: float = 180.0, on_text=lambda text: None,
+                system_prompt: Path = SYSTEM_PROMPT) -> EpisodeResult:
     """Runs one Player session to completion.
 
     `should_stop()` is polled every few seconds; when it returns a reason, the Player is told to
@@ -131,7 +132,7 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
     """
     started = time.monotonic()
     proc = subprocess.Popen(
-        command(cfg, paths, model), cwd=paths.player_cwd, env=environment(cfg, paths),
+        command(cfg, paths, model, system_prompt), cwd=paths.player_cwd, env=environment(cfg, paths),
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )

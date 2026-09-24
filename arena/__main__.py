@@ -7,6 +7,8 @@
     python -m arena game up|down|pause|resume|lock|unlock
     python -m arena deploy              build the mod and install it into the instance
     python -m arena publish <run-id>    copy a finished run's public artifacts into runs/
+    python -m arena retro <run-id>      the Player distils the run into a knowledge-base draft
+    python -m arena retro-apply <run-id>  copy the reviewed draft into knowledge/
 """
 
 import argparse
@@ -104,6 +106,7 @@ def publish(cfg, run_id: str):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to a legacy code page
     ap = argparse.ArgumentParser(prog="arena")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -126,6 +129,12 @@ def main():
 
     st = sub.add_parser("stop")
     st.add_argument("run_id")
+
+    rt = sub.add_parser("retro")
+    rt.add_argument("run_id")
+    rt.add_argument("--model", default="claude-opus-5-5")
+    ra = sub.add_parser("retro-apply")
+    ra.add_argument("run_id")
 
     sub.add_parser("deploy")
     pb = sub.add_parser("publish")
@@ -154,6 +163,12 @@ def main():
             raise SystemExit(f"no run {args.run_id} in {cfg.runs_root}")
         (target / "stop").touch()
         print(f"stop requested; the orchestrator of {args.run_id} ends the run within a few seconds")
+    elif args.cmd == "retro":
+        from .retro import retro
+        retro(cfg, args.run_id, args.model)
+    elif args.cmd == "retro-apply":
+        from .retro import apply
+        apply(cfg, args.run_id)
     elif args.cmd == "deploy":
         deploy(cfg)
     elif args.cmd == "publish":
