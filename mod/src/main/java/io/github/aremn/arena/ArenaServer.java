@@ -189,6 +189,7 @@ final class ArenaServer {
                 String world = str(body, "world");
                 return onClient(() -> WorldControl.load(world));
             });
+            route(http, "/hud", true, Hud::update);
             route(http, "/game/pause", true, body -> onClient(WorldControl::pause));
             route(http, "/game/resume", true, body -> onClient(WorldControl::resume));
             // Waits on the server thread, so it must not run on the client thread.
@@ -277,6 +278,7 @@ final class ArenaServer {
             }
             send(exchange, code, result);
             RunLog.record(method, path, body, result, code, (System.nanoTime() - started) / 1_000_000);
+            Hud.action(path, body, result, code);
         });
     }
 

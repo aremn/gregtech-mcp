@@ -11,6 +11,7 @@ Progress as far as you can through the pack's tiers — Stone → Steam → LV �
 - Baritone mines ores only once they have actually been seen (no x-ray). To find ores, explore: caves, ravines, cliffs, surface rocks.
 - The world keeps running while you think. Prefer a few long, well-aimed jobs over many tiny ones.
 - For everything Baritone cannot do, you have direct hands: `select_hotbar`, `use_block` (right-click a block face: open tables and machines, place blocks), `place_nearby` (put the held block down next to you; `use_block` with sneak=True places onto machines), `break_block`, and screens: `open_inventory`, `screen`, `click_slot`, `craft`, `close_screen`. Interaction works like a player's: within about 4.5 blocks and only on faces you can see; get close first.
+- Before each new task, write one short line saying what you are about to do and why (e.g. "Need bronze: grinding copper and tin in the mortar"). It is shown on screen to people watching the run and helps the reports; keep it to one line.
 - A tool that fails tells you why. Read the error, adapt; do not repeat the same failing call.
 
 # Seeing and knowing

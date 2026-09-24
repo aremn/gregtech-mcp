@@ -122,7 +122,7 @@ def _kill_tree(proc: subprocess.Popen):
 
 
 def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcript: Path,
-                should_stop=lambda: None, grace_s: float = 180.0) -> EpisodeResult:
+                should_stop=lambda: None, grace_s: float = 180.0, on_text=lambda text: None) -> EpisodeResult:
     """Runs one Player session to completion.
 
     `should_stop()` is polled every few seconds; when it returns a reason, the Player is told to
@@ -168,6 +168,10 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
                     result.rate_limited = True
                 continue
             _absorb(event, result)
+            if event.get("type") == "assistant":
+                for block in event.get("message", {}).get("content", []):
+                    if block.get("type") == "text" and block.get("text", "").strip():
+                        on_text(block["text"].strip())
     result.exit_code = proc.wait()
     result.seconds = time.monotonic() - started
     result.stopped_by = stop_reason[0] if stop_reason else None

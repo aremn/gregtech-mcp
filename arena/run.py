@@ -109,6 +109,17 @@ class Run:
         }
         self.paths.status.write_text(json.dumps(status, indent=2), encoding="utf-8")
 
+    def hud_status(self, episode: int, active_s: float):
+        ref = self.referee_state().get("milestones", {})
+        last = f" · {list(ref)[-1]} {list(ref.values())[-1]['name']}" if ref else ""
+        self.game.api("POST", "/hud", {"status": f"Episode {episode} · {active_s / 60:.0f}/{self.opts.budget_min} min{last}"},
+                      timeout=3)
+
+    def hud_intent(self, text: str):
+        # First line only: the Player's short statement of what it is doing and why.
+        line = text.splitlines()[0].strip()
+        self.game.api("POST", "/hud", {"intent": line[:200]}, timeout=3)
+
     def episode_prompt(self, n: int, active_s: float) -> str:
         ref = self.referee_state()
         reached = ", ".join(f"{k} ({v['name']})" for k, v in ref.get("milestones", {}).items()) or "none yet"
@@ -168,12 +179,14 @@ class Run:
                     self.log(f"episode {episode}: stop requested ({reason})")
                 # Keep run_info current for the Player, not just at episode start.
                 self.write_status(episode, now_active, wrap_up=bool(reason))
+                self.hud_status(episode, now_active)
                 return reason
 
             transcript = self.paths.episodes / f"ep-{episode:03d}-{datetime.now():%H%M%S}.jsonl"
             self.log(f"episode {episode} starting (active {active_s / 60:.1f} min)")
+            self.hud_status(episode, active_s)
             res = run_episode(self.cfg, self.paths, self.opts.model, self.episode_prompt(episode, active_s),
-                              transcript, should_stop)
+                              transcript, should_stop, on_text=self.hud_intent)
             self.game.pause()
             self.record_episode(episode, res)
             if res.init.get("model") and "model_resolved" not in self.run_meta:
@@ -244,6 +257,7 @@ class Run:
         return (self.paths.root / "stop").exists()
 
     def finish(self, reason: str, active_s: float, episodes: int):
+        self.game.api("POST", "/hud", {"clear": True}, timeout=3)
         self.game.pause()
         self.game.set_locked(False)
         (self.paths.root / "referee.stop").touch()

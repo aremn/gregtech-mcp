@@ -1,0 +1,52 @@
+package io.github.aremn.arena;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+/** One short human-readable line per Player action, for the on-screen panel. */
+final class HudLines {
+    private HudLines() {
+    }
+
+    static String describe(String path, JsonObject req, JsonObject res, int code) {
+        String what = switch (path) {
+            case "/baritone" -> "baritone " + s(req, "command");
+            case "/baritone/stop" -> "baritone stop";
+            case "/craft" -> "craft " + s(req, "item") + " x" + s(res, "batches");
+            case "/screen/open_inventory" -> "open inventory";
+            case "/screen/close" -> "close screen";
+            case "/screen/click" -> "click slot " + s(req, "slot") + (req.has("mode") ? " " + s(req, "mode") : "");
+            case "/screen/click_tank" -> "click tank " + s(req, "tank");
+            case "/hotbar" -> "hold " + (res.has("holding") && res.get("holding").isJsonObject()
+                    ? s(res.getAsJsonObject("holding"), "id") : "slot " + s(req, "slot"));
+            case "/use" -> "use " + xyz(req) + " " + s(req, "face") + (res.has("screen") && !res.get("screen").isJsonNull()
+                    ? " -> opened" : "");
+            case "/place_nearby" -> "place " + s(res, "placed") + " at " + xyz(res);
+            case "/break" -> "break " + xyz(req);
+            case "/scan" -> "look around" + (req.has("filter") ? " for " + s(req, "filter") : "");
+            case "/recipes" -> "recipes for " + s(req, "item");
+            case "/uses" -> "uses of " + s(req, "item");
+            case "/search" -> "search " + s(req, "q");
+            case "/quests" -> "read quest book";
+            case "/quests/chapter" -> "read chapter " + s(req, "id");
+            case "/quests/quest" -> "read quest " + s(req, "id");
+            case "/quests/submit" -> "submit quest " + s(req, "id");
+            case "/machine" -> "inspect machine " + xyz(req);
+            default -> null; // /state, polling and orchestrator endpoints are not actions
+        };
+        if (what == null) {
+            return null;
+        }
+        boolean failed = code != 200 || (res.has("ok") && !res.get("ok").getAsBoolean());
+        return what + (failed ? "  ✗" : "");
+    }
+
+    private static String s(JsonObject o, String key) {
+        JsonElement e = o == null ? null : o.get(key);
+        return e == null || e.isJsonNull() ? "?" : e.isJsonPrimitive() ? e.getAsString() : e.toString();
+    }
+
+    private static String xyz(JsonObject o) {
+        return s(o, "x") + " " + s(o, "y") + " " + s(o, "z");
+    }
+}
