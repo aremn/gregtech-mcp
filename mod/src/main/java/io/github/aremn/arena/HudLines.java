@@ -28,9 +28,10 @@ final class HudLines {
             case "/uses" -> "uses of " + s(req, "item");
             case "/search" -> "search " + s(req, "q");
             case "/quests" -> "read quest book";
-            case "/quests/chapter" -> "read chapter " + s(req, "id");
-            case "/quests/quest" -> "read quest " + s(req, "id");
-            case "/quests/submit" -> "submit quest " + s(req, "id");
+            // Titles from the response when there is one; codes mean nothing to viewers.
+            case "/quests/chapter" -> "read chapter " + (res.has("chapter") ? s(res, "chapter") : s(req, "id"));
+            case "/quests/quest" -> "read quest \"" + (res.has("title") ? s(res, "title") : s(req, "id")) + "\"";
+            case "/quests/submit" -> "submit quest \"" + (res.has("title") ? s(res, "title") : s(req, "id")) + "\"";
             case "/machine" -> "inspect machine " + xyz(req);
             case "/use_item" -> "use held item" + (req.has("x") ? " at " + xyz(req) : "");
             case "/respawn" -> "respawn";

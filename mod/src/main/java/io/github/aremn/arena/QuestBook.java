@@ -168,6 +168,7 @@ final class QuestBook {
         }
         JsonObject o = new JsonObject();
         o.addProperty("quest", q.getCodeString());
+        o.addProperty("title", text(q.getTitle()));
         if (!team.canStartTasks(q) && !team.isCompleted(q)) {
             o.addProperty("ok", false);
             o.addProperty("error", "the quest is locked: complete what it requires first");
