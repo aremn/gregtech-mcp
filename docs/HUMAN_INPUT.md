@@ -51,3 +51,4 @@ Human-written lines of code: 0.
 | 2026-09-24 | approval | Start the next 2-hour run |
 | 2026-09-24 | direction | HUD: newest action on top in the current colour, older ones progressively darker down to 20% |
 | 2026-09-24 | direction | HUD should show quest titles instead of codes |
+| 2026-09-24 | direction | HUD: show the game tick each action arrived at; show 10 actions instead of 6 |

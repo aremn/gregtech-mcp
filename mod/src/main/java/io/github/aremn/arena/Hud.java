@@ -18,7 +18,7 @@ import java.util.List;
  * actions with their outcome, and the run status. Display only; the Player never sees it.
  */
 final class Hud {
-    private static final int MAX_ACTIONS = 6;
+    private static final int MAX_ACTIONS = 10;
     private static final int WIDTH = 230;
     private static final Deque<String> ACTIONS = new ArrayDeque<>();
     private static volatile String intent = null;
@@ -52,7 +52,8 @@ final class Hud {
     }
 
     /** Called for every Player endpoint the mod handles. */
-    static void action(String path, JsonObject request, JsonObject response, int code) {
+    /** `tick` is the game time when the command arrived, before it ran. */
+    static void action(String path, JsonObject request, JsonObject response, int code, long tick) {
         if (!active) {
             return;
         }
@@ -60,6 +61,7 @@ final class Hud {
         if (line == null) {
             return;
         }
+        line = (tick >= 0 ? "[" + tick + "] " : "") + line;
         synchronized (ACTIONS) {
             ACTIONS.addLast(line);
             while (ACTIONS.size() > MAX_ACTIONS) {

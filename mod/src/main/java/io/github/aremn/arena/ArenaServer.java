@@ -264,6 +264,9 @@ final class ArenaServer {
                 return;
             }
             long started = System.nanoTime();
+            // Game time when the command arrived (read off-thread; exact to a tick is fine for display).
+            var level = Minecraft.getInstance().level;
+            long arrivedTick = level == null ? -1 : level.getGameTime();
             JsonObject body = new JsonObject();
             JsonObject result;
             int code = 200;
@@ -291,7 +294,7 @@ final class ArenaServer {
             }
             send(exchange, code, result);
             RunLog.record(method, path, body, result, code, (System.nanoTime() - started) / 1_000_000);
-            Hud.action(path, body, result, code);
+            Hud.action(path, body, result, code, arrivedTick);
         });
     }
 
