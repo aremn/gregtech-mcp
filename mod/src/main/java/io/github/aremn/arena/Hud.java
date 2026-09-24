@@ -68,6 +68,13 @@ final class Hud {
         }
     }
 
+    private static int dim(int rgb, double factor) {
+        int r = (int) (((rgb >> 16) & 0xFF) * factor);
+        int gr = (int) (((rgb >> 8) & 0xFF) * factor);
+        int b = (int) ((rgb & 0xFF) * factor);
+        return 0xFF000000 | (r << 16) | (gr << 8) | b;
+    }
+
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         if (!active) {
@@ -95,8 +102,11 @@ final class Hud {
             g.drawString(font, intentLines.get(i), x, y, 0xFFFFE08A, false);
             y += lineH;
         }
-        for (String a : actions) {
-            int color = a.endsWith("✗") ? 0xFFFF8080 : 0xFFD0D0D0;
+        // Newest first; each older line dimmer, down to 20% brightness for the oldest slot.
+        for (int i = 0; i < actions.size(); i++) {
+            String a = actions.get(actions.size() - 1 - i);
+            double brightness = 1.0 - 0.8 * i / (MAX_ACTIONS - 1);
+            int color = dim(a.endsWith("✗") ? 0xFF8080 : 0xD0D0D0, brightness);
             g.drawString(font, font.plainSubstrByWidth(a, WIDTH - 8), x, y, color, false);
             y += lineH;
         }
