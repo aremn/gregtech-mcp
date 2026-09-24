@@ -27,6 +27,7 @@ NOTES_DIR = Path(os.environ["ARENA_NOTES_DIR"]) if os.environ.get("ARENA_NOTES_D
 KNOWLEDGE_DIR = Path(os.environ["ARENA_KNOWLEDGE_DIR"]) if os.environ.get("ARENA_KNOWLEDGE_DIR") else None
 STATUS_FILE = Path(os.environ["ARENA_STATUS_FILE"]) if os.environ.get("ARENA_STATUS_FILE") else None
 ACTION_CAP = int(os.environ.get("ARENA_EPISODE_ACTIONS", "150"))
+STUCK_S = 30  # Baritone busy but not moving for this long: report it as stuck
 
 NOTE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 NOTE_MAX_BYTES = 20_000
@@ -137,11 +138,13 @@ async def baritone_stop() -> dict[str, Any]:
 async def wait_idle(timeout_s: float = 120.0) -> dict[str, Any]:
     """Block until Baritone has nothing left to do, or until `timeout_s` passes (max 600).
 
-    Returns the final status plus every Baritone message printed while waiting.
-    `idle: false` means the timeout hit and Baritone is still busy.
+    Returns the final status plus every Baritone message printed while waiting, and where you went.
+    `idle: false` means Baritone is still busy: either the timeout hit, or it has been standing still for
+    30 s (`stuck: true`) — then it is probably not going to finish; stop it and try something else.
     """
     timeout_s = max(1.0, min(timeout_s, 600.0))
     started = time.monotonic()
+    start_state = await _call("GET", "/state")
     first = await _call("GET", "/baritone/status")
     if "error" in first:
         return first
@@ -158,9 +161,18 @@ async def wait_idle(timeout_s: float = 120.0) -> dict[str, Any]:
         since = status.get("lastSeq", since)
         if status.get("idle") or _status().get("wrap_up"):
             break
+        if status.get("secondsWithoutMoving", 0) >= STUCK_S:
+            status["stuck"] = True
+            break
         await asyncio.sleep(0.5)
     status["messages"] = messages
     status["waited_s"] = round(time.monotonic() - started, 1)
+    end_state = await _call("GET", "/state")
+    a, b = start_state.get("pos"), end_state.get("pos")
+    if a and b:
+        status["moved"] = {"from": [round(a["x"]), round(a["y"]), round(a["z"])],
+                           "to": [round(b["x"]), round(b["y"]), round(b["z"])],
+                           "distance": round(((a["x"] - b["x"]) ** 2 + (a["y"] - b["y"]) ** 2 + (a["z"] - b["z"]) ** 2) ** 0.5)}
     return status
 
 

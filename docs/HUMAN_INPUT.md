@@ -58,3 +58,4 @@ Human-written lines of code: 0.
 | 2026-09-24 | decision | Next run: 5 hours |
 | 2026-09-24 | decision | No strategy hints for the Player for now, neither from the human nor Claude-authored organization advice; the playbook stays tool-oriented. Revisit only if progress stalls badly |
 | 2026-09-24 | decision | Repository made private for now; open it again once there is a result |
+| 2026-09-24 | bug | In trial-5h-1 Baritone seemed caught in an endless loop and the ore search took suspiciously long; stop the run and investigate |

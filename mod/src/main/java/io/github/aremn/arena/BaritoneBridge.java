@@ -23,6 +23,9 @@ final class BaritoneBridge {
     private static final Deque<JsonObject> MESSAGES = new ArrayDeque<>();
     private static long messageSeq = 0;
     private static boolean initialised = false;
+    // Movement watch for stuck detection: where the player was when it last moved, and when.
+    private static net.minecraft.world.phys.Vec3 lastPos;
+    private static long lastMoveMs;
 
     private BaritoneBridge() {
     }
@@ -127,7 +130,22 @@ final class BaritoneBridge {
         boolean pathing = b.getPathingBehavior().isPathing();
         o.add("processes", active);
         o.addProperty("pathing", pathing);
-        o.addProperty("idle", !pathing && active.isEmpty());
+        boolean idle = !pathing && active.isEmpty();
+        o.addProperty("idle", idle);
+
+        // A human sees Baritone standing still; report it (distance moved < 0.5 blocks counts as still).
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        long now = System.currentTimeMillis();
+        if (player != null) {
+            var pos = player.position();
+            if (lastPos == null || idle || pos.distanceTo(lastPos) > 0.5) {
+                lastPos = pos;
+                lastMoveMs = now;
+            }
+            if (!idle) {
+                o.addProperty("secondsWithoutMoving", (now - lastMoveMs) / 1000);
+            }
+        }
 
         Goal goal = b.getPathingBehavior().getGoal();
         o.addProperty("goal", goal == null ? null : goal.toString());
