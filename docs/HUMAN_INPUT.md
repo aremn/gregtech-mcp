@@ -56,3 +56,4 @@ Human-written lines of code: 0.
 | 2026-09-24 | constraint | Measured: the subscription allows running the Player 24/7; run length needs no cost cap, only a safety limit against runaway situations |
 | 2026-09-24 | direction | Start recording at game launch, not after world creation, so world generation is on video and the random-seed claim is verifiable |
 | 2026-09-24 | decision | Next run: 5 hours |
+| 2026-09-24 | decision | No strategy hints for the Player for now, neither from the human nor Claude-authored organization advice; the playbook stays tool-oriented. Revisit only if progress stalls badly |
