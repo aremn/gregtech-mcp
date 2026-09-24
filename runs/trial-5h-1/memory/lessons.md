@@ -1,0 +1,18 @@
+- EPISODE ACTION LIMIT ~150 tool calls! Be economical; batch calls; write notes early.
+- place_nearby fails in 1x1 shafts/enclosed; use use_block sneak=true on a table/furnace face to place next to it.
+- Quest "Iron, Iron, Iron!" claimed -> got 32 raw magnetite.
+- craft tool works with inventory 2x2 or opened crafting table.
+- Furnace menu: slot0 input, 1 fuel, 2 output; player inv invSlot 9-35 -> menu 3-29, hotbar 0-8 -> menu 30-38. quick_move of logs goes to FUEL slot.
+- ORE IDS: GT ores are gtceu:<mat>_ore plus stone variants gtceu:granite_/diorite_/andesite_/deepslate_/tuff_<mat>_ore. Coal = gtceu:coal_ore (NOT minecraft:coal_ore). Copper: gtceu:copper_ore, chalcopyrite, malachite(Cu); Tin: gtceu:tin_ore, cassiterite. Iron: goethite, hematite, yellow_limonite, magnetite, pyrite. No banded_iron id.
+- Baritone default uses cobblestone as scaffolding -> `set acceptableThrowawayItems minecraft:dirt,minecraft:granite,minecraft:diorite,minecraft:andesite,minecraft:netherrack` (redo each episode?).
+- Baritone won't use a tool about to break -> can get stuck underground. Keep 2+ spare pickaxes in HOTBAR.
+- Baritone `goto x y z` to far/unknown spot silently does nothing; go in steps (~15 blocks up), `surface` works sometimes.
+- Blind `mine` with unseen ores = long random branch mine; wasted 10 min, found nothing. Prefer surface rocks / caves.
+- Mining GT ores also yields gtceu:stone_dust.
+- Furnace does NOT make charcoal from logs in this pack (coke oven only). Use logs/planks as furnace fuel directly.
+- Furnace C (559 71 672) open from standing 558 72 673, face up. B (560 72 671) face up from 558 72 669.
+- Iron hammer = 6 iron ingot + stick (table). Important Tools quest: any wrench, file, saw.
+- scan is useless at NIGHT (sees ~3 blocks). Check time (dayTime 0-12000 = day) before surface scanning.
+- `mine` with unseen ores + legitMineYLevel: Baritone wanders on SURFACE ("RunAwayFromMaintainY"), doesn't dig. Don't use.
+- Working: `goto X 30 Z` (digs straight down under you), then `tunnel 3 3 300` (3x3 tunnel, slow but reveals ores; scan filter "ore").
+- Baritone uses GT hammer as pickaxe if in hotbar (wears it). Keep hammer in main inventory.

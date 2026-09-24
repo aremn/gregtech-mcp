@@ -1,0 +1,13 @@
+2026-09-24T22:12:22 run trial-5h-1 prepared at C:\arena-runs\trial-5h-1 (official=False)
+2026-09-24T22:12:22 restarting the client so the recording covers launch and world creation
+2026-09-24T22:12:22 killing game pid 18456
+2026-09-24T22:12:29 launching game: python local/launch_arena.py
+2026-09-24T22:12:38 recording to E:\arena-recordings\trial-5h-1.mp4
+2026-09-24T22:13:40 world arena-trial-5h-1 created, seed -909654266285880903; paused until the Player starts
+2026-09-24T22:13:43 referee started (pid 22696)
+2026-09-24T22:13:44 episode 1 starting (active 0.0 min)
+2026-09-24T22:47:39 episode 1 ended after 33.9 min, 232 tool calls, exit 0, stop None
+2026-09-24T22:47:41 episode 2 starting (active 33.9 min)
+2026-09-24T23:08:51 episode 2: stop requested (operator_stop)
+2026-09-24T23:09:12 episode 2 ended after 21.5 min, 111 tool calls, exit 0, stop operator_stop
+2026-09-24T23:09:17 run finished: operator_stop; milestones ['T0', 'M0']; violations 0

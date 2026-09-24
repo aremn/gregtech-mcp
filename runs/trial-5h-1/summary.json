@@ -1,0 +1,24 @@
+{
+  "run": "trial-5h-1",
+  "end_reason": "operator_stop",
+  "episodes": 2,
+  "active_minutes": 55.4,
+  "budget_minutes": 300,
+  "milestones": {
+    "T0": {
+      "name": "Four logs (smoke test)",
+      "ts": "2026-09-24T19:15:56+00:00",
+      "game_time": 2695
+    },
+    "M0": {
+      "name": "Stone pickaxe",
+      "ts": "2026-09-24T19:19:47+00:00",
+      "game_time": 7313
+    }
+  },
+  "violations": [],
+  "official": false,
+  "recordings": [
+    "trial-5h-1.mp4"
+  ]
+}
