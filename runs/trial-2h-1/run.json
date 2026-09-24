@@ -1,0 +1,19 @@
+{
+  "id": "trial-2h-1",
+  "world": "arena-trial-2h-1",
+  "category": "scratch",
+  "official": false,
+  "commit": "9afe49522ffef97b69c161ca6749a2a8d19ed089",
+  "dirty": false,
+  "knowledge_commit": null,
+  "seed": "gregtech",
+  "difficulty": "peaceful",
+  "model": "claude-opus-5-5",
+  "budget_min": 120,
+  "stall_min": 45,
+  "episode_actions": 150,
+  "started": "2026-09-24T20:03:52+03:00",
+  "seed_value": 207265507,
+  "model_resolved": "claude-opus-5-5",
+  "claude_code_version": "2.1.281"
+}
