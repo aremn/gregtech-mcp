@@ -26,7 +26,9 @@ not comparable.
    cd mod && ./gradlew build        # needs JAVA_HOME pointing at JDK 17
    # -> mod/build/libs/arena-<version>.jar
    ```
-4. In the instance's `options.txt` set `pauseOnLostFocus:false` (the agent plays in the background).
+4. In the instance's `options.txt` set `pauseOnLostFocus:false` (the agent plays in the background), and in
+   `config/fpsreducer/fpsreducer-client.toml` set `enableFpsReducer = false`: the game window is never focused
+   during a run, and the pack's FPS Reducer would drop it to 10 FPS (choppy recordings; game logic is unaffected).
 5. Copy `arena.example.json` to `arena.local.json` and fill in:
    - `game_dir`: the instance directory (the one containing `mods/`, `saves/`, `config/`)
    - `launch_command`: whatever starts that instance on your machine, as an argv list

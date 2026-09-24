@@ -3,7 +3,7 @@
 Captures the window itself, so other windows on top of it do not end up in the video and the
 game does not need focus. Optional: enabled by a "recording" section in arena.local.json:
 
-    "recording": {"ffmpeg": "path/to/ffmpeg.exe", "dir": "E:/arena-recordings", "fps": 30, "crf": 26}
+    "recording": {"ffmpeg": "path/to/ffmpeg.exe", "dir": "E:/arena-recordings", "fps": 30, "crf": 18, "preset": "faster"}
 """
 
 import subprocess
@@ -47,7 +47,9 @@ class Recorder:
         cmd = [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y",
                "-init_hw_device", "d3d11va=d3d", "-filter_hw_device", "d3d",
                "-filter_complex", graph,
-               "-c:v", "libx264", "-preset", "veryfast", "-crf", str(self.settings.get("crf", 26)),
+               # Near-lossless enough to survive YouTube's re-encode; keyframe every 2 s for seeking.
+               "-c:v", "libx264", "-preset", self.settings.get("preset", "faster"),
+               "-crf", str(self.settings.get("crf", 18)), "-g", str(fps * 2), "-r", str(fps),
                "-movflags", "+frag_keyframe+empty_moov",  # a crash still leaves a playable file
                str(out)]
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,

@@ -46,3 +46,4 @@ Human-written lines of code: 0.
 | 2026-09-24 | direction | Recordings do not show what the Player does or why; asked for ideas. Chose: an on-screen HUD with intent and recent actions, and a one-line intent statement by the Player (no subtitles) |
 | 2026-09-24 | direction | Record every run automatically (suggested Win+Alt+R); videos go to drive E |
 | 2026-09-24 | approval | Download ffmpeg for recording |
+| 2026-09-24 | bug | Recording quality is too poor to follow; wants a 720p window and better encoding, since YouTube re-encodes |

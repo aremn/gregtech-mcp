@@ -94,14 +94,23 @@ def restore_focus(hwnd: int | None):
     user32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)
 
 
-def place(hwnd: int, corner: str = "top-right", width: int = 960, height: int = 540):
-    """Moves and resizes the window into a corner of the primary monitor's work area, without activating it."""
+def place(hwnd: int, corner: str = "top-right", width: int = 1280, height: int = 720):
+    """Moves the window into a corner of the primary monitor's work area without activating it.
+
+    width/height are the size of the game picture (client area), e.g. 1280x720 for 720p recordings;
+    the window frame is added around it.
+    """
     if not WINDOWS:
         return
     area = wintypes.RECT()
     user32.SystemParametersInfoW(SPI_GETWORKAREA, 0, ctypes.byref(area), 0)
     if user32.IsZoomed(hwnd):
         user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
+    frame = wintypes.RECT(0, 0, width, height)
+    style = user32.GetWindowLongW(hwnd, -16)     # GWL_STYLE
+    exstyle = user32.GetWindowLongW(hwnd, -20)   # GWL_EXSTYLE
+    user32.AdjustWindowRectEx(ctypes.byref(frame), style, False, exstyle)
+    width, height = frame.right - frame.left, frame.bottom - frame.top
     x = area.right - width if "right" in corner else area.left
     y = area.bottom - height if "bottom" in corner else area.top
     user32.SetWindowPos(hwnd, None, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE)
