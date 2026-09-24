@@ -35,8 +35,10 @@ final class BaritoneBridge {
         Settings s = BaritoneAPI.getSettings();
         // No x-ray: ores are only targeted once actually seen (docs/RULES.md).
         s.legitMine.value = true;
-        // Stop using a tool before it breaks, as a careful player would.
-        s.itemSaver.value = true;
+        // Pull the best tool from the main inventory into the hotbar, as a player would. Tools are used
+        // until they break (no itemSaver): skipping worn tools made Baritone mine ore with a log in trial-2h-2.
+        s.allowInventory.value = true;
+        s.itemSaver.value = false;
 
         Consumer<Component> chat = s.logger.value;
         s.logger.value = msg -> {
