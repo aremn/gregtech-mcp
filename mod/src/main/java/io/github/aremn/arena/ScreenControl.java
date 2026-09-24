@@ -46,15 +46,43 @@ final class ScreenControl {
         return describe();
     }
 
-    static JsonObject close() {
+    /**
+     * Closing drops what cannot go back into the inventory (crafting grid, carried item), as in the game.
+     * Unless forced, refuse and say what would be dropped.
+     */
+    static JsonObject close(boolean force) {
         Minecraft mc = Minecraft.getInstance();
-        requirePlayer(mc);
+        LocalPlayer p = requirePlayer(mc);
+        JsonArray dropped = new JsonArray();
+        if (mc.screen instanceof AbstractContainerScreen<?> s) {
+            AbstractContainerMenu menu = s.getMenu();
+            int cells = menu instanceof CraftingMenu ? 9 : menu instanceof InventoryMenu ? 4 : 0;
+            clearGrid(mc, p, menu, 1, cells);
+            for (int i = 1; i <= cells; i++) {
+                ItemStack st = menu.getSlot(i).getItem();
+                if (!st.isEmpty()) {
+                    dropped.add(st.getCount() + "x " + BuiltInRegistries.ITEM.getKey(st.getItem()));
+                }
+            }
+            ItemStack carried = menu.getCarried();
+            if (!carried.isEmpty() && p.getInventory().getSlotWithRemainingSpace(carried) < 0
+                    && p.getInventory().getFreeSlot() < 0) {
+                dropped.add(carried.getCount() + "x " + BuiltInRegistries.ITEM.getKey(carried.getItem()) + " (carried)");
+            }
+            if (!dropped.isEmpty() && !force) {
+                throw new IllegalStateException("inventory full: closing would drop " + dropped
+                        + " on the ground; free a slot first, or close with force to drop them");
+            }
+        }
         if (mc.screen != null) {
-            mc.player.closeContainer();
+            p.closeContainer();
             mc.setScreen(null);
         }
         JsonObject o = new JsonObject();
         o.addProperty("ok", true);
+        if (!dropped.isEmpty()) {
+            o.add("dropped", dropped);
+        }
         return o;
     }
 
@@ -246,7 +274,18 @@ final class ScreenControl {
         if (mc.player != null && mc.screen instanceof AbstractContainerScreen<?> s && s.getMenu() == t.menu) {
             clearGrid(mc, mc.player, t.menu, t.firstGrid, t.layout.size());
         }
+        JsonArray left = new JsonArray();
+        for (int i = 0; i < t.layout.size(); i++) {
+            ItemStack st = t.menu.getSlot(t.firstGrid + i).getItem();
+            if (!st.isEmpty()) {
+                left.add(st.getCount() + "x " + BuiltInRegistries.ITEM.getKey(st.getItem()));
+            }
+        }
         JsonObject o = new JsonObject();
+        if (!left.isEmpty()) {
+            // No room to take them back: they stay in the grid until a slot is free.
+            o.add("leftInGrid", left);
+        }
         o.addProperty("ok", t.made > 0);
         o.addProperty("item", BuiltInRegistries.ITEM.getKey(t.target).toString());
         o.addProperty("batches", t.made);

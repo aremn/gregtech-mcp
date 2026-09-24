@@ -66,7 +66,10 @@ final class ArenaServer {
 
             route(http, "/screen", false, body -> onClient(ScreenControl::describe));
             route(http, "/screen/open_inventory", true, body -> onClient(ScreenControl::openInventory));
-            route(http, "/screen/close", true, body -> onClient(ScreenControl::close));
+            route(http, "/screen/close", true, body -> {
+                boolean force = body.has("force") && body.get("force").getAsBoolean();
+                return onClient(() -> ScreenControl.close(force));
+            });
             route(http, "/screen/click", true, body -> {
                 int slot = (int) num(body, "slot", Long.MIN_VALUE);
                 int button = (int) num(body, "button", 0);
