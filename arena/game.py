@@ -63,6 +63,10 @@ class Game:
             for hwnd in desktop.java_windows(pid):
                 self._window(hwnd)
 
+    def window_handle(self) -> int | None:
+        pid = desktop.listener_pid(self.cfg.api_port)
+        return next(iter(desktop.java_windows(pid)), None) if pid else None
+
     def set_locked(self, locked: bool):
         self.locked = locked
         self.guard_window()

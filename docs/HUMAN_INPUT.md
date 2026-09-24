@@ -44,3 +44,5 @@ Human-written lines of code: 0.
 | 2026-09-24 | process | Keep important state in Claude's own memory ahead of automatic context compaction |
 | 2026-09-24 | bug | During trial-2h-1 the Player seemed to mine by hand instead of with the right tool; asked to fix it for later, since machines need specific tools (wrench, pickaxe) to be picked up |
 | 2026-09-24 | direction | Recordings do not show what the Player does or why; asked for ideas. Chose: an on-screen HUD with intent and recent actions, and a one-line intent statement by the Player (no subtitles) |
+| 2026-09-24 | direction | Record every run automatically (suggested Win+Alt+R); videos go to drive E |
+| 2026-09-24 | approval | Download ffmpeg for recording |

@@ -6,6 +6,7 @@
   "proxy": "optional http://host:port for the Player's Claude CLI; the CLI ignores OS proxy settings",
   "window": {"corner": "top-right", "width": 960, "height": 540},
   "max_budget_min": 120,
+  "recording": {"ffmpeg": "optional: path/to/ffmpeg.exe (8+, Windows Graphics Capture)", "dir": "path/for/videos", "fps": 30, "crf": 26},
   "api_port": 25590,
   "runs_root": "C:/arena-runs"
 }

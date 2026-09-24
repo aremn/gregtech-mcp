@@ -11,6 +11,7 @@ from pathlib import Path
 from .config import ROOT, Config
 from .game import Game
 from .player import EpisodeResult, RunPaths, run_episode, write_mcp_config
+from .recorder import Recorder
 
 RATE_LIMIT_FALLBACK_WAIT_S = 15 * 60
 MAX_FAILED_EPISODES = 3
@@ -34,6 +35,7 @@ class Run:
         self.paths.make()
         self.log_file = open(self.paths.root / "orchestrator.log", "a", encoding="utf-8")
         self.game = Game(cfg, log=self.log)
+        self.recorder = Recorder(cfg.recording, self.id, log=self.log)
         self.world = f"arena-{self.id}"
 
     def log(self, msg: str):
@@ -82,6 +84,7 @@ class Run:
         (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
         self.game.pause()
         self.log(f"world {self.world} created, seed {res.get('seed')}; paused until the Player starts")
+        self.recorder.start(self.game.window_handle())
 
     def start_referee(self):
         self.referee = subprocess.Popen(
@@ -251,6 +254,7 @@ class Run:
         self.game.ensure_running()
         self.game.load_world(self.world)
         self.game.pause()
+        self.recorder.start(self.game.window_handle())  # the old window is gone: new segment
 
     def stop_requested(self) -> bool:
         """`python -m arena stop <run>` drops this file; the run then ends cleanly with a summary."""
@@ -259,6 +263,7 @@ class Run:
     def finish(self, reason: str, active_s: float, episodes: int):
         self.game.api("POST", "/hud", {"clear": True}, timeout=3)
         self.game.pause()
+        self.recorder.stop()
         self.game.set_locked(False)
         (self.paths.root / "referee.stop").touch()
         try:
@@ -271,6 +276,7 @@ class Run:
             "active_minutes": round(active_s / 60, 1), "budget_minutes": self.opts.budget_min,
             "milestones": ref.get("milestones", {}), "violations": ref.get("violations", []),
             "official": self.run_meta["official"],
+            "recordings": [Path(f).name for f in self.recorder.files],
         }
         (self.paths.root / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         self.log(f"run finished: {reason}; milestones {list(summary['milestones'])}; "
@@ -287,5 +293,6 @@ def start(cfg: Config, opts):
         run.start_referee()
         run.play()
     finally:
+        run.recorder.stop()
         run.game.set_locked(False)
     return run

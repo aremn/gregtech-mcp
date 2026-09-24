@@ -21,6 +21,7 @@ class Config:
     proxy: str | None
     window: dict
     max_budget_min: int | None
+    recording: dict | None
 
     @property
     def api(self) -> str:
@@ -58,6 +59,7 @@ def load() -> Config:
         proxy=raw.get("proxy") or None,
         window={"corner": "top-right", "width": 960, "height": 540} | raw.get("window", {}),
         max_budget_min=raw.get("max_budget_min"),
+        recording=raw.get("recording"),
     )
 
 

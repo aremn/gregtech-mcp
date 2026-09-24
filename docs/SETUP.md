@@ -33,6 +33,9 @@ not comparable.
    - `proxy` (optional): if your network needs an HTTP proxy to reach the Claude API. The Claude CLI
      ignores OS proxy settings and only reads `HTTPS_PROXY`; the arena passes this value to the Player.
      Game traffic on 127.0.0.1 never goes through a proxy.
+   - `recording` (optional): an ffmpeg 8+ build with Windows Graphics Capture (`gfxcapture`) and a folder for
+     videos. The orchestrator records the game window for the whole run (other windows on top do not
+     show up) and closes the file cleanly at the end.
 6. MCP server dependencies:
    ```bash
    cd mcp && python -m venv .venv && .venv/Scripts/python -m pip install "mcp[cli]" httpx
