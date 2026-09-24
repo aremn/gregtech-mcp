@@ -96,16 +96,17 @@ class Recorder:
         self.log(f"recording to {out}" + (f" (+ game sound {self.wav.name})" if self.wav else ""))
 
     def stop(self):
-        """Asks ffmpeg to finish cleanly ('q'), kills it if it does not, then adds the game sound."""
-        if not self.proc or self.proc.poll() is not None:
-            self.proc = None
+        """Finishes the current segment: ffmpeg is asked to stop cleanly ('q') if it is still running
+        (it ends by itself when the game window closes), then the game sound is added."""
+        if self.proc is None:
             return
-        try:
-            self.proc.stdin.write(b"q")
-            self.proc.stdin.flush()
-            self.proc.wait(timeout=20)
-        except (OSError, subprocess.TimeoutExpired):
-            self.proc.kill()
+        if self.proc.poll() is None:
+            try:
+                self.proc.stdin.write(b"q")
+                self.proc.stdin.flush()
+                self.proc.wait(timeout=20)
+            except (OSError, subprocess.TimeoutExpired):
+                self.proc.kill()
         self.proc = None
         self._mux_sound()
 
@@ -128,6 +129,10 @@ class Recorder:
         if res.returncode == 0 and tmp.exists() and tmp.stat().st_size > 0:
             os.replace(tmp, video)
             self.log(f"game sound added to {video.name} (sound shifted {shift:+.1f} s)")
+            try:
+                wav.unlink()  # the sound now lives in the video; only fails if the client still runs
+            except OSError:
+                pass
         else:
             tmp.unlink(missing_ok=True)
             self.log(f"could not add game sound to {video.name}: {res.stderr.strip()[:200]}")

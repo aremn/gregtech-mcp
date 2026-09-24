@@ -306,6 +306,9 @@ def start(cfg: Config, opts):
         run.start_referee()
         run.play()
     finally:
-        run.recorder.stop()
         run.game.set_locked(False)
+        # Close the client: it would keep writing its sound file, and every run starts a fresh one anyway.
+        run.game.kill()
+        time.sleep(3)
+        run.recorder.stop()
     return run
