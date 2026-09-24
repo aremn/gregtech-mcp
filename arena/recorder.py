@@ -1,12 +1,21 @@
-"""Screen recording of a run: ffmpeg capturing the game window (Windows Graphics Capture).
+"""Screen and sound recording of a run.
 
-Captures the window itself, so other windows on top of it do not end up in the video and the
-game does not need focus. Optional: enabled by a "recording" section in arena.local.json:
+Video: ffmpeg captures the game window (Windows Graphics Capture), so other windows on top of it do
+not end up in the video and the game does not need focus.
 
-    "recording": {"ffmpeg": "path/to/ffmpeg.exe", "dir": "E:/arena-recordings", "fps": 30, "crf": 18, "preset": "faster"}
+Sound: only the game's own sound, never the rest of the computer. Minecraft plays sound through
+OpenAL Soft, which can be told (via the ALSOFT_CONF environment variable) to write its output to a
+WAV file instead of the speakers. At the end the WAV is muxed into the video.
+
+Optional: enabled by a "recording" section in arena.local.json:
+
+    "recording": {"ffmpeg": "path/to/ffmpeg.exe", "dir": "E:/arena-recordings", "fps": 30, "crf": 18,
+                  "preset": "faster", "audio": true}
 """
 
+import os
 import subprocess
+import time
 from pathlib import Path
 
 from .config import ROOT
@@ -21,13 +30,40 @@ class Recorder:
         self.part = 0
         self.hwnd: int | None = None
         self.files: list[str] = []
+        self.video: Path | None = None
+        self.video_started = 0.0
+        self.pending_wav: Path | None = None   # WAV of the client about to be launched
+        self.wav: Path | None = None           # WAV belonging to the current video segment
 
     @property
     def enabled(self) -> bool:
         return bool(self.settings.get("ffmpeg") and self.settings.get("dir"))
 
+    @property
+    def ffmpeg(self) -> Path:
+        path = Path(self.settings["ffmpeg"])
+        return path if path.is_absolute() else ROOT / path
+
+    def _name(self, part: int, ext: str) -> Path:
+        stem = self.run_id if part == 1 else f"{self.run_id}-part{part}"
+        return Path(self.settings["dir"]) / f"{stem}.{ext}"
+
+    def launch_env(self) -> dict[str, str]:
+        """Environment for launching the game client: routes its sound into a WAV for this segment."""
+        if not self.enabled or not self.settings.get("audio", True):
+            return {}
+        out_dir = Path(self.settings["dir"])
+        out_dir.mkdir(parents=True, exist_ok=True)
+        wav = self._name(self.part + 1, "wav")
+        wav.unlink(missing_ok=True)
+        ini = out_dir / f"{self.run_id}.alsoft.ini"
+        ini.write_text("drivers=wave\nfrequency=48000\nchannels=stereo\nsample-type=int16\n"
+                       f"[wave]\nfile={wav.as_posix()}\n", encoding="utf-8")
+        self.pending_wav = wav
+        return {"ALSOFT_CONF": str(ini)}
+
     def start(self, hwnd: int | None):
-        """Starts a new segment for the given window; a no-op when recording is not configured."""
+        """Starts a new video segment for the given window; a no-op when recording is not configured."""
         if not self.enabled:
             return
         if not hwnd:
@@ -36,17 +72,13 @@ class Recorder:
         self.stop()
         self.hwnd = hwnd
         self.part += 1
-        out_dir = Path(self.settings["dir"])
-        out_dir.mkdir(parents=True, exist_ok=True)
-        out = out_dir / (f"{self.run_id}.mp4" if self.part == 1 else f"{self.run_id}-part{self.part}.mp4")
-        ffmpeg = Path(self.settings["ffmpeg"])
-        if not ffmpeg.is_absolute():
-            ffmpeg = ROOT / ffmpeg
+        out = self._name(self.part, "mp4")
+        out.parent.mkdir(parents=True, exist_ok=True)
         fps = int(self.settings.get("fps", 30))
         # gfxcapture needs a D3D11 device; width/height -2 keeps even sizes for yuv420p.
         graph = (f"gfxcapture=hwnd={hwnd}:max_framerate={fps}:capture_cursor=0:width=-2:height=-2,"
                  "hwdownload,format=bgra,format=yuv420p")
-        cmd = [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y",
+        cmd = [str(self.ffmpeg), "-hide_banner", "-loglevel", "error", "-y",
                "-init_hw_device", "d3d11va=d3d", "-filter_hw_device", "d3d",
                "-filter_complex", graph,
                # Near-lossless enough to survive YouTube's re-encode; keyframe every 2 s for seeking.
@@ -57,11 +89,14 @@ class Recorder:
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                      stderr=open(out.with_suffix(".log"), "w"),
                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.video = out
+        self.video_started = time.time()
+        self.wav, self.pending_wav = self.pending_wav, None
         self.files.append(str(out))
-        self.log(f"recording to {out}")
+        self.log(f"recording to {out}" + (f" (+ game sound {self.wav.name})" if self.wav else ""))
 
     def stop(self):
-        """Asks ffmpeg to finish cleanly ('q'), kills it if it does not."""
+        """Asks ffmpeg to finish cleanly ('q'), kills it if it does not, then adds the game sound."""
         if not self.proc or self.proc.poll() is not None:
             self.proc = None
             return
@@ -72,3 +107,27 @@ class Recorder:
         except (OSError, subprocess.TimeoutExpired):
             self.proc.kill()
         self.proc = None
+        self._mux_sound()
+
+    def _mux_sound(self):
+        video, wav = self.video, self.wav
+        if not video or not wav or not wav.exists() or not video.exists():
+            return
+        # The WAV starts when the client opens its sound device: usually well after the window appears
+        # (delay the sound), sometimes before (skip its start). Both clocks are wall time.
+        shift = os.path.getctime(wav) - self.video_started
+        timing = ["-itsoffset", f"{shift:.3f}"] if shift > 0 else ["-ss", f"{-shift:.3f}"]
+        tmp = video.with_name(video.stem + ".sound.mp4")
+        cmd = [str(self.ffmpeg), "-hide_banner", "-loglevel", "error", "-y",
+               "-i", str(video),
+               *timing, "-ignore_length", "1", "-i", str(wav),  # the header may be unfinished
+               "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
+               "-shortest", "-movflags", "+faststart", str(tmp)]
+        res = subprocess.run(cmd, capture_output=True, text=True,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if res.returncode == 0 and tmp.exists() and tmp.stat().st_size > 0:
+            os.replace(tmp, video)
+            self.log(f"game sound added to {video.name} (sound shifted {shift:+.1f} s)")
+        else:
+            tmp.unlink(missing_ok=True)
+            self.log(f"could not add game sound to {video.name}: {res.stderr.strip()[:200]}")

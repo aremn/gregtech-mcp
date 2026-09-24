@@ -79,7 +79,7 @@ class Run:
             self.log("restarting the client so the recording covers launch and world creation")
             self.game.kill()
             time.sleep(5)
-        self.game.ensure_running(on_window=self.recorder.start)
+        self.game.ensure_running(on_window=self.recorder.start, env=self.recorder.launch_env())
         self.follow_window()
         res = self.game.create_world(self.world, self.opts.seed, self.opts.difficulty)
         self.run_meta["seed_value"] = res.get("seed")
@@ -263,7 +263,8 @@ class Run:
         self.log("game unreachable: restarting the client and reloading the world")
         self.game.kill()
         time.sleep(5)
-        self.game.ensure_running(on_window=self.recorder.start)  # the old window is gone: new segment
+        # The old window is gone: new video segment, and the new client writes a new sound file.
+        self.game.ensure_running(on_window=self.recorder.start, env=self.recorder.launch_env())
         self.game.load_world(self.world)
         self.game.pause()
         self.follow_window()
