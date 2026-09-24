@@ -150,6 +150,9 @@ class Run:
         end_reason = None
 
         while active_s < budget_s:
+            if self.stop_requested():
+                end_reason = "operator_stop"
+                break
             if budget_s - active_s < MIN_EPISODE_S:
                 self.log(f"less than {MIN_EPISODE_S // 60} min of budget left; not starting another episode")
                 break
