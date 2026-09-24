@@ -42,3 +42,4 @@ Human-written lines of code: 0.
 | 2026-09-24 | goal | Start stage 2; stop the running test run if no longer needed |
 | 2026-09-24 | decision | Maximum run length 2 hours for now; 5-hour runs not approved until subscription usage is measured |
 | 2026-09-24 | process | Keep important state in Claude's own memory ahead of automatic context compaction |
+| 2026-09-24 | bug | During trial-2h-1 the Player seemed to mine by hand instead of with the right tool; asked to fix it for later, since machines need specific tools (wrench, pickaxe) to be picked up |

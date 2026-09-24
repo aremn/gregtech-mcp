@@ -113,7 +113,8 @@ final class ArenaServer {
             route(http, "/break", true, body -> {
                 int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
                 // Started on the client thread, awaited here: breaking takes many ticks.
-                var future = Minecraft.getInstance().submit(() -> ActionControl.breakBlock(x, y, z))
+                boolean force = body.has("force") && body.get("force").getAsBoolean();
+                var future = Minecraft.getInstance().submit(() -> ActionControl.breakBlock(x, y, z, force))
                         .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 return ActionControl.await(future);
             });

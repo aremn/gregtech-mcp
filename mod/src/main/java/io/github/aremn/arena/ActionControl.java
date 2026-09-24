@@ -86,7 +86,7 @@ final class ActionControl {
     }
 
     /** Starts breaking a block; the returned future completes when it is gone or after a timeout. */
-    static CompletableFuture<JsonObject> breakBlock(int x, int y, int z) {
+    static CompletableFuture<JsonObject> breakBlock(int x, int y, int z, boolean force) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = ScreenControl.requirePlayer(mc);
         if (mc.screen != null) {
@@ -102,6 +102,13 @@ final class ActionControl {
         Direction face = visibleFace(mc, p, pos);
         if (face == null) {
             throw new IllegalArgumentException("block is out of reach or not visible from here");
+        }
+        var state = mc.level.getBlockState(pos);
+        if (!force && state.requiresCorrectToolForDrops() && !p.hasCorrectToolForDrops(state)) {
+            throw new IllegalArgumentException("the item in your hand cannot harvest "
+                    + BuiltInRegistries.BLOCK.getKey(state.getBlock()) + ": it would break without dropping anything. "
+                    + "Mineable with: " + String.join(", ", Harvest.tools(state))
+                    + ". Select the right tool, or pass force=true to destroy it anyway.");
         }
         breaking = new BreakTask(pos, face, new CompletableFuture<>(), new int[]{0});
         return breaking.done();

@@ -261,14 +261,16 @@ async def place_nearby() -> dict[str, Any]:
 
 
 @mcp.tool()
-async def break_block(x: int, y: int, z: int) -> dict[str, Any]:
+async def break_block(x: int, y: int, z: int, force: bool = False) -> dict[str, Any]:
     """Break the block at x y z with the held item, like holding the attack button (up to 30 s).
 
     The block must be within reach and visible. Drops land on the ground; walk over them (e.g. Baritone goto) to pick them up.
+    Refuses if the held item cannot harvest the block (it would be destroyed without a drop, e.g. a machine
+    that needs a wrench); `state.lookingAt.harvest` and `machine` tell you which tool it needs. force=True breaks anyway.
     """
     if (refused := _gate()) is not None:
         return refused
-    return await _call("POST", "/break", json={"x": x, "y": y, "z": z}, timeout=40.0)
+    return await _call("POST", "/break", json={"x": x, "y": y, "z": z, "force": force}, timeout=40.0)
 
 
 @mcp.tool()

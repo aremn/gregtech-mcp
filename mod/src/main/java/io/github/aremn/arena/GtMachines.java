@@ -38,6 +38,7 @@ final class GtMachines {
         JsonObject o = new JsonObject();
         o.addProperty("ok", true);
         o.addProperty("machine", BuiltInRegistries.BLOCK.getKey(m.getBlockState().getBlock()).toString());
+        o.add("harvest", Harvest.describe(m.getBlockState(), null));
         if (m.hasFrontFacing()) {
             o.addProperty("front", m.getFrontFacing().getName());
         }

@@ -118,6 +118,7 @@ final class StateReader {
             o.addProperty("y", bp.getY());
             o.addProperty("z", bp.getZ());
             o.addProperty("face", bhr.getDirection().getName());
+            o.add("harvest", Harvest.describe(mc.level.getBlockState(bp), mc.player));
         } else if (hit instanceof EntityHitResult ehr) {
             o.addProperty("type", "entity");
             o.addProperty("id", BuiltInRegistries.ENTITY_TYPE.getKey(ehr.getEntity().getType()).toString());
