@@ -3,8 +3,10 @@ package io.github.aremn.arena;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.ftb.mods.ftbquests.client.ClientQuestFile;
+import dev.ftb.mods.ftbquests.net.ClaimChoiceRewardMessage;
 import dev.ftb.mods.ftbquests.net.ClaimRewardMessage;
 import dev.ftb.mods.ftbquests.net.SubmitTaskMessage;
+import dev.ftb.mods.ftbquests.quest.reward.ChoiceReward;
 import dev.ftb.mods.ftbquests.quest.reward.Reward;
 import dev.ftb.mods.ftbquests.quest.reward.RewardClaimType;
 import dev.ftb.mods.ftbquests.quest.Chapter;
@@ -138,6 +140,15 @@ final class QuestBook {
                 JsonObject rj = new JsonObject();
                 rj.addProperty("reward", text(r.getTitle()));
                 rj.addProperty("state", team.getClaimType(Minecraft.getInstance().player.getUUID(), r).name().toLowerCase());
+                if (r instanceof ChoiceReward choice && choice.getTable() != null) {
+                    // "Choose one" rewards: the player picks an option in the book.
+                    JsonArray options = new JsonArray();
+                    var list = choice.getTable().getWeightedRewards();
+                    for (int i = 0; i < list.size(); i++) {
+                        options.add(i + ": " + text(list.get(i).getReward().getTitle()));
+                    }
+                    rj.add("chooseOne", options);
+                }
                 rewards.add(rj);
             }
             o.add("rewards", rewards);
@@ -159,7 +170,7 @@ final class QuestBook {
      * What a player does with the quest's buttons: tick checkmark tasks, submit item tasks
      * (the server checks the inventory) and claim rewards once the quest is complete.
      */
-    static JsonObject submit(String code) {
+    static JsonObject submit(String code, Integer choice) {
         ClientQuestFile f = file();
         TeamData team = f.selfTeamData;
         Quest q = findQuest(f, code);
@@ -186,7 +197,14 @@ final class QuestBook {
         if (team.isCompleted(q)) {
             for (Reward r : q.getRewards()) {
                 RewardClaimType state = team.getClaimType(Minecraft.getInstance().player.getUUID(), r);
-                if (state == RewardClaimType.CAN_CLAIM) {
+                if (state == RewardClaimType.CAN_CLAIM && r instanceof ChoiceReward) {
+                    if (choice == null) {
+                        skipped.add(text(r.getTitle()) + ": choose one option, call again with choice=<index> (see the quest's rewards)");
+                    } else {
+                        new ClaimChoiceRewardMessage(r.id, choice).sendToServer();
+                        claimed++;
+                    }
+                } else if (state == RewardClaimType.CAN_CLAIM) {
                     new ClaimRewardMessage(r.id, true).sendToServer();
                     claimed++;
                 } else if (state != RewardClaimType.CLAIMED) {

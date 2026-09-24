@@ -154,7 +154,8 @@ final class ArenaServer {
             });
             route(http, "/quests/submit", true, body -> {
                 String id = str(body, "id");
-                return onClient(requireMod("ftbquests", () -> QuestBook.submit(id)));
+                Integer choice = body.has("choice") && !body.get("choice").isJsonNull() ? body.get("choice").getAsInt() : null;
+                return onClient(requireMod("ftbquests", () -> QuestBook.submit(id, choice)));
             });
             route(http, "/quests/quest", false, body -> {
                 String id = str(body, "id");
