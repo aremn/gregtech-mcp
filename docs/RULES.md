@@ -35,11 +35,17 @@ Awarded by the Referee, never by the Player.
 
 | Milestone | Criterion |
 |---|---|
+| T0 | Four logs (smoke test) |
 | M0 | Stone pickaxe |
-| M1 | Steam boiler running and a steam machine completed a recipe |
-| M1.5 | Steel from the primitive blast furnace |
-| M2 | An LV machine powered and completed a recipe |
-| M3 | An MV machine completed a recipe |
+| M0.5 | Bronze ingot |
+| M1 | A steam machine (not a boiler) is running a recipe |
+| M1.5 | Steel ingot |
+| M2 | An LV machine is running a recipe |
+| M3 | An MV machine is running a recipe |
+| M4 | An HV machine is running a recipe |
+
+"Running a recipe" is read from the server: a GregTech machine within 4 chunks of the player whose
+recipe logic is working. Definitions live in `referee/milestones.json`.
 
 Score: the furthest milestone within budget, plus active time to each.
 

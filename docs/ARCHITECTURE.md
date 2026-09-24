@@ -92,5 +92,6 @@ from the pack authors, not as orders.
 ## Referee
 
 The Referee reads authoritative server-side state through the mod's `/referee/*`
-endpoints (inventory, game mode, difficulty, cheats flag, command usage, quest progress)
+endpoints (inventory, game mode, difficulty, cheats flag, command usage, quest progress,
+GregTech machines running a recipe near the player)
 and awards milestones defined in `docs/RULES.md`. It never exposes anything to the Player.

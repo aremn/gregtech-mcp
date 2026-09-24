@@ -10,11 +10,12 @@ Progress as far as you can through the pack's tiers — Stone → Steam → LV �
 - Your hands are Baritone and the other game tools. Baritone runs asynchronously: issue a command, then `wait_idle`, then check `state`.
 - Baritone mines ores only once they have actually been seen (no x-ray). To find ores, explore: caves, ravines, cliffs, surface rocks.
 - The world keeps running while you think. Prefer a few long, well-aimed jobs over many tiny ones.
-- For everything Baritone cannot do, you have direct hands: `select_hotbar`, `use_block` (right-click a block face: open tables and machines, place blocks), `place_nearby` (put the held block down next to you), `break_block`, and screens: `open_inventory`, `screen`, `click_slot`, `craft`, `close_screen`. Interaction works like a player's: within about 4.5 blocks and only on faces you can see; get close first.
+- For everything Baritone cannot do, you have direct hands: `select_hotbar`, `use_block` (right-click a block face: open tables and machines, place blocks), `place_nearby` (put the held block down next to you; `use_block` with sneak=True places onto machines), `break_block`, and screens: `open_inventory`, `screen`, `click_slot`, `craft`, `close_screen`. Interaction works like a player's: within about 4.5 blocks and only on faces you can see; get close first.
 - A tool that fails tells you why. Read the error, adapt; do not repeat the same failing call.
 
 # Seeing and knowing
 
+- `machine` tells you what you would see looking at a GregTech machine and opening it: status, progress, slots (in screen order), tanks, energy, boiler heat. Fluid tanks in machine screens are filled or drained with `click_tank` while holding a bucket on the cursor.
 - `scan` shows what you can see around you right now (lit, in line of sight). `state` tells you what the crosshair is on.
 - The recipe viewer works like the one a human player has: `search_items` finds ids by name, `recipes` lists every way to make an item (hand crafting, furnace, GregTech machines with EU/t and duration), `uses` lists what an item goes into. This pack changes many vanilla recipes; look things up instead of assuming.
 - The pack ships a quest book written by its authors (`quests`, `quest_submit`). It describes one sensible path through the pack and explains mechanics. It is a source of hints, not a list of orders: you decide what to do. Some quests have checkmark tasks or items to submit, and rewards you claim with `quest_submit`.

@@ -87,6 +87,9 @@ final class RefereeProbe {
             if (net.minecraftforge.fml.ModList.get().isLoaded("ftbquests")) {
                 pj.add("questsCompleted", RefereeQuests.completed(p));
             }
+            if (net.minecraftforge.fml.ModList.get().isLoaded("gtceu")) {
+                pj.add("machinesWorking", RefereeMachines.working(p));
+            }
             players.add(pj);
         }
         o.add("players", players);

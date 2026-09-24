@@ -75,6 +75,9 @@ def check(milestone: dict, player: dict) -> bool:
         return sum(i["count"] for i in player["inventory"] if rx.search(i["id"])) >= c.get("min", 1)
     if c["type"] == "quest":
         return c["id"] in player.get("questsCompleted", [])
+    if c["type"] == "machine_working":
+        rx = re.compile(c["match"])
+        return any(rx.search(m) for m in player.get("machinesWorking", []))
     raise ValueError(f"unknown check type {c['type']}")
 
 

@@ -2,5 +2,9 @@
   {"id": "T0", "name": "Four logs (smoke test)", "check": {"type": "inventory", "match": "^minecraft:[a-z_]+_log$", "min": 4}},
   {"id": "M0", "name": "Stone pickaxe", "check": {"type": "inventory", "match": "^minecraft:stone_pickaxe$"}},
   {"id": "M0.5", "name": "Bronze ingot", "check": {"type": "inventory", "match": "^gtceu:bronze_ingot$"}},
-  {"id": "M1.5", "name": "Steel ingot", "check": {"type": "inventory", "match": "^gtceu:steel_ingot$"}}
+  {"id": "M1", "name": "A steam machine runs a recipe", "check": {"type": "machine_working", "match": "^gtceu:(lp|hp)_steam_(?!.*boiler)"}},
+  {"id": "M1.5", "name": "Steel ingot", "check": {"type": "inventory", "match": "^gtceu:steel_ingot$"}},
+  {"id": "M2", "name": "An LV machine runs a recipe", "check": {"type": "machine_working", "match": "^gtceu:lv_"}},
+  {"id": "M3", "name": "An MV machine runs a recipe", "check": {"type": "machine_working", "match": "^gtceu:mv_"}},
+  {"id": "M4", "name": "An HV machine runs a recipe", "check": {"type": "machine_working", "match": "^gtceu:hv_"}}
 ]
