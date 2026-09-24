@@ -199,6 +199,18 @@ async def click_slot(slot: int, button: int = 0, mode: str = "pickup") -> dict[s
 
 
 @mcp.tool()
+async def click_tank(tank: int, button: int = 0) -> dict[str, Any]:
+    """Click a fluid tank in the open machine screen (tanks are listed by `screen`), with whatever is on the cursor.
+
+    Pick up a water bucket with click_slot first, then click the machine's water tank to pour it in;
+    an empty bucket or cell on the cursor takes fluid out.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/screen/click_tank", json={"tank": tank, "button": button})
+
+
+@mcp.tool()
 async def craft(item: str, times: int = 1) -> dict[str, Any]:
     """Craft an item in the open inventory (2x2) or crafting table (3x3), like the recipe viewer's "+" button.
 
@@ -225,15 +237,16 @@ async def select_hotbar(slot: int) -> dict[str, Any]:
 
 
 @mcp.tool()
-async def use_block(x: int, y: int, z: int, face: str) -> dict[str, Any]:
+async def use_block(x: int, y: int, z: int, face: str, sneak: bool = False) -> dict[str, Any]:
     """Right-click a face of the block at x y z with the held item.
 
     Opens crafting tables, furnaces and machines; with a block in hand, places it against that face.
     face: up, down, north, south, east, west. The face must be within reach (~4.5 blocks) and visible.
+    sneak=True right-clicks while sneaking: places the held block onto a machine or table instead of opening it.
     """
     if (refused := _gate()) is not None:
         return refused
-    return await _call("POST", "/use", json={"x": x, "y": y, "z": z, "face": face})
+    return await _call("POST", "/use", json={"x": x, "y": y, "z": z, "face": face, "sneak": sneak})
 
 
 @mcp.tool()
@@ -256,6 +269,18 @@ async def break_block(x: int, y: int, z: int) -> dict[str, Any]:
     if (refused := _gate()) is not None:
         return refused
     return await _call("POST", "/break", json={"x": x, "y": y, "z": z}, timeout=40.0)
+
+
+@mcp.tool()
+async def machine(x: int, y: int, z: int) -> dict[str, Any]:
+    """Look at a GregTech machine (within reach and in sight), like hovering over it and opening its screen.
+
+    Status and recipe progress, the machine's item slots (in the order they appear in its screen) and
+    fluid tanks with fill levels, stored energy, boiler temperature and water, steam output and vent sides.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("GET", "/machine", params={"x": x, "y": y, "z": z})
 
 
 # ---------------------------------------------------------------- sight, recipe viewer, quest book

@@ -6,6 +6,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -49,7 +50,7 @@ final class ActionControl {
     }
 
     /** Right-click a block face with the held item: opens machines/tables, places blocks against the face. */
-    static JsonObject useBlock(int x, int y, int z, String faceName) {
+    static JsonObject useBlock(int x, int y, int z, String faceName, boolean sneak) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = ScreenControl.requirePlayer(mc);
         if (mc.screen != null) {
@@ -60,7 +61,20 @@ final class ActionControl {
         Vec3 hit = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
         requireReachable(mc, p, pos, face, hit);
         look(p, hit);
-        InteractionResult r = mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, pos, false));
+        // Sneaking makes a right-click place the held block on a machine instead of opening it.
+        if (sneak) {
+            p.setShiftKeyDown(true);
+            mc.getConnection().send(new ServerboundPlayerCommandPacket(p, ServerboundPlayerCommandPacket.Action.PRESS_SHIFT_KEY));
+        }
+        InteractionResult r;
+        try {
+            r = mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, pos, false));
+        } finally {
+            if (sneak) {
+                p.setShiftKeyDown(false);
+                mc.getConnection().send(new ServerboundPlayerCommandPacket(p, ServerboundPlayerCommandPacket.Action.RELEASE_SHIFT_KEY));
+            }
+        }
         if (r.shouldSwing()) {
             p.swing(InteractionHand.MAIN_HAND);
         }
@@ -244,6 +258,19 @@ final class ActionControl {
             return o;
         }
         throw new IllegalStateException("no free spot within reach to place a block; move somewhere more open");
+    }
+
+    /** For inspection tools: the block must be within reach and in sight, like looking at it. */
+    static void requireInSight(int x, int y, int z) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = ScreenControl.requirePlayer(mc);
+        BlockPos pos = new BlockPos(x, y, z);
+        if (mc.level.getBlockState(pos).isAir()) {
+            throw new IllegalArgumentException("there is no block at " + x + " " + y + " " + z);
+        }
+        if (visibleFace(mc, p, pos) == null) {
+            throw new IllegalArgumentException("that block is out of reach or not in sight; walk up to it first");
+        }
     }
 
     private static void look(LocalPlayer p, Vec3 target) {

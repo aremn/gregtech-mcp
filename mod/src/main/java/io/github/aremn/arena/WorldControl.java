@@ -21,7 +21,7 @@ final class WorldControl {
     }
 
     /** Creates a fresh survival world with commands disabled. Only from the title screen. */
-    static JsonObject create(String levelId, String seedText, String difficultyName) {
+    static JsonObject create(String levelId, String seedText, String difficultyName, boolean devCheats) {
         Minecraft mc = Minecraft.getInstance();
         requireTitleScreen(mc);
         Difficulty difficulty = Difficulty.byName(difficultyName);
@@ -33,8 +33,9 @@ final class WorldControl {
         }
         long seed = parseSeed(seedText);
 
+        // devCheats only for developer test worlds; the Referee flags any world with cheats.
         LevelSettings settings = new LevelSettings(levelId, GameType.SURVIVAL, false, difficulty,
-                false, new GameRules(), WorldDataConfiguration.DEFAULT);
+                devCheats, new GameRules(), WorldDataConfiguration.DEFAULT);
         WorldOptions options = new WorldOptions(seed, true, false);
         // Generation blocks the client thread for a long time; answer first, create on the next frame.
         mc.tell(() -> mc.createWorldOpenFlows().createFreshLevel(levelId, settings, options,
@@ -59,6 +60,22 @@ final class WorldControl {
         JsonObject o = new JsonObject();
         o.addProperty("ok", true);
         o.addProperty("world", levelId);
+        return o;
+    }
+
+    /**
+     * Developer test worlds only: runs a chat command as the player. Refused unless the world was
+     * created with cheats, which the Referee reports as a violation, so it can never serve a run.
+     */
+    static JsonObject devCommand(String command) {
+        Minecraft mc = Minecraft.getInstance();
+        requireWorld(mc);
+        if (!mc.getSingleplayerServer().getWorldData().getAllowCommands()) {
+            throw new IllegalStateException("dev commands only work in a test world created with cheats");
+        }
+        mc.player.connection.sendCommand(command.startsWith("/") ? command.substring(1) : command);
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
         return o;
     }
 

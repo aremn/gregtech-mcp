@@ -73,6 +73,11 @@ final class ArenaServer {
                 String mode = body.has("mode") ? body.get("mode").getAsString() : "pickup";
                 return onClient(() -> ScreenControl.click(slot, button, mode));
             });
+            route(http, "/screen/click_tank", true, body -> {
+                int tank = (int) num(body, "tank", 0);
+                int button = (int) num(body, "button", 0);
+                return onClient(requireMod("ldlib", () -> ModularScreens.clickTank(tank, button)));
+            });
             route(http, "/craft", true, body -> {
                 String item = str(body, "item");
                 int times = (int) num(body, "times", 1);
@@ -87,7 +92,8 @@ final class ArenaServer {
             route(http, "/use", true, body -> {
                 int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
                 String face = str(body, "face");
-                JsonObject result = onClient(() -> ActionControl.useBlock(x, y, z, face));
+                boolean sneak = body.has("sneak") && body.get("sneak").getAsBoolean();
+                JsonObject result = onClient(() -> ActionControl.useBlock(x, y, z, face, sneak));
                 // A container screen opens only when the server answers, a few ticks later.
                 for (int i = 0; i < 10 && result.get("screen").isJsonNull(); i++) {
                     Thread.sleep(50);
@@ -147,12 +153,36 @@ final class ArenaServer {
                 return onClient(requireMod("ftbquests", () -> QuestBook.quest(id)));
             });
 
+            route(http, "/machine", false, body -> {
+                int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
+                if (!ModList.get().isLoaded("gtceu")) {
+                    throw new IllegalStateException("gtceu is not installed");
+                }
+                onClient(() -> {
+                    ActionControl.requireInSight(x, y, z);
+                    return new JsonObject();
+                });
+                var server = Minecraft.getInstance().getSingleplayerServer();
+                if (server == null) {
+                    throw new IllegalStateException("not in a singleplayer world");
+                }
+                var pos = new net.minecraft.core.BlockPos(x, y, z);
+                return server.submit(() -> GtMachines.inspect(server.overworld().dimension() == Minecraft.getInstance().level.dimension()
+                        ? server.overworld() : server.getLevel(Minecraft.getInstance().level.dimension()), pos))
+                        .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            });
+
             // Orchestrator and Referee only. The MCP server never forwards these.
             route(http, "/world/create", true, body -> {
                 String world = str(body, "world");
                 String seed = body.has("seed") ? body.get("seed").getAsString() : "";
                 String difficulty = body.has("difficulty") ? body.get("difficulty").getAsString() : "peaceful";
-                return onClient(() -> WorldControl.create(world, seed, difficulty));
+                boolean devCheats = body.has("devCheats") && body.get("devCheats").getAsBoolean();
+                return onClient(() -> WorldControl.create(world, seed, difficulty, devCheats));
+            });
+            route(http, "/dev/command", true, body -> {
+                String command = str(body, "command");
+                return onClient(() -> WorldControl.devCommand(command));
             });
             route(http, "/world/load", true, body -> {
                 String world = str(body, "world");
