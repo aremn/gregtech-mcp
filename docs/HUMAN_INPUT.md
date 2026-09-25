@@ -73,3 +73,4 @@ Human-written lines of code: 0.
 | 2026-09-25 | decision | Long runs: ignore subscription limits (large headroom; up to +20-30% Player spend is fine if it helps), Windows sleep/updates and game crashes; recording must survive 5+ hours without restarting the game; no restart/resume for now |
 | 2026-09-25 | process | Delegate video work (and routine multi-step work) to subagents; the Developer is the architect |
 | 2026-09-26 | decision | Next pair: 250 actions per episode and effort high; do not start it until the early stop is understood and the machine is known to cope |
+| 2026-09-26 | decision | Start pair-5h-2: 10-hour budget, 300 actions per episode, effort high; watch it, on failures stop, fix and restart; after 30-60 min, if the machine has spare capacity, let agents export videos; if it ends normally, do not start another |
