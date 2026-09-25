@@ -13,6 +13,8 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
 
 - Use the arena MCP tools and nothing else.
 - Move, mine and build through Baritone with `legitMine` on: ores are targeted only once seen.
+  Commands that search blocks the Player has not seen (`find`, `goto <block>`) are refused, and the arena
+  re-applies `legitMine` after every command.
 - Look up recipes the way a human does in the pack's recipe viewer, and read the quest book.
 - Keep its own notes and plans.
 
