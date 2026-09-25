@@ -132,7 +132,7 @@ class Run:
         last = f" · {list(ref)[-1]} {list(ref.values())[-1]['name']}" if ref else ""
         seed = self.run_meta.get("seed_value")
         self.game.api("POST", "/hud", {"status": f"Episode {episode} · {active_s / 60:.0f}/{self.opts.budget_min} min"
-                                                 f"{last}", "seed": str(seed)}, timeout=3)
+                                                 f"{last}", "seed": str(seed), "run": self.id}, timeout=3)
 
     def hud_intent(self, text: str):
         # First line only: the Player's short statement of what it is doing and why.

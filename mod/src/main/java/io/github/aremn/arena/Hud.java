@@ -24,6 +24,7 @@ final class Hud {
     private static volatile String intent = null;
     private static volatile String status = null;
     private static volatile String seed = null;
+    private static volatile String run = null;
     private static volatile boolean active = false;
 
     private Hud() {
@@ -36,6 +37,7 @@ final class Hud {
             intent = null;
             status = null;
             seed = null;
+            run = null;
             synchronized (ACTIONS) {
                 ACTIONS.clear();
             }
@@ -49,6 +51,10 @@ final class Hud {
             }
             if (body.has("seed")) {
                 seed = body.get("seed").getAsString();
+                infoSecond = -1;
+            }
+            if (body.has("run")) {
+                run = body.get("run").getAsString();
                 infoSecond = -1;
             }
         }
@@ -87,7 +93,7 @@ final class Hud {
     private static long infoSecond = -1;
     private static List<String> info = List.of();
 
-    /** Top-right corner: position, biome, real time and game tick, refreshed once a second. */
+    /** Top-right corner: seed, game tick, real time, position, biome, run id; refreshed once a second. */
     private static void renderInfo(Minecraft mc, GuiGraphics g, Font font, int lineH) {
         var p = mc.player;
         if (p == null || mc.level == null) {
@@ -100,10 +106,16 @@ final class Hud {
             String biome = mc.level.getBiome(pos).unwrapKey()
                     .map(k -> Component.translatable("biome." + k.location().getNamespace() + "." + k.location().getPath()).getString())
                     .orElse("?");
-            List<String> lines = new java.util.ArrayList<>(List.of(pos.getX() + ", " + pos.getY() + ", " + pos.getZ(),
-                    biome, java.time.LocalTime.now().format(CLOCK) + " IRL", "Tick " + mc.level.getGameTime()));
+            List<String> lines = new java.util.ArrayList<>();
             if (seed != null) {
                 lines.add("Seed " + seed);
+            }
+            lines.add("Tick " + mc.level.getGameTime());
+            lines.add(java.time.LocalTime.now().format(CLOCK) + " IRL");
+            lines.add(pos.getX() + ", " + pos.getY() + ", " + pos.getZ());
+            lines.add(biome);
+            if (run != null) {
+                lines.add("Run " + run);
             }
             info = lines;
         }
