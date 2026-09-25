@@ -1,0 +1,39 @@
+- ACTION LIMIT = 150 tool calls per episode (incl. notes? notes_write still allowed after). Batch calls, avoid wasted steps.
+- `mine N ore` after the seen ore runs out -> Baritone RUNS AWAY (GoalRunAwayFromMaintainY at legitMineYLevel). With legitMineYLevel 45 it ran on surface uselessly; set legitMineYLevel 15 -> it dug down and found COPPER (chalcopyrite+copper+pyrite+iron) vein at y -25 within ~5 min.
+- Quest Iron,Iron,Iron gives 32 raw magnetite when you hold raw iron ore.
+- Magnetite vein y~51. Nickel y~30. Garnet y -16. Tin/cassiterite surface y65. Copper vein y -30..-17.
+- Underground scan sees only ~3 blocks in dark.
+- Tools break silently; keep spares. When pick broke underground, GT iron_hammer works as a pickaxe (heldCanHarvest) -> put in hotbar, `surface` command gets you out.
+- Baritone `surface` command = go to surface.
+- INVENTORY FULL -> mining/log mining gets "stuck". Throwing items (click_slot throw) is useless: Baritone walks over them and re-picks. Chest: use_block on a chest fails ("chest in the way", tool bug) -> don't use chests; maybe barrel (needs slabs; barrel craft failed in table). Best sink: craft furnaces from cobble, don't mine cobble-heavy.
+- Far goto: steps of ~150 blocks.
+- Furnace menu: 0 input,1 fuel,2 output; invSlot 9-35 -> 3-29, hotbar 0-8 -> 30-38. Crafting table menu: player invSlot 9-35 -> 10-36, hotbar -> 37-45. Inventory menu: 9-35 same, hotbar 36-44.
+- use_block needs a visible face: leaves above block the 'up' face; pick side faces.
+- Recipes: iron mortar = 2 iron ingot + 5 minecraft:stone. Screwdriver = file+hammer+2 iron rod+stick. Wire cutter = 3 plate+file+hammer+screwdriver+2 rod+screw. Knife = file+plate+hammer+stick. Plate = hammer + 2 ingots. LP solid boiler = 5 bronze plate+wrench+2 bricks+furnace. Bronze dust: 3 Cu dust + 1 Sn dust -> 3 bronze dust (2x2). Iron pickaxe vanilla recipe works. Slabs via saw in GT (planks -> 2 slabs?).
+
+- !! NEVER keep iron_hammer in hotbar while Baritone mines: it uses the hammer as a pickaxe (drops crushed ore, wears hammer). Keep hammer in main inventory (slots 9-35).
+- Crushed ores smelt directly to ingots in a furnace. raw_coal is NOT a fuel but smelts to coal.
+- Furnace stalls if output slot holds a different item (stone blocked bronze). Empty outputs before changing input.
+- Baritone mine ids need namespace: gtceu:deepslate_chalcopyrite_ore, minecraft:deepslate_copper_ore. mine with legitMineYLevel -22 wandered ~300 blocks (to 378 -31 -399) - copper there too.
+- Quick_move into furnace from inventory sends ingots/ores to input slot; right-click (button 1) on stack picks half.
+- quest_submit on completed quest auto-claims reward.
+
+- !! NEVER `goto water` blindly: Baritone digs straight down into underground water pockets -> drowning. Look for surface water with scan instead; approach surface lakes only.
+- !! Inventory full => craft results/grid items (wrench) get DROPPED and lost. Keep >=3 free slots before crafting. Offhand slot (menu 45 in inventory) works as extra storage.
+- Dropped junk gets re-picked up automatically when you stand still/walk near it. To destroy junk: put smeltable junk into furnaces.
+- Steam boiler: 1 mB water -> 160 mB steam, so a few hand-filled water buckets run a boiler long. Fill boiler with water BEFORE fuel (explosion). Boiler auto-ejects steam on all faces except bottom -> place machine adjacent.
+- Recipes: steam alloy smelter = 6 bronze small fluid pipe + 2 furnace + bronze brick casing (5 bronze plate + hammer + 3 bricks blocks). Small pipe = wrench+plate+hammer. Bucket = 3 iron plate + hammer. Steam macerator needs 2 diamonds + 4 pipes + bronze machine casing (8 plates) + 2 pistons.
+- Quick_move sand into furnace failed; use pickup clicks instead.
+- Underwater clay: Baritone `mine clay` refuses (runs away). Works: `goto <x> 62 <z>` onto water surface above clay, then break_block the clay (~5-8s), then goto shore. Air lasts ~15s. Drops float up to you (sometimes lost). Water bucket: use_item aiming at water source.
+- Baritone `goto <block>` reveals cached locations of blocks (e.g. clay) seen earlier -> good for finding clay/water spots.
+- !! LP solid boiler does NOT burn logs (stayed idle w/ 12 birch logs). COAL works: 1 coal = 19200 ticks?? burn in LP boiler. Smelt raw coal -> coal for fuel.
+- bronze_brick_casing = 5 plate + hammer + 3 bricks BLOCKS (12 bricks). steam_machine_casing (bronze bricks, 6 plate+1 bricks+hammer+wrench -> 2) is a DIFFERENT item. Quest "Steam Machine Behaviour" wants gtceu:bronze_machine_casing.
+- Baritone may switch held slot (e.g. to andesite for scaffolding): select_hotbar pickaxe before break_block.
+- Steam from LP boiler goes into adjacent machines automatically (compressor on north side got 12.8k mB). Placing a machine: sneak use_block on boiler face; break Baritone's scaffolding blocks (andesite) that block faces.
+- Raw redstone smelts in furnace (-> redstone). Compressor does NOT make plates (bender does). Find compressor recipes via `uses` of an item.
+- Action budget ~150/episode: keep batching; write notes at ~20 actions left.
+- Alloy smelter placed ON TOP of LP boiler got NO steam; side placement works. Milestone M1 = a steam machine finishing a recipe.
+- Vanilla diamond ore doesn't generate; diamonds only in GT graphite veins (gtceu:deepslate_diamond_ore). `mine` runaway burns picks FAST (250 durability pick gone in ~10 min of runaway tunneling). Check tool durability between waits; carry 3+ picks.
+- Baritone with NO tool: can still dig by hand & pillar if throwaway blocks are in inventory: `set acceptableThrowawayItems minecraft:cobbled_deepslate,minecraft:tuff,minecraft:cobblestone,minecraft:stone,minecraft:andesite` (default list lacks cobble!). break_block force=true breaks stone by hand (~8s).
+- gtceu:raw_diamond smelts in a plain furnace -> minecraft:diamond (200 ticks). Diamonds found at y -40 by long `mine` runaway (~15 min, ~2000 blocks).
+- Boiler front "up": sneak use_block face up places machine on top (no steam there). Use side faces; you must stand where that face is visible.
