@@ -137,7 +137,7 @@ class Run:
     def hud_intent(self, text: str):
         # First line only: the Player's short statement of what it is doing and why.
         line = text.splitlines()[0].strip()
-        self.game.api("POST", "/hud", {"intent": line[:200]}, timeout=3)
+        self.game.api("POST", "/hud", {"intent": line[:400]}, timeout=3)  # the HUD wraps it to up to 8 lines
 
     def episode_prompt(self, n: int, active_s: float) -> str:
         ref = self.referee_state()

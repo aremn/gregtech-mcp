@@ -19,7 +19,8 @@ import java.util.List;
  */
 final class Hud {
     private static final int MAX_ACTIONS = 10;
-    private static final int WIDTH = 230;
+    private static final int WIDTH = 280;
+    private static final int MAX_INTENT_LINES = 8;  // the longest intents seen (~310 chars) take about 6 lines
     private static final Deque<String> ACTIONS = new ArrayDeque<>();
     private static volatile String intent = null;
     private static volatile String status = null;
@@ -157,14 +158,15 @@ final class Hud {
         List<FormattedCharSequence> statusLines = status == null ? List.of()
                 : font.split(Component.literal(status), WIDTH - 8);
         int statusCount = Math.min(statusLines.size(), 2);
-        int lines = Math.min(intentLines.size(), 3) + actions.size() + statusCount;
+        int intentCount = Math.min(intentLines.size(), MAX_INTENT_LINES);
+        int lines = intentCount + actions.size() + statusCount;
         g.fill(x - 2, y - 2, x + WIDTH, y + lines * lineH + 2, 0x90000000);
 
         for (int i = 0; i < statusCount; i++) {
             g.drawString(font, statusLines.get(i), x, y, 0xFF9FD7FF, false);
             y += lineH;
         }
-        for (int i = 0; i < Math.min(intentLines.size(), 3); i++) {
+        for (int i = 0; i < intentCount; i++) {
             g.drawString(font, intentLines.get(i), x, y, 0xFFFFE08A, false);
             y += lineH;
         }
