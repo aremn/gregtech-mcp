@@ -40,12 +40,12 @@ final class RecipeViewer {
     record Described(String type, List<String> in, List<String> out, List<String> notes) {
     }
 
-    static JsonObject recipesFor(String itemId, int offset, int limit) {
-        return page("recipes producing " + itemId, index().producers(item(itemId)), offset, limit);
+    static JsonObject recipesFor(String itemId, String type, int offset, int limit) {
+        return page("recipes producing " + itemId, index().producers(item(itemId)), type, offset, limit);
     }
 
-    static JsonObject usesOf(String itemId, int offset, int limit) {
-        return page("recipes using " + itemId, index().consumers(item(itemId)), offset, limit);
+    static JsonObject usesOf(String itemId, String type, int offset, int limit) {
+        return page("recipes using " + itemId, index().consumers(item(itemId)), type, offset, limit);
     }
 
     /** Like typing into the viewer's search bar: matches ids and display names. */
@@ -147,11 +147,27 @@ final class RecipeViewer {
 
     // ------------------------------------------------------------ describing
 
-    private static JsonObject page(String what, List<Recipe<?>> recipes, int offset, int limit) {
+    /** The viewer's category tabs: recipe type -> count, plus an optional filter on the type name. */
+    private static JsonObject page(String what, List<Recipe<?>> all, String type, int offset, int limit) {
         RegistryAccess ra = Minecraft.getInstance().level.registryAccess();
+        Map<String, Integer> tabs = new LinkedHashMap<>();
+        List<Recipe<?>> recipes = new ArrayList<>();
+        String f = type == null || type.isBlank() ? null : type.toLowerCase();
+        for (Recipe<?> r : all) {
+            String t = typeName(r);
+            tabs.merge(t, 1, Integer::sum);
+            if (f == null || t.toLowerCase().contains(f)) {
+                recipes.add(r);
+            }
+        }
         JsonObject o = new JsonObject();
         o.addProperty("ok", true);
-        o.addProperty("query", what);
+        o.addProperty("query", what + (f != null ? " (type " + type + ")" : ""));
+        if (tabs.size() > 1) {
+            JsonObject t = new JsonObject();
+            tabs.forEach(t::addProperty);
+            o.add("types", t);
+        }
         o.addProperty("total", recipes.size());
         o.addProperty("offset", offset);
         JsonArray list = new JsonArray();
@@ -163,6 +179,10 @@ final class RecipeViewer {
             o.addProperty("more", "call again with offset " + (offset + limit));
         }
         return o;
+    }
+
+    private static String typeName(Recipe<?> r) {
+        return GT && GtRecipes.is(r) ? GtRecipes.describe(r).type() : typeId(r);
     }
 
     private static JsonObject toJson(Recipe<?> r, RegistryAccess ra) {

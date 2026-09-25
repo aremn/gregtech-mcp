@@ -145,12 +145,19 @@ final class ArenaServer {
             route(http, "/recipes", false, body -> {
                 String item = str(body, "item");
                 int offset = (int) num(body, "offset", 0), limit = (int) num(body, "limit", 6);
-                return onClient(() -> RecipeViewer.recipesFor(item, offset, Math.min(limit, 20)));
+                String type = body.has("type") && !body.get("type").isJsonNull() ? body.get("type").getAsString() : null;
+                return onClient(() -> RecipeViewer.recipesFor(item, type, offset, Math.min(limit, 20)));
             });
             route(http, "/uses", false, body -> {
                 String item = str(body, "item");
                 int offset = (int) num(body, "offset", 0), limit = (int) num(body, "limit", 6);
-                return onClient(() -> RecipeViewer.usesOf(item, offset, Math.min(limit, 20)));
+                String type = body.has("type") && !body.get("type").isJsonNull() ? body.get("type").getAsString() : null;
+                return onClient(() -> RecipeViewer.usesOf(item, type, offset, Math.min(limit, 20)));
+            });
+            route(http, "/multiblock", false, body -> {
+                String item = str(body, "item");
+                int variant = (int) num(body, "variant", 0);
+                return onClient(requireMod("gtceu", () -> Multiblocks.describe(item, variant)));
             });
             route(http, "/search", false, body -> {
                 String q = str(body, "q");

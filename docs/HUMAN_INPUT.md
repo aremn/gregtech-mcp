@@ -63,3 +63,4 @@ Human-written lines of code: 0.
 | 2026-09-24 | decision | Next run: 5 hours, category with experience |
 | 2026-09-24 | process | Asked to verify that the retro session cannot see this chat, the repo or other memory |
 | 2026-09-24 | process | Away overnight: after each run, analyse it, fix what is needed, run the retro, then start the next run |
+| 2026-09-25 | question | Feels like retro memory and the knowledge base will be the key to steel in 5 hours; asked whether to wait for the Player to derive it, and to show how the Player reads quest descriptions and recipes |
