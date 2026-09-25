@@ -235,9 +235,12 @@ async def craft(item: str, times: int = 1) -> dict[str, Any]:
 
 
 @mcp.tool()
-async def close_screen() -> dict[str, Any]:
-    """Close the open screen (inventory, crafting table, machine ...)."""
-    return await _call("POST", "/screen/close")
+async def close_screen(force: bool = False) -> dict[str, Any]:
+    """Close the open screen (inventory, crafting table, machine ...).
+    Items left in a crafting grid or carried go back to your inventory; if there is no room they would drop
+    on the ground, so this refuses and names them unless force=true.
+    """
+    return await _call("POST", "/screen/close", json={"force": force})
 
 
 @mcp.tool()
@@ -272,6 +275,17 @@ async def use_item(x: float | None = None, y: float | None = None, z: float | No
         return refused
     body = {k: v for k, v in (("x", x), ("y", y), ("z", z)) if v is not None}
     return await _call("POST", "/use_item", json=body)
+
+
+@mcp.tool()
+async def move(keys: str, seconds: float = 1.0) -> dict[str, Any]:
+    """Hold movement keys for a while (max 10 s), like a player: e.g. "jump" to swim up or jump out of a hole,
+    "forward jump" to climb a step, "back". Keys: forward, back, left, right, jump, sneak, sprint (space or comma separated).
+    For when Baritone cannot move you — above all to get your head out of water. Reports your new height and air.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/move", json={"keys": keys, "seconds": seconds}, timeout=20.0)
 
 
 @mcp.tool()
@@ -370,15 +384,19 @@ async def quests(chapter: str = "", quest: str = "") -> dict[str, Any]:
 
 
 @mcp.tool()
-async def quest_submit(quest: str) -> dict[str, Any]:
+async def quest_submit(quest: str, choice: int | None = None) -> dict[str, Any]:
     """Press the quest's buttons in the quest book: tick checkmark tasks, submit item tasks, claim rewards.
 
     Item tasks usually complete by themselves when the items are in your inventory; some need submitting.
     Rewards can only be claimed once the quest is complete (call again after the tasks are done).
+    "Choose one" rewards list their options in `quests(quest=...)`; pass choice=<index> to take one.
     """
     if (refused := _gate()) is not None:
         return refused
-    return await _call("POST", "/quests/submit", json={"id": quest})
+    body: dict[str, Any] = {"id": quest}
+    if choice is not None:
+        body["choice"] = choice
+    return await _call("POST", "/quests/submit", json=body)
 
 
 # ---------------------------------------------------------------- run
