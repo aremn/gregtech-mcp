@@ -1,9 +1,12 @@
 # Ores (GTCEu Modern pack mechanics)
-- Block ids: gtceu:<mat>_ore plus stone variants gtceu:{granite,diorite,andesite,deepslate,tuff}_<mat>_ore. Include the variants in scans and `mine` lists.
-- Coal is gtceu:coal_ore (NOT minecraft:coal_ore).
-- Copper: gtceu:copper_ore, chalcopyrite, malachite. Tin: gtceu:tin_ore, cassiterite.
-- Iron: goethite, hematite, yellow_limonite, magnetite, pyrite. There is no banded_iron id. Raw goethite/hematite/magnetite smelt to iron ingots in a vanilla furnace.
-- Ores come in large mixed veins (blobs). Seen together: goethite + hematite + yellow limonite + malachite at y~35. Mineral sand + fuller's earth vein at y~22.
+- Block ids: gtceu:<mat>_ore plus stone variants gtceu:{granite,diorite,andesite,deepslate,tuff}_<mat>_ore. Put the variants in scan filters and `mine` lists. Always use the namespace (e.g. gtceu:deepslate_chalcopyrite_ore).
+- Vanilla ores still exist next to GT ores (minecraft:deepslate_copper_ore was seen inside a GT copper vein).
+- Coal: gtceu:coal_ore. Raw coal is NOT a fuel. Smelt it into coal in a furnace first.
+- Copper: copper, chalcopyrite, malachite. Tin: tin, cassiterite, cassiterite sand (gtceu:diorite_/granite_cassiterite_sand_ore, found with asbestos in eroded badlands at y~42).
+- Iron: goethite, hematite, yellow_limonite, magnetite, pyrite. Raw forms and GT crushed ores smelt straight into iron ingots in a furnace.
+- Diamonds: vanilla diamond ore does NOT generate. They come only from GT graphite veins (gtceu:deepslate_diamond_ore, together with graphite and coal), seen at y~-40. gtceu:raw_diamond smelts into minecraft:diamond. You need 2 diamonds for the steam macerator.
+- Redstone: GT vein seen at y~-46. Raw redstone smelts into redstone.
 - Mining GT ores also drops gtceu:stone_dust.
-- Oil spouts (gtceu:oil_medium fluid) appear on the surface.
-- Run trial-5h-1: branch mining at y=20 across ~800 blocks found NO coal, tin or copper veins (only malachite in the iron vein). Snowy plains/taiga showed no surface ore indicators at all. Prefer caves or ravines where many blocks are visible, and look for surface rock/indicator items in daylight (unverified whether this pack has them).
+- Oil spouts (gtceu:oil_medium) appear on the surface/ocean.
+- Vein heights seen (run trial-5h-2, one seed): magnetite y~51, nickel y~30, garnet y~-16, copper vein (chalcopyrite+copper+pyrite+iron) y -30..-17, tin/cassiterite at the surface y~65, redstone y~-46, graphite/diamond y~-41.
+- Ores come in large mixed veins. Run trial-5h-1: blind branch mining at y=20 across ~800 blocks found nothing. Run trial-5h-2: `mine` with legitMineYLevel set found copper in ~5 min (see tools-baritone).

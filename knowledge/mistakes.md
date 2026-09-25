@@ -1,6 +1,11 @@
-# Costliest mistakes (run trial-5h-1)
-- Blind branch mining for copper/tin/coal: more than 20 min spent and nothing found. Explore caves in daylight or tunnel at y~30-45 with regular `scan` instead.
-- Scanning the surface at night: scan range ~3 blocks, so the results were wasted.
-- Moving the base twice and leaving smelting furnaces behind. Pick one base and stay.
-- Baritone stuck with a nearly broken pick and no spares in the hotbar.
-- Burning tool-call budget on small single actions (limit ~150 per episode). Batch calls and write notes before you run out.
+# Costliest mistakes
+- (trial-5h-2) `goto water` (now refused) sent Baritone to dig into an underground water pocket. The player drowned and lost everything, ~40 min. Only approach surface water you have scanned.
+- (trial-5h-2) Bases ~1000 blocks apart, and long trips for water, clay, redstone and diamonds (each 250-700 blocks away). Travel ate most of the time. Pick a base with water + clay + trees nearby.
+- (trial-5h-2) Crafting with a full inventory dropped and lost the wrench. Keep free slots.
+- (trial-5h-2) Hammer in the hotbar: Baritone mined with it and wore it out. Picks broke during a runaway `mine`, leaving you stranded. Carry spares and keep a throwaway list set.
+- (trial-5h-2) Alloy smelter placed on top of the boiler got no steam. Put it on a side.
+- (trial-5h-2) Logs in the boiler: it doesn't burn them. Use coal.
+- (trial-5h-1) Blind branch mining at a fixed y found nothing in 20+ min. Scanning the surface at night was wasted.
+- (trial-5h-1) Moving the base and leaving smelting furnaces behind.
+- In both runs, burning the ~150-call budget on single actions. Batch calls.
+- (trial-5h-2) Episodes 10-15 started with ~36 min left and did nothing. Even a short remaining window could start the PBF firebrick chain for the next milestone. Don't give up early if a partial step helps.

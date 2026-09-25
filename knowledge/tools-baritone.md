@@ -1,6 +1,12 @@
-# Baritone behaviour (run trial-5h-1)
-- By default Baritone uses cobblestone as scaffold and wastes it. Run `set acceptableThrowawayItems minecraft:dirt,minecraft:granite,minecraft:diorite,minecraft:andesite,minecraft:netherrack` (probably needed again each episode).
-- A GT hammer in the hotbar gets used as a pickaxe and wears out. Keep the hammer in the main inventory.
-- `goto x y z` to a far or unloaded spot silently does nothing. Move in steps of about 15 blocks. `surface` works sometimes.
-- `mine <id>` for ores you haven't seen: a long random branch mine that found nothing in 10+ min. With legitMineYLevel set, it wandered on the surface ("RunAwayFromMaintainY") and didn't dig. Only use `mine <ids>` once a vein has been seen or scanned.
-- WORKED: `goto X 30 Z` (digs straight down) then `tunnel 3 3 300` (3x3 tunnel, slow but shows ores; scan filter "ore" every ~90 s).
+# Baritone behaviour (tool observations; runs trial-5h-1 / trial-5h-2)
+- `mine <ids>` for ore that is known/seen: it paths to the ore and works well.
+- `mine <ids>` for ore that is NOT seen (or after the seen ore runs out): "GoalRunAwayFromMaintainY" at legitMineYLevel. With legitMineYLevel 45 it wandered on the surface uselessly. Set legitMineYLevel to the target depth (15 / -22 / -40) and it digs down and tunnels far: it found a copper vein in ~5 min, redstone in ~4.5 min, and diamonds in ~15 min (~2000 blocks). It also wanders hundreds of blocks from base, and it burns picks FAST (a 250-durability pick lasted ~10 min). Carry 3+ picks and check durability between waits. (trial-5h-2)
+- A GT hammer in the hotbar gets used as a pickaxe: it drops crushed ore and wears the hammer. Keep the hammer in the main inventory (slots 9-35). Emergency: if all picks are broken underground, put the hammer in the hotbar and run `surface`.
+- `surface` = go up to the surface. It worked. (trial-5h-2)
+- Far `goto x y z`: in run trial-5h-1 it silently did nothing (15-block steps were needed). In run trial-5h-2, steps of ~150 blocks worked.
+- `goto <block>` and `find` are refused by the arena (they searched blocks not seen). In trial-5h-2 `goto water` ran 737 blocks, then dug a shaft into an underground water pocket: the player DROWNED and lost every item. Find surface water with scan and walk to its shore.
+- Underwater clay: `mine clay` refuses. What worked: `goto X 62 Z` on the water surface above the clay, `break_block` the clay (~5-8 s, air lasts ~15 s), then goto the shore. Drops float up; some get lost.
+- Throwaway/scaffold: `set acceptableThrowawayItems minecraft:cobbled_deepslate,minecraft:tuff,minecraft:cobblestone,minecraft:stone,minecraft:andesite,minecraft:dirt`. Re-set it every episode. Run trial-5h-2 found that the default list lacked cobble, so with no pick it couldn't pillar. It can dig by hand if it has throwaways.
+- Baritone switches the held slot (e.g. to scaffold blocks). `select_hotbar` the pickaxe before a manual break_block. break_block force=true breaks stone by hand (~8 s).
+- Inventory full: mining gets "stuck". Thrown items get picked up again, because Baritone walks over them.
+- Scaffold blocks Baritone leaves next to machines can block faces. Break them.
