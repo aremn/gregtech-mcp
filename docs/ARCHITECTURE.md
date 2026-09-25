@@ -68,6 +68,12 @@ compare the plan with what happened.
 | Run notes | `<run>/memory/*.md` | `notes_list`, `notes_read`, `notes_write` | One run |
 | Knowledge base | `knowledge/` in the repo, copied read-only into the run | `knowledge_read` | Across runs, category *with experience* only |
 
+**Parallel pairs.** `arena pair --id <pair> ...` plays two runs at once on one machine, each in its own copy of
+the game instance ("slot": directory, API port, window corner in `arena.local.json`), with the same settings and
+knowledge base and different random seeds. They end together: when one run ends, the other gets a stop that
+still lets its Player write its final notes. One retro then reads both runs' notes (prefixed with the run id)
+and is told they were parallel, so it can compare them and keep the best of each.
+
 After a run, a **retro** episode may propose updates to the knowledge base; the Operator
 commits them, and the next run records which knowledge-base commit it started from.
 

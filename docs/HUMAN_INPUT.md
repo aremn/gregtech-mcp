@@ -68,3 +68,4 @@ Human-written lines of code: 0.
 | 2026-09-25 | experiment | Isolated planner with no game experience: read the quest book (Introduction, Steam Age, LV and side chapters) and write a detailed plan for the first steel ingot within 5 hours |
 | 2026-09-25 | decision | Option 2: a planning episode at the start of each run (quest book, recipes, knowledge base -> strategy note); the retro handling of the plan is left to the Developer |
 | 2026-09-25 | question | Can this PC run 2-3 Player runs in parallel; how would memory and retro work then |
+| 2026-09-25 | decision | Parallel runs as a pair: when one ends the other is stopped (with time for final notes); one retro reads both runs' notes, told they were parallel with the same knowledge base on different seeds. Then start a 5-hour pair |

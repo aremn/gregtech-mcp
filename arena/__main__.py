@@ -3,11 +3,12 @@
     python -m arena run [--budget-min 120] [--stall-min 45] [--category scratch|experience] [--dev] ...
     python -m arena check-isolation     verify the Player sees nothing but the arena tools
     python -m arena verify <protocol.jsonl>
-    python -m arena stop <run-id>       end a running run cleanly (summary, referee end)
+    python -m arena pair --id <pair> ...  two parallel runs (slots 1 and 2) that end together
+    python -m arena stop <run-id|pair>  end a running run (or both runs of a pair) cleanly
     python -m arena game up|down|pause|resume|lock|unlock
     python -m arena deploy              build the mod and install it into the instance
     python -m arena publish <run-id>    copy a finished run's public artifacts into runs/
-    python -m arena retro <run-id>      the Player distils the run into a knowledge-base draft
+    python -m arena retro <run-id|pair> the Player distils the run(s) into a knowledge-base draft
     python -m arena retro-apply <run-id>  copy the reviewed draft into knowledge/
 """
 
@@ -74,11 +75,44 @@ def deploy(cfg):
             args += [f"-D{scheme}.proxyHost={u.hostname}", f"-D{scheme}.proxyPort={u.port}"]
     subprocess.run(args, cwd=mod, env=env, check=True)
     jar = max((mod / "build" / "libs").glob("arena-*.jar"), key=lambda p: p.stat().st_mtime)
-    mods = cfg.game_dir / "mods"
-    for old in mods.glob("arena-*.jar"):
-        old.unlink()
-    shutil.copy2(jar, mods / jar.name)
-    print(f"installed {jar.name} into {mods} (restart the game to load it)")
+    for slot in config_mod.slots():
+        mods = config_mod.load(slot).game_dir / "mods"
+        for old in mods.glob("arena-*.jar"):
+            old.unlink()
+        shutil.copy2(jar, mods / jar.name)
+        print(f"installed {jar.name} into {mods} (restart the game to load it)")
+
+
+def pair(cfg, pair_id: str, rest: list[str]):
+    """Two runs at once, same settings and knowledge base, different random seeds. When one ends, the other is
+    stopped (its Player still writes its final notes). The second game starts only after the first one's world
+    is up, so each orchestrator knows which window is its own."""
+    import time
+    root = cfg.runs_root / pair_id
+    if root.exists():
+        raise SystemExit(f"{root} already exists")
+    root.mkdir(parents=True)
+    ids = [f"{pair_id}-a", f"{pair_id}-b"]
+    (root / "pair.json").write_text(json.dumps({"pair": pair_id, "runs": ids, "args": rest}, indent=2),
+                                    encoding="utf-8")
+    procs = []
+    for i, (run_id, partner) in enumerate(zip(ids, reversed(ids))):
+        cmd = [sys.executable, "-m", "arena", "run", "--id", run_id, "--slot", str(i + 1), "--partner", partner, *rest]
+        log = open(root / f"{run_id}.out", "a", encoding="utf-8")
+        procs.append(subprocess.Popen(cmd, cwd=config_mod.ROOT, stdout=log, stderr=subprocess.STDOUT))
+        print(f"started {run_id} in slot {i + 1}")
+        if i == 0:
+            orch = cfg.runs_root / run_id / "orchestrator.log"
+            deadline = time.monotonic() + 900
+            while time.monotonic() < deadline and procs[0].poll() is None:
+                if orch.exists() and "referee started" in orch.read_text(encoding="utf-8"):
+                    break
+                time.sleep(5)
+            if procs[0].poll() is not None:
+                raise SystemExit(f"{run_id} ended before its world was up; see {root / (run_id + '.out')}")
+    for p in procs:
+        p.wait()
+    print(f"pair {pair_id} finished: " + ", ".join(f"{i} exit {p.returncode}" for i, p in zip(ids, procs)))
 
 
 def _redact_home(text: str) -> str:
@@ -122,6 +156,12 @@ def main():
     r.add_argument("--plan-min", type=int, default=30,
                    help="planning episode before the run (game paused, counts as active time); 0 = none")
     r.add_argument("--dev", action="store_true", help="allow a dirty tree; the run is marked unofficial")
+    r.add_argument("--slot", type=int, default=1, help="game slot (instance copy) from arena.local.json")
+    r.add_argument("--partner", help="id of a parallel run: when either ends, the other is stopped too")
+
+    pr = sub.add_parser("pair", help="two parallel runs in slots 1 and 2 with the same settings; they end together")
+    pr.add_argument("--id", required=True)
+    pr.add_argument("rest", nargs=argparse.REMAINDER, help="options passed to both runs (e.g. --budget-min 300)")
 
     c = sub.add_parser("check-isolation")
     c.add_argument("--model", default="claude-opus-5-5")
@@ -153,18 +193,24 @@ def main():
         print(msg)
         sys.exit(0 if ok else 1)
 
-    cfg = config_mod.load()
     if args.cmd == "run":
         from .run import start
-        start(cfg, args)
+        start(config_mod.load(args.slot), args)
+        return
+    cfg = config_mod.load()
+    if args.cmd == "pair":
+        pair(cfg, args.id, args.rest)
     elif args.cmd == "check-isolation":
         sys.exit(0 if check_isolation(cfg, args.model) else 1)
     elif args.cmd == "stop":
         target = cfg.runs_root / args.run_id
         if not target.exists():
             raise SystemExit(f"no run {args.run_id} in {cfg.runs_root}")
-        (target / "stop").touch()
-        print(f"stop requested; the orchestrator of {args.run_id} ends the run within a few seconds")
+        runs = json.loads((target / "pair.json").read_text(encoding="utf-8"))["runs"] \
+            if (target / "pair.json").exists() else [args.run_id]
+        for run_id in runs:
+            (cfg.runs_root / run_id / "stop").touch()
+            print(f"stop requested; the orchestrator of {run_id} ends the run within a few seconds")
     elif args.cmd == "retro":
         from .retro import retro
         retro(cfg, args.run_id, args.model)

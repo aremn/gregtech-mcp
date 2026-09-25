@@ -67,6 +67,7 @@ class Run:
             "seed": self.opts.seed, "difficulty": self.opts.difficulty, "model": self.opts.model,
             "budget_min": self.opts.budget_min, "stall_min": self.opts.stall_min,
             "episode_actions": self.opts.episode_actions,
+            "slot": self.cfg.slot, "partner": getattr(self.opts, "partner", None),
             "started": datetime.now().astimezone().isoformat(timespec="seconds"),
         }
         (self.paths.root / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
@@ -176,7 +177,7 @@ class Run:
         def should_stop():
             reason = None
             if self.stop_requested():
-                reason = "operator_stop"
+                reason = self.stop_reason()
             elif time.monotonic() - started >= cap_s:
                 reason = "budget"
             self.write_status(0, time.monotonic() - started, wrap_up=bool(reason))
@@ -215,7 +216,7 @@ class Run:
 
         while active_s < budget_s:
             if self.stop_requested():
-                end_reason = "operator_stop"
+                end_reason = self.stop_reason()
                 break
             if budget_s - active_s < MIN_EPISODE_S:
                 self.log(f"less than {MIN_EPISODE_S // 60} min of budget left; not starting another episode")
@@ -234,7 +235,7 @@ class Run:
                 reason = None
                 self.game.guard_window()  # corner + input lock, in case anything undid them
                 if self.stop_requested():
-                    reason = "operator_stop"
+                    reason = self.stop_reason()
                 elif now_active >= budget_s:
                     reason = "budget"
                 elif now_active - last_progress_active >= stall_s:
@@ -273,11 +274,11 @@ class Run:
                 while time.monotonic() < until and not self.stop_requested():
                     time.sleep(10)
                 if self.stop_requested():
-                    end_reason = "operator_stop"
+                    end_reason = self.stop_reason()
                     break
                 continue  # the wait itself is not counted
 
-            if res.stopped_by in ("budget", "stalled", "operator_stop"):
+            if res.stopped_by in ("budget", "stalled", "operator_stop", "partner_ended"):
                 end_reason = res.stopped_by
                 break
             if res.stopped_by == "game_down" or self.game.api("GET", "/ping", timeout=5) is None:
@@ -329,6 +330,25 @@ class Run:
         """`python -m arena stop <run>` drops this file; the run then ends cleanly with a summary."""
         return (self.paths.root / "stop").exists()
 
+    def stop_reason(self) -> str:
+        """The stop file may name its reason: a parallel run that ended writes "partner_ended"."""
+        try:
+            text = (self.paths.root / "stop").read_text(encoding="utf-8").strip()
+        except OSError:
+            text = ""
+        return text.split()[0] if text else "operator_stop"
+
+    def stop_partner(self, reason: str):
+        """Parallel runs end together: when this one ends, the partner gets a stop that still lets its Player
+        write its final notes (the usual wrap-up of an episode)."""
+        partner = getattr(self.opts, "partner", None)
+        if not partner:
+            return
+        other = self.cfg.runs_root / partner
+        if other.exists() and not (other / "summary.json").exists() and not (other / "stop").exists():
+            (other / "stop").write_text(f"partner_ended {self.id} ended ({reason})", encoding="utf-8")
+            self.log(f"asked the parallel run {partner} to end")
+
     def finish(self, reason: str, active_s: float, episodes: int):
         self.game.api("POST", "/hud", {"clear": True}, timeout=3)
         self.game.pause()  # the recording is finished after the client closes (see start())
@@ -349,6 +369,7 @@ class Run:
         (self.paths.root / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         self.log(f"run finished: {reason}; milestones {list(summary['milestones'])}; "
                  f"violations {len(summary['violations'])}")
+        self.stop_partner(reason)
 
 
 def start(cfg: Config, opts):
@@ -360,6 +381,9 @@ def start(cfg: Config, opts):
         run.start_world()
         run.start_referee()
         run.play()
+    except BaseException:
+        run.stop_partner("crashed")
+        raise
     finally:
         run.game.set_locked(False)
         # Close the client: it would keep writing its sound file, and every run starts a fresh one anyway.
