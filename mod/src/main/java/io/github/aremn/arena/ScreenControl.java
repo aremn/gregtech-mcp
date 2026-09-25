@@ -191,6 +191,10 @@ final class ScreenControl {
         if (crafting != null) {
             throw new IllegalStateException("already crafting");
         }
+        if (mc.player.getInventory().getFreeSlot() < 0) {
+            // The result and tools that stay in the grid need somewhere to go.
+            throw new IllegalStateException("inventory full: free a slot first (the result and the tools you craft with need room)");
+        }
         Item target = BuiltInRegistries.ITEM.getOptional(new ResourceLocation(itemId))
                 .orElseThrow(() -> new IllegalArgumentException("unknown item " + itemId));
 
