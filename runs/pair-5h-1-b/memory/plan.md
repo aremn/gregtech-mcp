@@ -1,0 +1,7 @@
+# PLAN (end ep8) Goal M1.5 steel via PBF.
+BIG FIND ep8: compressor recipe gtceu:compressor/mud_to_clay: 1 minecraft:mud -> 1 minecraft:clay BLOCK (30 EU/t, 40 t). UNVERIFIED whether LP steam compressor accepts 30 EU/t -> TEST FIRST with the 6 mud in inventory at base compressor.
+If it works: clay dust = mud -> clay block -> mortar (1 grind). Then ALL clay balls go to bricks: have 68 balls + 24 bricks inv + 52 bricks in F3 (60,64,43) = 144 bricks = 36 brick dust. Need 64 brick dust = 256 bricks -> still ~112 more clay balls (or fewer PBF... no, 32 blocks fixed).
+Mud sources: mangrove swamps (-40..-130, z90..270) but mud there is mostly UNDER water, Baritone won't mine it and swamp surface traps Baritone. Alternative: make mud = water bottle used on dirt (vanilla); bottles need glass (sand in base chest).
+Mortar: iron mortar 87 dur (2/grind). Need ~256 dur more -> 2 more mortars (iron). Wrought iron block (9 ingots) reserved for steel.
+STATE end ep8: at (-45,63,122) mangrove swamp near rubber trees. CraftingScreen open on table (-46,62,122) (open with face up). NO PICKAXE, inventory FULL (junk andesite/diorite/granite/dirt/roots). Have 4 sticks, 6 mangrove planks, cobble 200+.
+NEXT ep9: 1) in crafting screen throw junk (slots 15 andesite,29 diorite,36 granite,21 roots,26 dirt) then craft 2 stone_pickaxe IMMEDIATELY (same call batch). 2) Go to base: underground detour: goto 10 50 70 then goto 58 65 47 (surface swamp traps Baritone). 3) test mud in compressor at base. 4) then decide mud mass-production.

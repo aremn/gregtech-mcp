@@ -1,0 +1,49 @@
+# LESSONS (verified facts; add as you go)
+- (planning, from the recipe viewer) Furnace cannot make charcoal. PBF accepts 2 coal/charcoal/coal dust or 1 coke per iron ingot.
+- Mortar: clay BLOCK -> 1 clay dust; BRICKS block -> 1 brick dust; clay ball -> small clay dust.
+- Bronze dust (crafting) = 3 Cu dust + 1 Sn dust -> 3 bronze dust.
+- Steam machines run recipes up to 32 EU/t. Boiler ejects steam on all faces except the bottom (quest text); the knowledge base says the front face didn't feed a machine — verify.
+- Boiler explodes if it gets water while it is hot AND dry. Water first.
+- The knowledge base (knowledge_read) has slot maps and Baritone quirks: re-read `tools-arena` and `steam-age` when working with machines.
+- (ep1) Episode action limit is 150 calls; it hits hard. Batch more, fewer screen checks.
+- (ep1) `mine N <ores>`: N counts ALL drops incl. gtceu:stone_dust and items already held -> use N=200-300 and control time with wait_idle.
+- (ep1) raw_malachite smelts to minecraft:copper_ingot. Malachite is inside the goethite/hematite/limonite iron vein.
+- (ep1) Furnace fuel slot: a different fuel item swaps instead of stacking.
+- (ep1) Charcoal? quest gives 16 coal when holding 48 logs (needs Beginning quest done = table crafted).
+- (ep2) raw_coal -> 2 coal in furnace; raw_cassiterite -> 2 tin ingots. Coal is not a problem anymore.
+- (ep2) Bronze dust shapeless: 3 Cu dust + 1 Sn dust -> 3 bronze dust. Mortar = 2 iron + 5 stone (table).
+- (ep2) `surface`/goto straight up can fail silently; goto a nearby horizontal spot first, then climb in 20-block steps.
+- (ep2) Furnace menu: 0 in,1 fuel,2 out; 3-29 = inv 9-35; 30-38 = hotbar 0-8. Pick up stack, right-click slot 1 N times to put N fuel.
+- (ep2) Rubber logs drop sticky resin directly when mined by Baritone (10 resin from 10 logs).
+- (ep3) KEEP INVENTORY FREE: full inventory -> furnace quick_move silently fails and bucket fills drop. Store junk in chest.
+- (ep3) Infinite water: 2x2 hole, pour 2 buckets on DIAGONAL corners. use_item aim coordinate x -771.5 lies in block -772 (careful with negative coords: block = floor).
+- (ep3) Boiler GUI: tanks[0]=water (click_tank 0 with water bucket on cursor works), fuel slot = menu slot 36. lp_steam_furnace = 7 small pipes + bronze_brick_casing + furnace (no redstone!).
+- (ep3) Mortar costs 2 durability per craft (255 max). Actions ran out at ~150: fewer screen() checks, use quick_move.
+- (ep3) River/water at -892 62 -415 (120 W of base).
+- (ep4) M1 earned by lp_steam_furnace smelting cobblestone (boiler needed ~5 min to heat). 
+- (ep4) `mine` with unseen ores at legitMineYLevel tunnels 500+ blocks away (y12 found nothing; y-35 found chalcopyrite+redstone vein ~ -1000 -25 -830 quickly).
+- (ep4) Baritone "stuck" at an ore vein = INVENTORY FULL. Thrown items get picked back up when standing still; store junk in chest before trips, carry max ~20 used slots.
+- (ep4) Iron pick lasted ~15 min of deepslate mining; bring 3.
+- (ep4) Coming home from 450 blocks: goto x z (xz goal) first worked (~160 blocks/2 min), then goto x y z.
+- (ep5) Machine/furnace output slot holding a DIFFERENT item blocks the recipe (steam furnace idle with 1 stone in output). Empty outputs before loading.
+- (ep5) Steam furnace (LP) = 400 ticks (20 s) per item: slower than a vanilla furnace; spread ores over vanilla furnaces.
+- (ep5) 1 raw_redstone smelts to several redstone (28 raw -> ~68). Redstone is plentiful now.
+- (ep5) Furnace fuel: 1 coal = 8 items; refuel when loading. Right-click with coal stack on fuel slot = 1 coal.
+- (ep5) Water refill loop per bucket = 6 calls (open boiler, pick bucket menu 35 (hotbar8), click_tank 0, put back, close, use_item on pool). Expensive in actions.
+- (ep6) craft tool with times=64 works for clay blocks & clay dust (1 action each!). Mortar grinds cheap in actions via craft times.
+- (ep6) Right-click (button 1) on a stack picks up HALF: cheap way to move ~half the coal into a furnace fuel slot (2 actions).
+- (ep6) Compressor on top of boiler gets steam fine (boiler top face outputs steam).
+- (ep6) WATER REFILL (verified): bucket in HOTBAR 5 (selected). use_item aim -770.5 63.9 -435.5 (pool block -771 63 -436) -> water bucket; use_block boiler -774 64 -438 face SOUTH; click_slot 32 (hotbar5); click_tank 0; click_slot 32; close. 6 actions per bucket. Boiler had ~3.7B at end of ep6 (~112 min).
+- (ep7) click_slot mode "throw" did NOT drop items (shuffled them). To trash: pickup then click_slot -999; but standing still picks them right back up -> put junk in chest.
+- (ep7) World time is paused between episodes: furnaces don't progress while no episode runs.
+- (ep7) The base pool was NOT infinite anymore after 2 fills; keep a proper 2x2 (all 4 cells hole, solid floor) with 2 diagonal sources.
+- (ep7) PBF multiblock: controller front faces NORTH in the preview (north-middle of layer 2).
+- (ep8) Active time/world time only advance while tools run; thinking is free. One LP boiler starves the compressor (~30 s per fireclay). Chest -776 64 -440 is FULL.
+- (ep8) Crafting with a full inventory fails ("inventory full"); picked-up-and-dropped (-999) items get picked right back up when you walk over them.
+- (ep8) Filling a bucket: aim at a visible face of the SOURCE block (e.g. -770.5 63.5 -436.1 hit source -771 63 -437 through flowing water).
+- (ep8) VERIFIED: LP solid boiler does NOT burn oak logs (stays idle); coal works (1 coal = 19200 ticks).
+- (ep9) `mine birch_log` at base went 320 blocks away at y14 (no birch visible) -> NEVER use mine as a wait; wasted ~6 min. Boiler water use is high: old boiler 4.5B -> 1.76B during ep8. 
+- (ep9) Thrown items (-999) have a ~2 s pickup delay: throw junk then craft IMMEDIATELY in the next call to use the freed slot. Offhand slot (inventory menu 45) can hold junk.
+- (ep9) Placing the PBF controller from outside (east) gave front=WEST (wrong); from inside gave SOUTH. Plain wrench right-click on east face did nothing; sneak-wrench on east face: result unknown. Check with `machine`.
+- (ep9) Oak leaves grow into PBF top-ring spots: break them.
+- (ep10) GT machine placement: front = the direction you LOOK when placing (placed from inside center looking east onto floor up-face -> front east). Wrench right-click/sneak did NOT rotate the PBF controller. Baritone leaves cobbled_deepslate scaffolding inside structures: check/break.

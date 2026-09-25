@@ -1,0 +1,32 @@
+2026-09-25T20:50:21 run pair-5h-1-a prepared at C:\arena-runs\pair-5h-1-a (official=False)
+2026-09-25T20:50:25 launching game: python local/launch_arena.py
+2026-09-25T20:50:35 recording to E:\arena-recordings\pair-5h-1-a.mp4 (+ game sound pair-5h-1-a.wav)
+2026-09-25T20:51:34 world arena-pair-5h-1-a created, seed -9117522254889663297; paused until the Player starts
+2026-09-25T20:51:34 referee started (pid 8460)
+2026-09-25T20:51:34 planning episode starting (up to 30 min, game paused)
+2026-09-25T20:54:23 episode 0 ended after 2.8 min, 79 tool calls, exit 0, stop None
+2026-09-25T20:54:25 episode 1 starting (active 2.8 min)
+2026-09-25T21:14:11 episode 1 ended after 19.8 min, 217 tool calls, exit 0, stop None
+2026-09-25T21:14:12 episode 2 starting (active 22.6 min)
+2026-09-25T21:39:44 episode 2 ended after 25.5 min, 220 tool calls, exit 0, stop None
+2026-09-25T21:39:45 episode 3 starting (active 48.1 min)
+2026-09-25T21:46:59 episode 3 ended after 7.2 min, 201 tool calls, exit 0, stop None
+2026-09-25T21:47:00 episode 4 starting (active 55.3 min)
+2026-09-25T22:14:39 episode 4 ended after 27.6 min, 206 tool calls, exit 0, stop None
+2026-09-25T22:14:40 episode 5 starting (active 82.9 min)
+2026-09-25T22:19:19 episode 5 ended after 4.6 min, 200 tool calls, exit 0, stop None
+2026-09-25T22:19:20 episode 6 starting (active 87.6 min)
+2026-09-25T22:42:04 episode 6 ended after 22.7 min, 214 tool calls, exit 0, stop None
+2026-09-25T22:42:05 episode 7 starting (active 110.3 min)
+2026-09-25T22:49:01 episode 7 ended after 6.9 min, 198 tool calls, exit 0, stop None
+2026-09-25T22:49:02 episode 8 starting (active 117.2 min)
+2026-09-25T23:16:01 episode 8 ended after 27.0 min, 218 tool calls, exit 0, stop None
+2026-09-25T23:16:02 episode 9 starting (active 144.2 min)
+2026-09-25T23:29:37 episode 9 ended after 13.6 min, 215 tool calls, exit 0, stop None
+2026-09-25T23:29:38 episode 10 starting (active 157.7 min)
+2026-09-25T23:32:27 episode 10: stop requested (stalled)
+2026-09-25T23:32:50 episode 10 ended after 3.2 min, 79 tool calls, exit 0, stop stalled
+2026-09-25T23:32:56 run finished: stalled; milestones ['T0', 'M0', 'M0.5', 'M1']; violations 0
+2026-09-25T23:32:56 asked the parallel run pair-5h-1-b to end
+2026-09-25T23:32:56 killing game pid 3280
+2026-09-25T23:43:16 game sound added to pair-5h-1-a.mp4 (sound shifted +21.7 s)

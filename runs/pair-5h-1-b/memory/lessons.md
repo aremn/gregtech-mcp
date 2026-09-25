@@ -1,0 +1,46 @@
+# LESSONS (verified in this run; knowledge base has more)
+- (planning) Charcoal cannot be made in a furnace in this pack; PBF accepts coal, charcoal, coal dust, coke. Wrought iron ingot -> steel in 800 t vs 1800 t.
+- (planning) Clay ball + mortar -> SMALL clay dust; clay block + mortar -> 1 clay dust. Brick + mortar -> small brick dust; bricks block -> 1 brick dust. Use blocks (fewer grinds).
+- (planning) Bronze mortar mix: 3 Cu dust + 1 Sn dust -> 3 bronze dust. Mortar grinds any ingot -> dust.
+- ep1: EPISODE LIMIT = 150 ACTIONS (each tool call counts, incl. parallel ones). Ep1 spent ~40 on inventory fiddling. Minimize clicks.
+- ep1: `mine N ...` count includes items already held that the ores drop (e.g. 16 coal counts for coal_ore) -> use big N (200+).
+- ep1: at legitMineYLevel 16 mine gave "Unable to find any path ... canceling" after ~100 blocks repeatedly and bounced between the same spots. At -25 it found a big deepslate chalcopyrite vein within 2 min (ocean biome area x~127,z~-210).
+- ep1: 1 log = 4 planks. Furnace menu: 0 in,1 fuel,2 out; inv n(9-35)->n-6, hotbar k->30+k. Inventory menu: inv n->n, hotbar k->36+k.
+- ep1: place_nearby fails in 1-wide tunnels; break 2 blocks first. use_block needs the visible face (e.g. 'north'), not 'up' when below.
+- ep1: iron pick lasts ~180 blocks-mined (72 left after long mining run).
+- ep2: FULL INVENTORY is a trap: quest rewards drop, thrown junk gets re-picked instantly if slots free. Throw junk then walk away (goto). Keep inventory lean.
+- ep2: furnace smelts 1 item per 10s: don't collect before it's done.
+- ep2: mine count N counts weird stuff ("Have 78 valid items") -> use N=300.
+- ep2: `craft` tool REFUSES whenever inventory has no empty slot, even if result would stack. Thrown items come back within 1-2 calls. Always keep 3+ empty slots; build a chest early and dump junk (stone variants, dusts) there.
+- ep2: crafting planks with saw in inventory gives more planks (saw used).
+- ep2: world items near spawn: raw redstone vein (95-112,-55..-37,-376..-404).
+- ep3: wait_idle returns instantly when Baritone idle (no sleep). Furnace ~1 item/10-20s. Plate = 2 ingots + hammer. Bronze dust 3Cu+1Sn -> 3. Piston crafting used iron ingot. Raw redstone smelt: 35 raw -> ~20 redstone.
+- ep3: boiler: 1 mB water -> 160 mB steam, so one water bucket is plenty; no need to build at water.
+- ep3: `mine stone` wanders far; get stone by smelting cobble instead.
+- ep4: boiler water: open boiler screen (PICKAXE held, not wrench!), put water bucket on cursor, click_tank 0 (tank 0 = water in screen; tank 1 did nothing). Right-click with bucket in hand does NOT fill.
+- ep4: M1 counted with compressor 9 redstone -> redstone block (took ~1 steam), boiler 240 deg.
+- ep4: Quest "Steam Compressor" needs compressor IN INVENTORY (wrench-break it, submit, re-place). Place machine on boiler side: use_block boiler face sneak, stand >=2 blocks away (bounding box blocks placement).
+- ep4: `mine clay` NEVER works: when no clay seen it branch-mines at legitMineYLevel hundreds of blocks away; swamp clay under water -> "Unable to find any path" (Baritone won't mine blocks under water). Need DRY clay (lush cave floor, dried river banks) or manual break_block.
+- ep4: deepslate ore mining list incl. graphite = got 170 raw graphite (useless), iron pick broke. Don't include graphite. Mining refills inventory with junk instantly -> dump into chest at base.
+- ep4: goto from deep underground stops midway silently; re-issue goto (use an intermediate goal).
+- ep5: CLAY METHOD THAT WORKS: swamp clay at y60 under 2 water. `goto x 63 z` over water -> Baritone builds cobble bridge at y62; stand on it (head dry), break_block clay within ~3 blocks horizontally (24 ticks each). Swimming/looking down = sinking+drowning+5x slower. Scan radius 5 filter clay gives next 3 targets. Drops mostly auto-collected; swim around after. ~3 clay blocks per 4 actions.
+- ep5: action budget is the limit (150/ep), NOT active time: 100 actions only used ~6 active min. So many-action manual work is cheap in score time.
+
+- ep6: long `goto` (esp. from underground) silently does nothing -> `set failureTimeoutMS 15000` fixes it (settings may reset per episode; set again).
+- ep6: legit `mine` when nothing seen runs away from start (~100 blocks) then "Unable to find any path"; repeated calls bounce to same dead end. Iron pick (250) was worn out by ~2 such runs.
+- ep6: GT raw coal smelts 1:2 (19 raw -> 38 coal). Raw pyrite smelts -> iron ingot. GT raw redstone does NOT smelt in furnace.
+- ep6: macerator route for fireclay (see plan) needs 2 diamonds.
+
+- ep7: FULL INVENTORY also makes Baritone goto get STUCK (not just mine). Thrown junk is re-collected when mine/goto passes by -> junk keeps returning. Throw right before leaving the area for good.
+- ep7: graphite vein under base (x39-48) mined out: ~130 raw graphite, ZERO diamonds. Mine then ran away to (-56,-34,218). Iron pick broken. Diamond hunt = dead end so far.
+- ep7: goto from deep underground works in ~15-block vertical steps (goto x y+15 z repeatedly).
+- ep7: swamp clay site (-51..-72, 91..98) is depleted (1-5 blocks left). Mangrove swamp at (-50,62,220) had no visible clay.
+- ep7: Check pickaxe durability BEFORE long goto: when no pickaxe, Baritone goto silently does nothing (idle, 0 moved). Carry 2 spare stone picks.
+- ep7: Breaking underwater clay from a bridge: drops float away, most lost. Swamp clay = poor yield.
+- ep7: Baritone stuck repeatedly on mangrove swamp surface (roots+water) -> go underground (goto x 40 z) instead.
+
+- ep8: moss_carpet lead was false: shaft (-50,-18..64,220) has no lush cave. 
+- ep8: Baritone `mine mud` in mangrove swamp: dug underwater, nearly drowned, then stuck. Mangrove swamp surface = constant stuck + drowning. AVOID.
+- ep8: stone picks die fast (2 picks gone in ~300 blocks of underground goto). Carry 3+ and check durability.
+- ep8: craft refuses on full inventory; junk thrown returns within 1-2 calls -> throw and craft in the SAME parallel batch.
+- ep8: macerator: terracotta -> 4 clay dust (needs macerator=diamonds). Compressor: mud -> clay block (30 EU/t).

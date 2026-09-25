@@ -1,0 +1,21 @@
+{
+  "id": "pair-5h-1-a",
+  "world": "arena-pair-5h-1-a",
+  "category": "experience",
+  "official": false,
+  "commit": "6e21b7b6412e520f8663c5e6a0f0c553dc6e5768",
+  "dirty": false,
+  "knowledge_commit": "9e3bd7124cc2b992d9081426fe99def3cdc7bdb7",
+  "seed": "",
+  "difficulty": "peaceful",
+  "model": "claude-opus-5-5",
+  "budget_min": 300,
+  "stall_min": 45,
+  "episode_actions": 150,
+  "slot": 1,
+  "partner": "pair-5h-1-b",
+  "started": "2026-09-25T20:50:21+03:00",
+  "seed_value": -9117522254889663297,
+  "model_resolved": "claude-opus-5-5",
+  "claude_code_version": "2.1.281"
+}

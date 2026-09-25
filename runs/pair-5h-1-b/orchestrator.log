@@ -1,0 +1,27 @@
+2026-09-25T20:51:36 run pair-5h-1-b prepared at C:\arena-runs\pair-5h-1-b (official=False)
+2026-09-25T20:51:40 launching game: python local/launch_arena.py --game-dir <HOME>/AppData/Roaming/.minecraft/versions/GCPM-Arena-2 --port 25591
+2026-09-25T20:51:55 recording to E:\arena-recordings\pair-5h-1-b.mp4 (+ game sound pair-5h-1-b.wav)
+2026-09-25T20:53:04 world arena-pair-5h-1-b created, seed -883781159462914214; paused until the Player starts
+2026-09-25T20:53:05 referee started (pid 23020)
+2026-09-25T20:53:05 planning episode starting (up to 30 min, game paused)
+2026-09-25T20:55:53 episode 0 ended after 2.8 min, 66 tool calls, exit 0, stop None
+2026-09-25T20:55:54 episode 1 starting (active 2.8 min)
+2026-09-25T21:16:08 episode 1 ended after 20.2 min, 209 tool calls, exit 0, stop None
+2026-09-25T21:16:09 episode 2 starting (active 23.0 min)
+2026-09-25T21:38:14 episode 2 ended after 22.1 min, 194 tool calls, exit 0, stop None
+2026-09-25T21:38:15 episode 3 starting (active 45.1 min)
+2026-09-25T21:48:02 episode 3 ended after 9.8 min, 220 tool calls, exit 0, stop None
+2026-09-25T21:48:03 episode 4 starting (active 54.8 min)
+2026-09-25T22:09:37 episode 4 ended after 21.5 min, 208 tool calls, exit 0, stop None
+2026-09-25T22:09:38 episode 5 starting (active 76.4 min)
+2026-09-25T22:17:12 episode 5 ended after 7.6 min, 175 tool calls, exit 0, stop None
+2026-09-25T22:17:13 episode 6 starting (active 83.9 min)
+2026-09-25T22:50:03 episode 6 ended after 32.8 min, 208 tool calls, exit 0, stop None
+2026-09-25T22:50:04 episode 7 starting (active 116.8 min)
+2026-09-25T23:16:04 episode 7 ended after 26.0 min, 228 tool calls, exit 0, stop None
+2026-09-25T23:16:05 episode 8 starting (active 142.7 min)
+2026-09-25T23:32:57 episode 8: stop requested (partner_ended)
+2026-09-25T23:33:23 episode 8 ended after 17.3 min, 123 tool calls, exit 0, stop partner_ended
+2026-09-25T23:33:28 run finished: partner_ended; milestones ['T0', 'M0', 'M0.5', 'M1']; violations 0
+2026-09-25T23:33:28 killing game pid 25348
+2026-09-25T23:46:16 game sound added to pair-5h-1-b.mp4 (sound shifted +27.0 s)
