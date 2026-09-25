@@ -20,6 +20,8 @@ from pathlib import Path
 
 from .config import ROOT
 
+AUDIO_LATE_S = 0.25  # capture latency of the picture relative to the game's sound file
+
 
 class Recorder:
     def __init__(self, settings: dict | None, run_id: str, log=print):
@@ -116,13 +118,16 @@ class Recorder:
             return
         # The WAV starts when the client opens its sound device: usually well after the window appears
         # (delay the sound), sometimes before (skip its start). Both clocks are wall time.
-        shift = os.path.getctime(wav) - self.video_started
-        timing = ["-itsoffset", f"{shift:.3f}"] if shift > 0 else ["-ss", f"{-shift:.3f}"]
+        # Measured in trial-5h-2/3: with that shift the sound still came ~0.25 s after the picture.
+        shift = os.path.getctime(wav) - self.video_started - AUDIO_LATE_S
+        # Leading silence rather than a stream start offset: some players ignore the offset and play the sound
+        # early. The audio track then starts at 0 like the video.
+        timing = ["-af", f"adelay={int(shift * 1000)}:all=1"] if shift > 0 else ["-af", f"atrim=start={-shift:.3f}"]
         tmp = video.with_name(video.stem + ".sound.mp4")
         cmd = [str(self.ffmpeg), "-hide_banner", "-loglevel", "error", "-y",
                "-i", str(video),
-               *timing, "-ignore_length", "1", "-i", str(wav),  # the header may be unfinished
-               "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
+               "-ignore_length", "1", "-i", str(wav),  # the header may be unfinished
+               "-map", "0:v", "-map", "1:a", *timing, "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
                "-shortest", "-movflags", "+faststart", str(tmp)]
         res = subprocess.run(cmd, capture_output=True, text=True,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
