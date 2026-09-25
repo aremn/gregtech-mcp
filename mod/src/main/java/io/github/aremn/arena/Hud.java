@@ -76,6 +76,36 @@ final class Hud {
         return 0xFF000000 | (r << 16) | (gr << 8) | b;
     }
 
+    private static final java.time.format.DateTimeFormatter CLOCK =
+            java.time.format.DateTimeFormatter.ofPattern("hh:mm a", java.util.Locale.US);
+    private static long infoSecond = -1;
+    private static List<String> info = List.of();
+
+    /** Top-right corner: position, biome, real time and game tick, refreshed once a second. */
+    private static void renderInfo(Minecraft mc, GuiGraphics g, Font font, int lineH) {
+        var p = mc.player;
+        if (p == null || mc.level == null) {
+            return;
+        }
+        long second = System.currentTimeMillis() / 1000;
+        if (second != infoSecond) {
+            infoSecond = second;
+            var pos = p.blockPosition();
+            String biome = mc.level.getBiome(pos).unwrapKey()
+                    .map(k -> Component.translatable("biome." + k.location().getNamespace() + "." + k.location().getPath()).getString())
+                    .orElse("?");
+            info = List.of(pos.getX() + ", " + pos.getY() + ", " + pos.getZ(), biome,
+                    java.time.LocalTime.now().format(CLOCK) + " IRL", "Tick " + mc.level.getGameTime());
+        }
+        int width = info.stream().mapToInt(font::width).max().orElse(0);
+        int right = mc.getWindow().getGuiScaledWidth() - 4, y = 4;
+        g.fill(right - width - 2, y - 2, right + 2, y + info.size() * lineH + 1, 0x90000000);
+        for (String line : info) {
+            g.drawString(font, line, right - font.width(line), y, 0xFFE0E0E0, false);
+            y += lineH;
+        }
+    }
+
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         if (!active) {
@@ -85,6 +115,7 @@ final class Hud {
         Font font = mc.font;
         GuiGraphics g = event.getGuiGraphics();
         int x = 4, y = 4, lineH = font.lineHeight + 1;
+        renderInfo(mc, g, font, lineH);
 
         List<FormattedCharSequence> intentLines = intent == null ? List.of()
                 : font.split(Component.literal("> " + intent), WIDTH - 8);
