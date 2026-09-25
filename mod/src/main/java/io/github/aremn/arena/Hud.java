@@ -23,6 +23,7 @@ final class Hud {
     private static final Deque<String> ACTIONS = new ArrayDeque<>();
     private static volatile String intent = null;
     private static volatile String status = null;
+    private static volatile String seed = null;
     private static volatile boolean active = false;
 
     private Hud() {
@@ -34,6 +35,7 @@ final class Hud {
             active = false;
             intent = null;
             status = null;
+            seed = null;
             synchronized (ACTIONS) {
                 ACTIONS.clear();
             }
@@ -44,6 +46,10 @@ final class Hud {
             }
             if (body.has("status")) {
                 status = body.get("status").getAsString();
+            }
+            if (body.has("seed")) {
+                seed = body.get("seed").getAsString();
+                infoSecond = -1;
             }
         }
         JsonObject o = new JsonObject();
@@ -94,8 +100,12 @@ final class Hud {
             String biome = mc.level.getBiome(pos).unwrapKey()
                     .map(k -> Component.translatable("biome." + k.location().getNamespace() + "." + k.location().getPath()).getString())
                     .orElse("?");
-            info = List.of(pos.getX() + ", " + pos.getY() + ", " + pos.getZ(), biome,
-                    java.time.LocalTime.now().format(CLOCK) + " IRL", "Tick " + mc.level.getGameTime());
+            List<String> lines = new java.util.ArrayList<>(List.of(pos.getX() + ", " + pos.getY() + ", " + pos.getZ(),
+                    biome, java.time.LocalTime.now().format(CLOCK) + " IRL", "Tick " + mc.level.getGameTime()));
+            if (seed != null) {
+                lines.add("Seed " + seed);
+            }
+            info = lines;
         }
         int width = info.stream().mapToInt(font::width).max().orElse(0);
         int right = mc.getWindow().getGuiScaledWidth() - 4, y = 4;
@@ -123,11 +133,15 @@ final class Hud {
         synchronized (ACTIONS) {
             actions = List.copyOf(ACTIONS);
         }
-        int lines = Math.min(intentLines.size(), 3) + actions.size() + (status == null ? 0 : 1);
+        // The status (episode, time, last milestone) may take two lines.
+        List<FormattedCharSequence> statusLines = status == null ? List.of()
+                : font.split(Component.literal(status), WIDTH - 8);
+        int statusCount = Math.min(statusLines.size(), 2);
+        int lines = Math.min(intentLines.size(), 3) + actions.size() + statusCount;
         g.fill(x - 2, y - 2, x + WIDTH, y + lines * lineH + 2, 0x90000000);
 
-        if (status != null) {
-            g.drawString(font, status, x, y, 0xFF9FD7FF, false);
+        for (int i = 0; i < statusCount; i++) {
+            g.drawString(font, statusLines.get(i), x, y, 0xFF9FD7FF, false);
             y += lineH;
         }
         for (int i = 0; i < Math.min(intentLines.size(), 3); i++) {
