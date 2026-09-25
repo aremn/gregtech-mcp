@@ -58,7 +58,7 @@ final class ActionControl {
         }
         BlockPos pos = new BlockPos(x, y, z);
         Direction face = face(faceName);
-        Vec3 hit = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
+        Vec3 hit = faceHit(mc, pos, face);
         requireReachable(mc, p, pos, face, hit);
         look(p, hit);
         // Sneaking makes a right-click place the held block on a machine instead of opening it.
@@ -214,11 +214,35 @@ final class ActionControl {
             throw new IllegalArgumentException("there is no block at " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + " (air)");
         }
         BlockPos blocker = blocker(mc, p, pos, face, hit);
+        if (pos.equals(blocker)) {
+            Direction seen = visibleFace(mc, p, pos);
+            throw new IllegalArgumentException("the " + face.getName() + " face is on the far side of the block from here"
+                    + (seen != null ? "; you can see its " + seen.getName() + " face" : "; walk around to it"));
+        }
         if (blocker != null) {
             throw new IllegalArgumentException("that face is not visible from here: "
                     + BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(blocker).getBlock()) + " at "
                     + blocker.getX() + " " + blocker.getY() + " " + blocker.getZ() + " is in the way");
         }
+    }
+
+    /**
+     * The centre of a face of the block's actual outline: a chest or a slab is lower than a full block, and aiming
+     * at the full block's face made the chest "in the way" of itself (trial-5h-2).
+     */
+    private static Vec3 faceHit(Minecraft mc, BlockPos pos, Direction face) {
+        var shape = mc.level.getBlockState(pos).getShape(mc.level, pos);
+        net.minecraft.world.phys.AABB box = shape.isEmpty() ? new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1) : shape.bounds();
+        double x = (box.minX + box.maxX) / 2, y = (box.minY + box.maxY) / 2, z = (box.minZ + box.maxZ) / 2;
+        switch (face) {
+            case UP -> y = box.maxY;
+            case DOWN -> y = box.minY;
+            case EAST -> x = box.maxX;
+            case WEST -> x = box.minX;
+            case SOUTH -> z = box.maxZ;
+            case NORTH -> z = box.minZ;
+        }
+        return new Vec3(pos.getX() + x, pos.getY() + y, pos.getZ() + z);
     }
 
     /** Null if the player's eye can see `hit` on `pos`; otherwise the block in the way. */
@@ -227,11 +251,12 @@ final class ActionControl {
         Vec3 end = hit.add(Vec3.atLowerCornerOf(face.getNormal()).scale(-0.01));
         BlockHitResult outline = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
         if (outline.getType() == HitResult.Type.BLOCK && outline.getBlockPos().equals(pos)) {
-            return null;
+            // The block itself is in the way when the face is on its far side.
+            return outline.getDirection() == face ? null : pos;
         }
         BlockHitResult collider = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (collider.getType() == HitResult.Type.BLOCK && collider.getBlockPos().equals(pos)) {
-            return null;
+            return collider.getDirection() == face ? null : pos;
         }
         return collider.getType() == HitResult.Type.BLOCK ? collider.getBlockPos() : outline.getBlockPos();
     }
@@ -242,7 +267,7 @@ final class ActionControl {
         Direction best = null;
         double bestDist = Double.MAX_VALUE;
         for (Direction d : Direction.values()) {
-            Vec3 hit = Vec3.atCenterOf(pos).add(Vec3.atLowerCornerOf(d.getNormal()).scale(0.5));
+            Vec3 hit = faceHit(mc, pos, d);
             double dist = eye.distanceTo(hit);
             if (dist <= p.getBlockReach() && dist < bestDist && blocker(mc, p, pos, d, hit) == null) {
                 best = d;
