@@ -20,6 +20,7 @@ IDLE_EPISODE_S = 60
 MAX_IDLE_EPISODES = 3
 MIN_EPISODE_S = 120  # do not start an episode with less budget than this left
 NETWORK_WAIT_MAX_S = 12 * 3600  # an outage longer than this ends the run
+NETWORK_CHECK_S = 60  # how often a running episode checks that the Claude API is reachable
 PLANNING_PROMPT = ROOT / "player" / "PLANNING.md"
 
 
@@ -226,10 +227,28 @@ class Run:
             self.game.resume()
             ep_started = time.monotonic()
             down_since: list[float] = []
+            # Network outage inside an episode: the CLI keeps retrying; the game waits paused, and that time is
+            # not active time. net = [seconds excluded so far, outage start or None, last check]
+            net = [0.0, None, time.monotonic()]
+
+            def excluded() -> float:
+                return net[0] + (time.monotonic() - net[1] if net[1] is not None else 0.0)
 
             def should_stop():
                 nonlocal progress_seen, last_progress_active
-                now_active = active_s + (time.monotonic() - ep_started)
+                if time.monotonic() - net[2] >= NETWORK_CHECK_S:
+                    net[2] = time.monotonic()
+                    ok = self.network_ok()
+                    if not ok and net[1] is None:
+                        net[1] = time.monotonic()
+                        self.game.pause()
+                        self.log(f"episode {episode}: the Claude API is unreachable; game paused (not counted)")
+                    elif ok and net[1] is not None:
+                        net[0] += time.monotonic() - net[1]
+                        net[1] = None
+                        self.game.resume()
+                        self.log(f"episode {episode}: network back; game resumed")
+                now_active = active_s + (time.monotonic() - ep_started) - excluded()
                 events = self.referee_state().get("progress_events", 0)
                 if events != progress_seen:
                     progress_seen, last_progress_active = events, now_active
@@ -266,7 +285,7 @@ class Run:
                 self.run_meta["model_resolved"] = res.init["model"]
                 self.run_meta["claude_code_version"] = res.init.get("claude_code_version")
                 (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
-            active_s += res.seconds
+            active_s += max(0.0, res.seconds - excluded())
 
             if res.rate_limited:
                 wait = (res.reset_at - time.time() + 60) if res.reset_at else RATE_LIMIT_FALLBACK_WAIT_S
@@ -290,6 +309,7 @@ class Run:
                 if not self.wait_for_network():
                     end_reason = self.stop_reason() if self.stop_requested() else "network_down"
                     break
+                episode += 1  # the failed session is over; the next one starts from the notes
                 continue
             if res.exit_code not in (0, None) and res.tool_calls == 0:
                 failures += 1
