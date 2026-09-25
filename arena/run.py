@@ -15,7 +15,8 @@ from .recorder import Recorder
 
 RATE_LIMIT_FALLBACK_WAIT_S = 15 * 60
 MAX_FAILED_EPISODES = 3
-IDLE_EPISODE_CALLS = 5
+IDLE_EPISODE_CALLS = 10
+IDLE_EPISODE_S = 60
 MAX_IDLE_EPISODES = 3
 MIN_EPISODE_S = 120  # do not start an episode with less budget than this left
 
@@ -236,7 +237,8 @@ class Run:
             else:
                 failures = 0
             # A Player that keeps yielding at once without progress only burns session start-ups.
-            if res.tool_calls < IDLE_EPISODE_CALLS and self.referee_state().get("progress_events", 0) == idle_mark:
+            near_empty = res.tool_calls < IDLE_EPISODE_CALLS or res.seconds < IDLE_EPISODE_S
+            if near_empty and self.referee_state().get("progress_events", 0) == idle_mark:
                 idle_streak += 1
                 if idle_streak >= MAX_IDLE_EPISODES:
                     end_reason = "player_idle"
