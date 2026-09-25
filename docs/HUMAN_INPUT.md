@@ -72,3 +72,4 @@ Human-written lines of code: 0.
 | 2026-09-25 | question | Which recordings can go to YouTube, with titles and descriptions; audio seems ~3 s ahead of the video, can existing videos be fixed |
 | 2026-09-25 | decision | Long runs: ignore subscription limits (large headroom; up to +20-30% Player spend is fine if it helps), Windows sleep/updates and game crashes; recording must survive 5+ hours without restarting the game; no restart/resume for now |
 | 2026-09-25 | process | Delegate video work (and routine multi-step work) to subagents; the Developer is the architect |
+| 2026-09-26 | decision | Next pair: 250 actions per episode and effort high; do not start it until the early stop is understood and the machine is known to cope |
