@@ -64,3 +64,5 @@ Human-written lines of code: 0.
 | 2026-09-24 | process | Asked to verify that the retro session cannot see this chat, the repo or other memory |
 | 2026-09-24 | process | Away overnight: after each run, analyse it, fix what is needed, run the retro, then start the next run |
 | 2026-09-25 | question | Feels like retro memory and the knowledge base will be the key to steel in 5 hours; asked whether to wait for the Player to derive it, and to show how the Player reads quest descriptions and recipes |
+| 2026-09-25 | decision | Viewer fixes (multiblock preview, recipe tabs) after the run; do not give the retro the full run transcripts (too much) |
+| 2026-09-25 | experiment | Isolated planner with no game experience: read the quest book (Introduction, Steam Age, LV and side chapters) and write a detailed plan for the first steel ingot within 5 hours |

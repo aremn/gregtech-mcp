@@ -355,18 +355,33 @@ async def search_items(query: str, limit: int = 25) -> dict[str, Any]:
 
 
 @mcp.tool()
-async def recipes(item: str, offset: int = 0, limit: int = 6) -> dict[str, Any]:
+async def recipes(item: str, type: str = "", offset: int = 0, limit: int = 6) -> dict[str, Any]:
     """The recipe viewer: every way to make `item` (crafting, furnace, GregTech machines with EU/t and time).
 
-    Handcrafting is listed first. Page with `offset` when `more` is present.
+    Handcrafting is listed first. `types` counts the recipes per category (the viewer's tabs); pass `type`
+    (part of a category name, e.g. "blast_furnace") to see only that tab. Page with `offset` when `more` is present.
     """
-    return await _call("GET", "/recipes", params={"item": item, "offset": offset, "limit": limit})
+    params: dict[str, Any] = {"item": item, "offset": offset, "limit": limit}
+    if type:
+        params["type"] = type
+    return await _call("GET", "/recipes", params=params)
 
 
 @mcp.tool()
-async def uses(item: str, offset: int = 0, limit: int = 6) -> dict[str, Any]:
-    """The recipe viewer: every recipe that consumes `item`. Page with `offset` when `more` is present."""
-    return await _call("GET", "/uses", params={"item": item, "offset": offset, "limit": limit})
+async def uses(item: str, type: str = "", offset: int = 0, limit: int = 6) -> dict[str, Any]:
+    """The recipe viewer: every recipe that consumes `item`. `types` and `type` work as in `recipes`.
+    Page with `offset` when `more` is present."""
+    params: dict[str, Any] = {"item": item, "offset": offset, "limit": limit}
+    if type:
+        params["type"] = type
+    return await _call("GET", "/uses", params=params)
+
+
+@mcp.tool()
+async def multiblock(item: str, variant: int = 0) -> dict[str, Any]:
+    """The recipe viewer's multiblock preview: the structure a GregTech multiblock controller needs
+    (e.g. gtceu:primitive_blast_furnace), layer by layer with a legend and the list of blocks."""
+    return await _call("GET", "/multiblock", params={"item": item, "variant": variant})
 
 
 @mcp.tool()
