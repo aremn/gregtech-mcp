@@ -65,7 +65,12 @@ final class BaritoneBridge {
         if (machinery == null) {
             machinery = new java.util.ArrayList<>();
             for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
-                if (b instanceof net.minecraft.world.level.block.EntityBlock
+                var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b);
+                // Multiblock parts are plain blocks: casings, (fire)bricks, coils (pair-5h-1-a lost a firebrick
+                // block of its blast furnace to a goto).
+                boolean structure = id.getNamespace().equals("gtceu") && !id.getPath().contains("ore")
+                        && id.getPath().matches(".*(casing|bricks|coil|firebrick|frame|hatch|bus).*");
+                if (structure || b instanceof net.minecraft.world.level.block.EntityBlock
                         || b instanceof net.minecraft.world.level.block.CraftingTableBlock) {
                     machinery.add(b);
                 }
