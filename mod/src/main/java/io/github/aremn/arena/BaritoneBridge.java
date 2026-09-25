@@ -188,7 +188,9 @@ final class BaritoneBridge {
         long now = System.currentTimeMillis();
         if (player != null) {
             var pos = player.position();
-            if (lastPos == null || idle || pos.distanceTo(lastPos) > 0.5) {
+            // Moving means leaving the spot: bobbing in water or jumping in place (pair-5h-1-a) is not moving.
+            double horizontal = lastPos == null ? 0 : Math.hypot(pos.x - lastPos.x, pos.z - lastPos.z);
+            if (lastPos == null || idle || horizontal > 1.5 || Math.abs(pos.y - lastPos.y) > 2.0) {
                 lastPos = pos;
                 lastMoveMs = now;
             }
