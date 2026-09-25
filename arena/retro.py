@@ -41,9 +41,16 @@ def retro(cfg: Config, run_id: str, model: str) -> Path:
 
     paths = RunPaths(run_dir / "retro")
     paths.make()
+    # The run's notes plus the plan as written before the run, so the retro can compare plan and reality.
+    notes = paths.root / "notes"
+    if notes.exists():
+        shutil.rmtree(notes)
+    shutil.copytree(run_dir / "memory", notes)
+    if (run_dir / "strategy-initial.md").exists():
+        shutil.copy2(run_dir / "strategy-initial.md", notes / "strategy-initial.md")
     mcp_config = {"mcpServers": {"arena": {
         "type": "stdio", "command": str(cfg.mcp_python), "args": [str(ROOT / "mcp" / "retro_mcp.py")],
-        "env": {"ARENA_NOTES_DIR": str(run_dir / "memory"), "ARENA_KNOWLEDGE_DIR": str(draft)},
+        "env": {"ARENA_NOTES_DIR": str(notes), "ARENA_KNOWLEDGE_DIR": str(draft)},
     }}}
     paths.mcp_config.write_text(json.dumps(mcp_config, indent=2), encoding="utf-8")
 
