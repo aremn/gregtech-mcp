@@ -58,7 +58,7 @@ final class Surroundings {
                     if (state.isAir()) {
                         continue;
                     }
-                    String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+                    String id = fluidName(state);
                     if (f != null && !id.contains(f)) {
                         continue;
                     }
@@ -106,6 +106,15 @@ final class Surroundings {
         }
         o.add("blocks", list);
         return o;
+    }
+
+    /** Block id; water and lava say whether they are a source or flowing, which a player sees at a glance. */
+    static String fluidName(BlockState state) {
+        String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        if (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
+            return id + (state.getFluidState().isSource() ? " (source)" : " (flowing)");
+        }
+        return id;
     }
 
     private static double closest(Group g) {

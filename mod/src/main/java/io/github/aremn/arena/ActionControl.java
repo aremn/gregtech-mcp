@@ -112,6 +112,19 @@ final class ActionControl {
         o.addProperty("result", r.name().toLowerCase());
         o.addProperty("heldBefore", before);
         o.add("heldAfter", p.getMainHandItem().isEmpty() ? null : StateReader.stack(p.getMainHandItem()));
+        if (!r.consumesAction()) {
+            // What the crosshair is on, fluids included, as the player would see it.
+            Vec3 eye = p.getEyePosition();
+            BlockHitResult hit = mc.level.clip(new ClipContext(eye, eye.add(p.getViewVector(1f).scale(p.getBlockReach())),
+                    ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, p));
+            if (hit.getType() == HitResult.Type.BLOCK) {
+                BlockPos at = hit.getBlockPos();
+                o.addProperty("lookingAt", Surroundings.fluidName(mc.level.getBlockState(at)) + " at "
+                        + at.getX() + " " + at.getY() + " " + at.getZ());
+            } else {
+                o.addProperty("lookingAt", "nothing within reach");
+            }
+        }
         return o;
     }
 
