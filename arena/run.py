@@ -19,6 +19,7 @@ IDLE_EPISODE_CALLS = 10
 IDLE_EPISODE_S = 60
 MAX_IDLE_EPISODES = 3
 MIN_EPISODE_S = 120  # do not start an episode with less budget than this left
+NETWORK_WAIT_MAX_S = 12 * 3600  # an outage longer than this ends the run
 PLANNING_PROMPT = ROOT / "player" / "PLANNING.md"
 
 
@@ -66,7 +67,7 @@ class Run:
             "knowledge_commit": git("log", "-1", "--format=%H", "--", "knowledge") if with_knowledge else None,
             "seed": self.opts.seed, "difficulty": self.opts.difficulty, "model": self.opts.model,
             "budget_min": self.opts.budget_min, "stall_min": self.opts.stall_min,
-            "episode_actions": self.opts.episode_actions,
+            "episode_actions": self.opts.episode_actions, "effort": self.opts.effort,
             "slot": self.cfg.slot, "partner": getattr(self.opts, "partner", None),
             "started": datetime.now().astimezone().isoformat(timespec="seconds"),
         }
@@ -188,7 +189,7 @@ class Run:
         self.game.api("POST", "/hud", {"status": "Planning: reading the quest book (game paused)"}, timeout=3)
         transcript = self.paths.episodes / f"ep-000-plan-{datetime.now():%H%M%S}.jsonl"
         res = run_episode(self.cfg, self.paths, self.opts.model, self.planning_prompt(), transcript, should_stop,
-                          on_text=self.hud_intent)
+                          on_text=self.hud_intent, effort=self.opts.effort)
         self.record_episode(0, res)
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge)
         strategy = self.paths.notes / "strategy.md"
@@ -234,6 +235,7 @@ class Run:
                     progress_seen, last_progress_active = events, now_active
                 reason = None
                 self.game.guard_window()  # corner + input lock, in case anything undid them
+                self.guard_referee()
                 if self.stop_requested():
                     reason = self.stop_reason()
                 elif now_active >= budget_s:
@@ -257,7 +259,7 @@ class Run:
             self.log(f"episode {episode} starting (active {active_s / 60:.1f} min)")
             self.hud_status(episode, active_s)
             res = run_episode(self.cfg, self.paths, self.opts.model, self.episode_prompt(episode, active_s),
-                              transcript, should_stop, on_text=self.hud_intent)
+                              transcript, should_stop, on_text=self.hud_intent, effort=self.opts.effort)
             self.game.pause()
             self.record_episode(episode, res)
             if res.init.get("model") and "model_resolved" not in self.run_meta:
@@ -283,6 +285,12 @@ class Run:
                 break
             if res.stopped_by == "game_down" or self.game.api("GET", "/ping", timeout=5) is None:
                 self.recover()
+            if res.exit_code not in (0, None) and not self.network_ok():
+                # The API or the proxy is unreachable: not the Player's failure. Wait with the game paused.
+                if not self.wait_for_network():
+                    end_reason = self.stop_reason() if self.stop_requested() else "network_down"
+                    break
+                continue
             if res.exit_code not in (0, None) and res.tool_calls == 0:
                 failures += 1
                 if failures >= MAX_FAILED_EPISODES:
@@ -325,6 +333,42 @@ class Run:
         self.game.load_world(self.world)
         self.game.pause()
         self.follow_window()
+
+    def guard_referee(self):
+        """The referee is a separate process; if it died, start it again (its protocol chain continues)."""
+        if self.referee.poll() is not None:
+            self.log(f"referee exited with {self.referee.returncode}; restarting it")
+            self.start_referee()
+
+    def network_ok(self) -> bool:
+        """Whether the Claude API answers at all (any HTTP status counts), through the configured proxy."""
+        import urllib.error
+        import urllib.request
+        handlers = [urllib.request.ProxyHandler({"https": self.cfg.proxy, "http": self.cfg.proxy})] if self.cfg.proxy else []
+        try:
+            urllib.request.build_opener(*handlers).open("https://api.anthropic.com/", timeout=15)
+            return True
+        except urllib.error.HTTPError:
+            return True
+        except Exception:
+            return False
+
+    def wait_for_network(self) -> bool:
+        """Game paused, poll with growing pauses (not counted as active time). False if it never came back."""
+        started = time.monotonic()
+        delay = 30
+        self.log("the Claude API is unreachable; game paused, waiting for the network (not counted)")
+        while time.monotonic() - started < NETWORK_WAIT_MAX_S:
+            if self.stop_requested():
+                return False
+            time.sleep(delay)
+            self.guard_referee()
+            if self.network_ok():
+                self.log(f"network back after {(time.monotonic() - started) / 60:.0f} min")
+                return True
+            delay = min(delay * 2, 600)
+        self.log(f"network still down after {NETWORK_WAIT_MAX_S / 3600:.0f} h; ending the run")
+        return False
 
     def stop_requested(self) -> bool:
         """`python -m arena stop <run>` drops this file; the run then ends cleanly with a summary."""

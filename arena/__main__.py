@@ -1,6 +1,6 @@
 """GregTech Arena command line.
 
-    python -m arena run [--budget-min 120] [--stall-min 45] [--category scratch|experience] [--dev] ...
+    python -m arena run [--budget-min 120] [--stall-min 90] [--category scratch|experience] [--dev] ...
     python -m arena check-isolation     verify the Player sees nothing but the arena tools
     python -m arena verify <protocol.jsonl>
     python -m arena pair --id <pair> ...  two parallel runs (slots 1 and 2) that end together
@@ -148,7 +148,9 @@ def main():
     r.add_argument("--id")
     r.add_argument("--category", choices=["scratch", "experience"], default="scratch")
     r.add_argument("--budget-min", type=int, default=120)
-    r.add_argument("--stall-min", type=int, default=45)
+    r.add_argument("--stall-min", type=int, default=90)
+    r.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"],
+                   help="reasoning effort of the Player's sessions (default: the CLI's)")
     r.add_argument("--seed", default="")
     r.add_argument("--difficulty", default="peaceful")
     r.add_argument("--model", default="claude-opus-5-5")

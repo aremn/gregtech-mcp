@@ -70,3 +70,5 @@ Human-written lines of code: 0.
 | 2026-09-25 | question | Can this PC run 2-3 Player runs in parallel; how would memory and retro work then |
 | 2026-09-25 | decision | Parallel runs as a pair: when one ends the other is stopped (with time for final notes); one retro reads both runs' notes, told they were parallel with the same knowledge base on different seeds. Then start a 5-hour pair |
 | 2026-09-25 | question | Which recordings can go to YouTube, with titles and descriptions; audio seems ~3 s ahead of the video, can existing videos be fixed |
+| 2026-09-25 | decision | Long runs: ignore subscription limits (large headroom; up to +20-30% Player spend is fine if it helps), Windows sleep/updates and game crashes; recording must survive 5+ hours without restarting the game; no restart/resume for now |
+| 2026-09-25 | process | Delegate video work (and routine multi-step work) to subagents; the Developer is the architect |
