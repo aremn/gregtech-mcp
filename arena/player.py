@@ -61,7 +61,7 @@ class EpisodeResult:
     init: dict = field(default_factory=dict)
 
 
-def write_mcp_config(cfg: Config, paths: RunPaths, episode_actions: int, with_knowledge: bool):
+def write_mcp_config(cfg: Config, paths: RunPaths, episode_actions: int, with_knowledge: bool, planning: bool = False):
     env = {
         "ARENA_PORT": str(cfg.api_port),
         "ARENA_NOTES_DIR": str(paths.notes),
@@ -70,6 +70,8 @@ def write_mcp_config(cfg: Config, paths: RunPaths, episode_actions: int, with_kn
     }
     if with_knowledge:
         env["ARENA_KNOWLEDGE_DIR"] = str(paths.knowledge)
+    if planning:
+        env["ARENA_MODE"] = "planning"
     config = {"mcpServers": {"arena": {
         "type": "stdio",
         "command": str(cfg.mcp_python),

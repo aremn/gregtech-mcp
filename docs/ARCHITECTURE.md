@@ -57,6 +57,12 @@ per-episode turn cap, or the context is nearly full. The Orchestrator then start
 one with the remaining budget. Losing everything not written down is the design, not an
 accident: it forces the Player to keep real memory.
 
+Before the first episode, a **planning episode** (episode 0, `--plan-min`, default 30) lets the Player prepare the
+way a person does before a session: with the game paused and game actions refused, it reads the quest book, the
+recipe viewer and (with experience) the knowledge base, and writes a `strategy` note. Its time counts as active
+time. The orchestrator keeps a copy as `<run>/strategy-initial.md`; the retro reads it next to the final notes to
+compare the plan with what happened.
+
 | Memory | Where | Tools | Lifetime |
 |---|---|---|---|
 | Run notes | `<run>/memory/*.md` | `notes_list`, `notes_read`, `notes_write` | One run |

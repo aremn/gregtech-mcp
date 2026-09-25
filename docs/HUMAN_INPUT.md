@@ -66,3 +66,5 @@ Human-written lines of code: 0.
 | 2026-09-25 | question | Feels like retro memory and the knowledge base will be the key to steel in 5 hours; asked whether to wait for the Player to derive it, and to show how the Player reads quest descriptions and recipes |
 | 2026-09-25 | decision | Viewer fixes (multiblock preview, recipe tabs) after the run; do not give the retro the full run transcripts (too much) |
 | 2026-09-25 | experiment | Isolated planner with no game experience: read the quest book (Introduction, Steam Age, LV and side chapters) and write a detailed plan for the first steel ingot within 5 hours |
+| 2026-09-25 | decision | Option 2: a planning episode at the start of each run (quest book, recipes, knowledge base -> strategy note); the retro handling of the plan is left to the Developer |
+| 2026-09-25 | question | Can this PC run 2-3 Player runs in parallel; how would memory and retro work then |

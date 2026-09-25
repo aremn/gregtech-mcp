@@ -119,6 +119,8 @@ def main():
     r.add_argument("--difficulty", default="peaceful")
     r.add_argument("--model", default="claude-opus-5-5")
     r.add_argument("--episode-actions", type=int, default=150)
+    r.add_argument("--plan-min", type=int, default=30,
+                   help="planning episode before the run (game paused, counts as active time); 0 = none")
     r.add_argument("--dev", action="store_true", help="allow a dirty tree; the run is marked unofficial")
 
     c = sub.add_parser("check-isolation")

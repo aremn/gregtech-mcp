@@ -19,6 +19,7 @@ IDLE_EPISODE_CALLS = 10
 IDLE_EPISODE_S = 60
 MAX_IDLE_EPISODES = 3
 MIN_EPISODE_S = 120  # do not start an episode with less budget than this left
+PLANNING_PROMPT = ROOT / "player" / "PLANNING.md"
 
 
 def git(*args: str) -> str:
@@ -70,6 +71,8 @@ class Run:
         }
         (self.paths.root / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, with_knowledge)
+        self.with_knowledge = with_knowledge
+        self.planned = False
         self.run_meta = run
         self.log(f"run {self.id} prepared at {self.paths.root} (official={run['official']})")
 
@@ -136,21 +139,72 @@ class Run:
     def episode_prompt(self, n: int, active_s: float) -> str:
         ref = self.referee_state()
         reached = ", ".join(f"{k} ({v['name']})" for k, v in ref.get("milestones", {}).items()) or "none yet"
-        first = n == 1
+        if n > 1:
+            start = "Start by reading your notes: they are all you remember."
+        elif self.planned:
+            start = ("This is a brand-new world. Before the run you read the quest book and wrote a plan: "
+                     "start by reading your notes.")
+        else:
+            start = "This is a brand-new world and your notes are empty."
         return "\n".join([
             f"Episode {n}.",
             f"Active time used: {active_s / 60:.0f} of {self.opts.budget_min} minutes.",
             f"Milestones reached: {reached}.",
-            "This is a brand-new world and your notes are empty." if first
-            else "Start by reading your notes: they are all you remember.",
+            start,
         ])
+
+    # ------------------------------------------------------------ planning
+
+    def planning_prompt(self) -> str:
+        milestones = json.loads((ROOT / "referee" / "milestones.json").read_text(encoding="utf-8"))
+        return PLANNING_PROMPT.read_text(encoding="utf-8").format(
+            budget=self.opts.budget_min, plan_min=self.opts.plan_min,
+            milestones="\n".join(f"- {m['id']}: {m['name']}" for m in milestones),
+            knowledge=("A knowledge base written by earlier Players in this pack is available (`knowledge_list`, "
+                       "`knowledge_read`)." if self.with_knowledge else "There is no knowledge base in this category."))
+
+    def plan(self) -> float:
+        """Episode 0: with the game paused, the Player reads the quest book (and the knowledge base) and writes
+        a plan into its notes. Its time counts as active time. Returns the seconds used."""
+        if self.opts.plan_min <= 0:
+            return 0.0
+        write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, planning=True)
+        self.write_status(0, 0.0)
+        cap_s = self.opts.plan_min * 60
+        started = time.monotonic()
+
+        def should_stop():
+            reason = None
+            if self.stop_requested():
+                reason = "operator_stop"
+            elif time.monotonic() - started >= cap_s:
+                reason = "budget"
+            self.write_status(0, time.monotonic() - started, wrap_up=bool(reason))
+            self.game.guard_window()
+            return reason
+
+        self.log(f"planning episode starting (up to {self.opts.plan_min} min, game paused)")
+        self.game.api("POST", "/hud", {"status": "Planning: reading the quest book (game paused)"}, timeout=3)
+        transcript = self.paths.episodes / f"ep-000-plan-{datetime.now():%H%M%S}.jsonl"
+        res = run_episode(self.cfg, self.paths, self.opts.model, self.planning_prompt(), transcript, should_stop,
+                          on_text=self.hud_intent)
+        self.record_episode(0, res)
+        write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge)
+        strategy = self.paths.notes / "strategy.md"
+        if strategy.exists():
+            # Kept for the retro: the plan as it was before the run met reality.
+            shutil.copy2(strategy, self.paths.root / "strategy-initial.md")
+            self.planned = True
+        else:
+            self.log("planning episode wrote no strategy note")
+        return res.seconds
 
     # ------------------------------------------------------------ main loop
 
     def play(self):
         budget_s = self.opts.budget_min * 60
         stall_s = self.opts.stall_min * 60
-        active_s = 0.0
+        active_s = self.plan()
         progress_seen = self.referee_state().get("progress_events", 0)
         last_progress_active = 0.0
         episode = 1

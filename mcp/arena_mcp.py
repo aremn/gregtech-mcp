@@ -9,6 +9,7 @@ Environment, set by the orchestrator:
     ARENA_KNOWLEDGE_DIR   knowledge base snapshot (read-only; unset in the "from scratch" category)
     ARENA_STATUS_FILE     JSON with run status written by the orchestrator
     ARENA_EPISODE_ACTIONS game actions allowed in this episode (default 150)
+    ARENA_MODE            "planning" before the run: the game is paused and game actions are refused
 """
 
 import asyncio
@@ -27,6 +28,7 @@ NOTES_DIR = Path(os.environ["ARENA_NOTES_DIR"]) if os.environ.get("ARENA_NOTES_D
 KNOWLEDGE_DIR = Path(os.environ["ARENA_KNOWLEDGE_DIR"]) if os.environ.get("ARENA_KNOWLEDGE_DIR") else None
 STATUS_FILE = Path(os.environ["ARENA_STATUS_FILE"]) if os.environ.get("ARENA_STATUS_FILE") else None
 ACTION_CAP = int(os.environ.get("ARENA_EPISODE_ACTIONS", "150"))
+PLANNING = os.environ.get("ARENA_MODE") == "planning"
 STUCK_S = 30  # Baritone busy but not moving for this long: report it as stuck
 
 NOTE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -60,6 +62,10 @@ def _status() -> dict[str, Any]:
 def _gate() -> dict[str, Any] | None:
     """Counts a game action; refuses once the episode must end. Notes tools are never gated."""
     global _actions
+    if PLANNING:
+        return {"ok": False, "error": "planning phase: the game is paused and cannot be played yet. Read (quests, "
+                                      "recipes, uses, search_items, multiblock, knowledge base) and write your plan "
+                                      "into notes; the run starts after this session."}
     if _status().get("wrap_up"):
         return {"ok": False, "error": "episode is ending: update your notes with notes_write, then stop "
                                       "(reply without calling tools)."}
