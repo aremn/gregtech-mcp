@@ -54,6 +54,24 @@ final class BaritoneBridge {
         // until they break (no itemSaver): skipping worn tools made Baritone mine ore with a log in trial-2h-2.
         s.allowInventory.value = true;
         s.itemSaver.value = false;
+        // Pathing must not dig through the player's furnaces, chests, machines and pipes (it did in trial-5h-3);
+        // break_block still can.
+        s.blocksToDisallowBreaking.value = new java.util.ArrayList<>(machinery());
+    }
+
+    private static java.util.List<net.minecraft.world.level.block.Block> machinery;
+
+    private static java.util.List<net.minecraft.world.level.block.Block> machinery() {
+        if (machinery == null) {
+            machinery = new java.util.ArrayList<>();
+            for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+                if (b instanceof net.minecraft.world.level.block.EntityBlock
+                        || b instanceof net.minecraft.world.level.block.CraftingTableBlock) {
+                    machinery.add(b);
+                }
+            }
+        }
+        return machinery;
     }
 
     /**
