@@ -1,0 +1,39 @@
+{
+  "run": "trial-5h-3",
+  "end_reason": "player_idle",
+  "episodes": 18,
+  "active_minutes": 272.0,
+  "budget_minutes": 300,
+  "milestones": {
+    "T0": {
+      "name": "Four logs (smoke test)",
+      "ts": "2026-09-25T01:19:31+00:00",
+      "game_time": 760
+    },
+    "M0": {
+      "name": "Stone pickaxe",
+      "ts": "2026-09-25T01:21:36+00:00",
+      "game_time": 3275
+    },
+    "M0.5": {
+      "name": "Bronze ingot",
+      "ts": "2026-09-25T02:04:55+00:00",
+      "game_time": 55110
+    },
+    "M1": {
+      "name": "A steam machine runs a recipe",
+      "ts": "2026-09-25T02:27:22+00:00",
+      "game_time": 82026
+    },
+    "M1.5": {
+      "name": "Steel ingot",
+      "ts": "2026-09-25T05:49:47+00:00",
+      "game_time": 324706
+    }
+  },
+  "violations": [],
+  "official": false,
+  "recordings": [
+    "trial-5h-3.mp4"
+  ]
+}

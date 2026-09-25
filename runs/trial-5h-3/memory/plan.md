@@ -1,0 +1,3 @@
+E18 (271 min used of 300): collected steel from the PBF. Run budget is nearly gone, so no new milestone was attempted. Final: M1.5 Steel ingot.
+PBF at controller -168 4 -121 (front west; stand -170 4 -121, open with pickaxe). Output slot = menu slot 3 (quick_move).
+If more time ever exists: M2 = LV needs a basic circuit (resistors, vacuum tubes, resin board, red alloy cable) -> find rubber trees for sticky resin first.

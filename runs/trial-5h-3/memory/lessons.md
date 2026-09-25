@@ -1,0 +1,61 @@
+- `mine spruce_log` underground or in sparse-tree areas: Baritone WANDERS hundreds of blocks (went 600 at y20, then 400 into an ocean). Only mine logs at dense forest (spawn area 0,-20 is dense spruce: 64 logs in ~1 min). Get to surface first with `goto x 35 z` then `goto x 64 z` (surface cmd failed).
+- Planks = 4/log, burn 1.5 items each -> convert logs to planks before fuelling furnace.
+- Iron plate = hammer + 2 ingots. File = 2 plates + stick. Wrench = 4 plates + hammer. Saw = 2 plates+2 sticks+file+hammer.
+- raw chalcopyrite smelts directly to copper ingot. Bronze dust = 3 copper dust + 1 tin dust -> 3 (mortar).
+- mine for ores at legitMineYLevel 20 found chalcopyrite (~y15) and iron/pyrite (~y19) fast.
+- EPISODE ACTION LIMIT = 150 tool calls. Avoid unnecessary `screen` calls; slot indices are stable: in furnace screen 0=input,1=fuel,2=output, player invSlot 9-35 -> menu 3-29, hotbar 0-8 -> menu 30-38. In inventory screen invSlot n (9-35)=menu n, hotbar k=36+k. Crafting table: invSlot n = menu n+1, hotbar k = 37+k.
+- Mortar grinding at table: craft gtceu:copper_dust / tin_dust directly works with ingots. Bronze dust recipe gives 3 per 3Cu+1Sn. Mortar lost ~96 durability for 48 grinds.
+- Clay: lush caves (mine clay via Baritone, 4 balls/block). Frozen river beds here are sand/dirt.
+- Right-click (button 1) on a stack picks half; quick_move into furnace puts whole stack.
+- READ knowledge_list entries (steam-age, mistakes, ores, tools-baritone) — very useful. Key: LP boiler does NOT burn logs/planks (verified E3, stayed at 0 deg). Needs COAL (smelt raw coal). Machines must be on boiler SIDE, not top.
+- Furnace output slot blocked by a different item stops smelting: always empty outputs.
+- Boiler screen: player slots 0-35 first (invSlot9-35 -> 0-26, hotbar k -> 27+k), machine fuel=36, out=37; water tank = tank 0. Alloy smelter screen: machine slots 0,1 in, 2 out, player invSlot n(9-35) -> n-6, hotbar k -> 30+k.
+- Water bucket: breaking ice gives water; use_item aimed at it fills bucket.
+- `mine 64 <ores>` when few ores seen: Baritone ran 900 blocks away (GoalRunAwayFromMaintainY). Use count only a bit above what's visible, and wait_idle with short timeout (60-90s), then check.
+- GT raw coal smelts to 2 coal each. LP boiler: coal = 19200 ticks burn. Heats ~1deg/23 ticks. Water tank click_tank 0 works.
+- Alloy smelter bronze (3Cu ingot+1Sn ingot->4) = 16 EU/t, 400 ticks in LP; one LP boiler starved it below ~400deg.
+- Frozen ocean: ice often has water directly below/open holes; use_item bucket aimed at water fills it.
+- Throwing junk then walking/mining re-picks it up. Better: craft a chest and dump.
+- Waiting cheaply: baritone goto 60 blocks away and back (~17s each, 2 actions).
+- E4 end: smelter oscillates 1-2/400 at boiler ~450deg (steam-starved: 16 EU/t too much for 1 LP boiler). Bucket refill at -907 61 462 failed later (maybe refroze/flowing) -> break ice elsewhere for a fresh source.
+- FURNACES ONLY SMELT WHILE I'M CLOSE (<~50 blocks?). Being 65 blocks away on surface above base, furnace did nothing for minutes. Stay at base during smelting; do grinding/crafting there.
+- `mine spruce_log` from underground base wanders (GoalRunAwayFromMaintainY). First `set legitMineYLevel 70` + goto surface (-165 72 -110 above base has spruce), then `mine 30 spruce_log` works (60 logs in 4 min).
+- Baritone uses stone/cobble as scaffold -> keep 5 stone for mortar in a chest.
+- Mining at legitMineYLevel -20 near -470 -110 gave 87 raw pyrite in 6 min.
+- EPISODE ACTION LIMIT 150: batch clicks, avoid screen calls.
+- E6: GT ores need gtceu ids in `mine` (gtceu:deepslate_redstone_ore etc). minecraft:redstone_ore -> wanders forever.
+- E6: PICKAXES WEAR OUT FAST during long Baritone trips (iron pick lasted ~15 min). When pick breaks Baritone silently stops (goto returns idle immediately). ALWAYS carry 2 spare picks + check state if goto idles instantly. Also FULL INVENTORY -> stops. Thrown items get re-picked if you stand still; store junk in a chest instead.
+- E6: long gotos through deepslate fail silently; hop in ~30-block steps, stay at y>0.
+- E6: LAVA BUCKET is solid-boiler fuel (240000 ticks). Coal ore is very rare in this world (none found at y45/y75 over 10 min).
+- E7: EPISODE ACTIONS RUN OUT FAST (~150). Write notes by action ~120. Check run_info occasionally.
+- E7: LP SOLID boiler refuses lava bucket & logs. Raw coal is accepted into slot but does not burn - smelt it.
+- E7: `mine` coal at legitMineYLevel -26 ran 450 blocks through caves finding nothing. Don't do deepslate coal hunts.
+- E7: brick BLOCK + mortar -> only 1 brick dust (wasteful). Mortar costs 2 durability per grind.
+- E7: piston recipe with iron ingot possible? craft picked bronze - pistons consumed bronze.
+- E8: block centers: block x=-171 spans -171..-170, center -170.5 (NOT -171.5). use_item bucket on FLOWING water -> "fail"; only sources work. "pass" = ray hit nothing.
+- E8: Baritone changes selected hotbar slot -> always select_hotbar right before use_item.
+- E8: If standing inside cave vines, your raycast hits the vine; move first.
+- E8: brick (item) -> craft gtceu:small_brick_dust (mortar) ; 4 small -> brick_dust. brick_dust+clay_dust -> 2 fireclay.
+- E8: LP boiler water drains FAST (442mB gone in ~12 min while compressor starved). Need an infinite water source (2 sources in a 2x1/2x2 hole) at base.
+
+- E9: LOST THE COMPRESSOR (-171 4 -120): Baritone dug through it while rescuing me from a flooded hole (contents dropped, machine item gone). NEVER let Baritone path next to machines; don't dig holes near machines. Consider `set allowBreak false` near base.
+- E9: bucket on water: "success"=source taken, "fail"=flowing, "pass"=ray hit nothing. Ice at a snowy beach = easy water (break ice, bucket).
+- E9: Hot dry boiler cools ~1deg/2s once no fuel. Added water at 97deg safely.
+- E9: furnace quick_move of logs went nowhere when fuel slot full; use pickup click then click slot 0.
+- E10: PBF steel = 1 iron ingot + 2 coal (or charcoal likely) -> 1 steel, 1800 ticks. Wrought iron ingot: 800 ticks. I have 4 coal (kept in hotbar), 40 iron ingots.
+- E10: compressor steam-starved while boiler heats (169->289 deg in 3 min); progress stalls. Don't run alloy smelter simultaneously.
+- E10: Clay dust: 4 clay balls -> clay block (2x2), + mortar -> clay dust. Fireclay = brick_dust + clay_dust.
+- E10 !!! Breaking a GT machine with a PICKAXE destroys it (no item drop; contents do drop). Lost alloy smelter this way. ONLY remove GT machines with the WRENCH (probably), or never remove them.
+- E10: Compressor screen: player invSlot n (9-35) -> menu n-7; hotbar k -> 29+k. Chest screen: invSlot n -> n+18, hotbar k -> 54+k.
+- E10: Coal IS findable: mine with gtceu+minecraft coal ids at legitMineYLevel -20 -> 25 raw coal in ~3 min.
+- E10: LP boiler at 500deg uses ~100mB water/min. Compressor at 500deg ~ 1 item/25-30s. Episode actions (150) run out fast: plan big steps.
+- E10: set blocksToDisallowBreaking <machines,furnace,chest> then allowBreak true for trips; allowBreak false at base.
+- E11: Baritone goto silently idles when pickaxe BROKEN or INVENTORY FULL. Thrown items get re-picked instantly in tight tunnels. Keep 2 free slots; dump junk in chest; carry spare pick.
+- E11 !!! DRY HOT BOILER FIX: break it with the WRENCH (drops the boiler item), re-place it (sneak use_block on compressor side) -> temperature 0, no explosion risk; then add water + coal. Takes 3 actions instead of 20 min cooling. Don't stand in target block when placing.
+- E11: base chunks unload when far (lake trip) -> machines pause. Buckets stack (16).
+- E13 !!! Steam boiler does NOT output steam from its FRONT face. Rotate machine front: hold wrench, use_block sneak=True on a face -> front becomes that face (non-sneak did nothing). Fixed boiler2 (front east) -> steam flowed to compressor.
+- E13: Firebricks block = 4 firebrick in 2x2 (no tool). Compressor fireclay 160 ticks steam.
+- E13: Holding the wrench while right-clicking a machine = wrench action (changed compressor output/vent side to up). Select pickaxe before opening machines/furnaces.
+- E13: quick_move out of a machine puts items in the first free HOTBAR slot if any, else invSlot 21-ish. Check with screen before assuming.
+- E14: Building multiblock walls: place top layers from OUTSIDE standing 1 block higher; placing an outer y6 row first blocks line-of-sight to inner tops. Plan build order: far side first, near side last. use_block with face up needs eye above the face.
+- E14: Baritone scaffolds cobble next to structures (e.g. -170 4 -121) - check for cobble in the way before placing.

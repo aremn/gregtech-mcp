@@ -1,0 +1,44 @@
+2026-09-25T04:17:40 run trial-5h-3 prepared at C:\arena-runs\trial-5h-3 (official=False)
+2026-09-25T04:17:44 launching game: python local/launch_arena.py
+2026-09-25T04:17:53 recording to E:\arena-recordings\trial-5h-3.mp4 (+ game sound trial-5h-3.wav)
+2026-09-25T04:18:54 world arena-trial-5h-3 created, seed 6045474763034214309; paused until the Player starts
+2026-09-25T04:18:54 referee started (pid 14988)
+2026-09-25T04:18:55 episode 1 starting (active 0.0 min)
+2026-09-25T04:54:43 episode 1 ended after 35.8 min, 228 tool calls, exit 0, stop None
+2026-09-25T04:54:44 episode 2 starting (active 35.8 min)
+2026-09-25T05:04:25 episode 2 ended after 9.6 min, 205 tool calls, exit 0, stop None
+2026-09-25T05:04:26 episode 3 starting (active 45.4 min)
+2026-09-25T05:15:25 episode 3 ended after 11.0 min, 207 tool calls, exit 0, stop None
+2026-09-25T05:15:26 episode 4 starting (active 56.3 min)
+2026-09-25T05:33:10 episode 4 ended after 17.7 min, 192 tool calls, exit 0, stop None
+2026-09-25T05:33:11 episode 5 starting (active 74.1 min)
+2026-09-25T06:06:48 episode 5 ended after 33.6 min, 215 tool calls, exit 0, stop None
+2026-09-25T06:06:49 episode 6 starting (active 107.7 min)
+2026-09-25T06:46:25 episode 6 ended after 39.6 min, 240 tool calls, exit 0, stop None
+2026-09-25T06:46:26 episode 7 starting (active 147.2 min)
+2026-09-25T06:58:15 episode 7 ended after 11.8 min, 222 tool calls, exit 0, stop None
+2026-09-25T06:58:16 episode 8 starting (active 159.0 min)
+2026-09-25T07:18:30 episode 8 ended after 20.2 min, 198 tool calls, exit 0, stop None
+2026-09-25T07:18:31 episode 9 starting (active 179.3 min)
+2026-09-25T07:32:10 episode 9 ended after 13.6 min, 183 tool calls, exit 0, stop None
+2026-09-25T07:32:11 episode 10 starting (active 192.9 min)
+2026-09-25T07:50:51 episode 10 ended after 18.6 min, 194 tool calls, exit 0, stop None
+2026-09-25T07:50:52 episode 11 starting (active 211.5 min)
+2026-09-25T08:02:30 episode 11 ended after 11.6 min, 201 tool calls, exit 0, stop None
+2026-09-25T08:02:31 episode 12 starting (active 223.1 min)
+2026-09-25T08:25:00 episode 12 ended after 22.5 min, 201 tool calls, exit 0, stop None
+2026-09-25T08:25:01 episode 13 starting (active 245.6 min)
+2026-09-25T08:32:14 episode 13 ended after 7.2 min, 195 tool calls, exit 0, stop None
+2026-09-25T08:32:15 episode 14 starting (active 252.8 min)
+2026-09-25T08:46:12 episode 14 ended after 13.9 min, 200 tool calls, exit 0, stop None
+2026-09-25T08:46:13 episode 15 starting (active 266.7 min)
+2026-09-25T08:50:22 episode 15 ended after 4.1 min, 65 tool calls, exit 0, stop None
+2026-09-25T08:50:23 episode 16 starting (active 270.9 min)
+2026-09-25T08:50:39 episode 16 ended after 0.2 min, 3 tool calls, exit 0, stop None
+2026-09-25T08:50:40 episode 17 starting (active 271.1 min)
+2026-09-25T08:51:00 episode 17 ended after 0.3 min, 6 tool calls, exit 0, stop None
+2026-09-25T08:51:01 episode 18 starting (active 271.4 min)
+2026-09-25T08:51:36 episode 18 ended after 0.6 min, 9 tool calls, exit 0, stop None
+2026-09-25T08:51:36 3 near-empty episodes in a row without progress; ending the run
+2026-09-25T08:51:38 run finished: player_idle; milestones ['T0', 'M0', 'M0.5', 'M1', 'M1.5']; violations 0
+2026-09-25T08:51:38 killing game pid 19320
