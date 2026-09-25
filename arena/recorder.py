@@ -11,6 +11,9 @@ Optional: enabled by a "recording" section in arena.local.json:
 
     "recording": {"ffmpeg": "path/to/ffmpeg.exe", "dir": "E:/arena-recordings", "fps": 30, "crf": 18,
                   "preset": "faster", "audio": true}
+
+Layout: <dir>/<run>/<run>.mp4 for the finished video; sound files, ffmpeg logs and other leftovers in
+<dir>/.tmp/.
 """
 
 import os
@@ -47,18 +50,26 @@ class Recorder:
         return path if path.is_absolute() else ROOT / path
 
     def _name(self, part: int, ext: str) -> Path:
+        """Videos go into <dir>/<run>/; sound files, logs and other leftovers into <dir>/.tmp/."""
         stem = self.run_id if part == 1 else f"{self.run_id}-part{part}"
-        return Path(self.settings["dir"]) / f"{stem}.{ext}"
+        return (self.run_dir if ext == "mp4" else self.tmp_dir) / f"{stem}.{ext}"
+
+    @property
+    def run_dir(self) -> Path:
+        return Path(self.settings["dir"]) / self.run_id
+
+    @property
+    def tmp_dir(self) -> Path:
+        return Path(self.settings["dir"]) / ".tmp"
 
     def launch_env(self) -> dict[str, str]:
         """Environment for launching the game client: routes its sound into a WAV for this segment."""
         if not self.enabled or not self.settings.get("audio", True):
             return {}
-        out_dir = Path(self.settings["dir"])
-        out_dir.mkdir(parents=True, exist_ok=True)
+        self.tmp_dir.mkdir(parents=True, exist_ok=True)
         wav = self._name(self.part + 1, "wav")
         wav.unlink(missing_ok=True)
-        ini = out_dir / f"{self.run_id}.alsoft.ini"
+        ini = self.tmp_dir / f"{self.run_id}.alsoft.ini"
         ini.write_text("drivers=wave\nfrequency=48000\nchannels=stereo\nsample-type=int16\n"
                        f"[wave]\nfile={wav.as_posix()}\n", encoding="utf-8")
         self.pending_wav = wav
@@ -76,6 +87,7 @@ class Recorder:
         self.part += 1
         out = self._name(self.part, "mp4")
         out.parent.mkdir(parents=True, exist_ok=True)
+        self.tmp_dir.mkdir(parents=True, exist_ok=True)
         fps = int(self.settings.get("fps", 30))
         # gfxcapture needs a D3D11 device; width/height -2 keeps even sizes for yuv420p.
         graph = (f"gfxcapture=hwnd={hwnd}:max_framerate={fps}:capture_cursor=0:width=-2:height=-2,"
@@ -89,7 +101,7 @@ class Recorder:
                "-movflags", "+frag_keyframe+empty_moov",  # a crash still leaves a playable file
                str(out)]
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
-                                     stderr=open(out.with_suffix(".log"), "w"),
+                                     stderr=open(self._name(self.part, "log"), "w"),
                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.video = out
         self.video_started = time.time()
@@ -123,7 +135,7 @@ class Recorder:
         # Leading silence rather than a stream start offset: some players ignore the offset and play the sound
         # early. The audio track then starts at 0 like the video.
         timing = ["-af", f"adelay={int(shift * 1000)}:all=1"] if shift > 0 else ["-af", f"atrim=start={-shift:.3f}"]
-        tmp = video.with_name(video.stem + ".sound.mp4")
+        tmp = self.tmp_dir / (video.stem + ".sound.mp4")
         cmd = [str(self.ffmpeg), "-hide_banner", "-loglevel", "error", "-y",
                "-i", str(video),
                "-ignore_length", "1", "-i", str(wav),  # the header may be unfinished
@@ -135,7 +147,7 @@ class Recorder:
             os.replace(tmp, video)
             self.log(f"game sound added to {video.name} (sound shifted {shift:+.1f} s)")
             # The sound now lives in the video. Unlinking only fails if the client still runs.
-            for leftover in (wav, video.with_suffix(".log"), video.parent / f"{self.run_id}.alsoft.ini"):
+            for leftover in (wav, self._name(self.part, "log"), self.tmp_dir / f"{self.run_id}.alsoft.ini"):
                 try:
                     if leftover.suffix != ".log" or leftover.stat().st_size == 0:
                         leftover.unlink()
