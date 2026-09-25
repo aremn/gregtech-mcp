@@ -30,31 +30,50 @@ def _summary(run_dir: Path) -> str:
             f"{s.get('budget_minutes')} active minutes in {s.get('episodes')} episodes. Milestones: {reached}.")
 
 
+PARALLEL_NOTE = (
+    "These {n} runs were played in parallel, at the same time, each in its own world with a different random "
+    "seed, all starting from the same knowledge base and the same tools. Every note name starts with its run id "
+    "(e.g. `{example}__lessons`). Compare the runs: what worked in one and not the other, what depended on the "
+    "world and what did not, and take the best of each into the knowledge base.")
+
+
 def retro(cfg: Config, run_id: str, model: str) -> Path:
-    run_dir = cfg.runs_root / run_id
-    if not (run_dir / "memory").exists():
-        raise SystemExit(f"no notes for run {run_id}")
-    draft = run_dir / "knowledge-draft"
+    """Retro of one run, or of a pair of parallel runs (`run_id` is then the pair id)."""
+    root = cfg.runs_root / run_id
+    pair = root / "pair.json"
+    runs = json.loads(pair.read_text(encoding="utf-8"))["runs"] if pair.exists() else [run_id]
+    for r in runs:
+        if not (cfg.runs_root / r / "memory").exists():
+            raise SystemExit(f"no notes for run {r}")
+    draft = root / "knowledge-draft"
     if draft.exists():
         shutil.rmtree(draft)
     shutil.copytree(ROOT / "knowledge", draft)
 
-    paths = RunPaths(run_dir / "retro")
+    paths = RunPaths(root / "retro")
     paths.make()
-    # The run's notes plus the plan as written before the run, so the retro can compare plan and reality.
+    # The runs' notes plus the plans as written before play, so the retro can compare plan and reality.
     notes = paths.root / "notes"
     if notes.exists():
         shutil.rmtree(notes)
-    shutil.copytree(run_dir / "memory", notes)
-    if (run_dir / "strategy-initial.md").exists():
-        shutil.copy2(run_dir / "strategy-initial.md", notes / "strategy-initial.md")
+    notes.mkdir()
+    for r in runs:
+        run_dir = cfg.runs_root / r
+        prefix = f"{r}__" if len(runs) > 1 else ""
+        for f in sorted((run_dir / "memory").glob("*.md")):
+            shutil.copy2(f, notes / f"{prefix}{f.name}")
+        if (run_dir / "strategy-initial.md").exists():
+            shutil.copy2(run_dir / "strategy-initial.md", notes / f"{prefix}strategy-initial.md")
     mcp_config = {"mcpServers": {"arena": {
         "type": "stdio", "command": str(cfg.mcp_python), "args": [str(ROOT / "mcp" / "retro_mcp.py")],
         "env": {"ARENA_NOTES_DIR": str(notes), "ARENA_KNOWLEDGE_DIR": str(draft)},
     }}}
     paths.mcp_config.write_text(json.dumps(mcp_config, indent=2), encoding="utf-8")
 
-    prompt = _summary(run_dir) + "\nDo the retro now."
+    summaries = [_summary(cfg.runs_root / r) for r in runs]
+    if len(runs) > 1:
+        summaries.append(PARALLEL_NOTE.format(n=len(runs), example=runs[0]))
+    prompt = "\n".join(summaries) + "\nDo the retro now."
     res = run_episode(cfg, paths, model, prompt, paths.episodes / "retro.jsonl", system_prompt=RETRO_PROMPT)
     print(res.result_text)
     diff = subprocess.run(["git", "diff", "--no-index", "--stat", str(ROOT / "knowledge"), str(draft)],
