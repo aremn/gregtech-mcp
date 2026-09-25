@@ -116,6 +116,14 @@ final class Hud {
         }
     }
 
+    /** The minimap mod's corner panel would sit under ours; it cannot be switched off in its config (reset on start). */
+    @SubscribeEvent
+    public static void onRenderOverlay(net.minecraftforge.client.event.RenderGuiOverlayEvent.Pre event) {
+        if (event.getOverlay().id().getNamespace().startsWith("xaero")) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public static void onRenderGui(RenderGuiEvent.Post event) {
         if (!active) {
