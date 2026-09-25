@@ -97,7 +97,9 @@ def main():
     state = json.loads(state_file.read_text(encoding="utf-8")) if state_file.exists() else {
         "milestones": {}, "items_seen": [], "violations": [], "progress_events": 0, "last_progress": None}
     state.setdefault("quests_done", [])
+    state.setdefault("machines_seen", [])
     items_seen = set(state["items_seen"])
+    machines_seen = set(state["machines_seen"])
     quests_done = set(state["quests_done"])
     commands_seen = 0
     deaths_seen = state.get("deaths", 0)
@@ -159,6 +161,14 @@ def main():
                     state["progress_events"] += 1
                     state["last_progress"] = now
                     protocol.write("new_item", item=item["id"], game_time=snap["gameTime"])
+            # A machine type running for the first time is progress too (building a multiblock yields no new
+            # item or quest; pair-5h-1-a was stopped as stalled while assembling its blast furnace).
+            for machine in player.get("machinesWorking", []):
+                if machine not in machines_seen:
+                    machines_seen.add(machine)
+                    state["progress_events"] += 1
+                    state["last_progress"] = now
+                    protocol.write("machine_first_run", machine=machine, game_time=snap["gameTime"])
             for quest in player.get("questsCompleted", []):
                 if quest not in quests_done:
                     quests_done.add(quest)
@@ -181,6 +191,7 @@ def main():
 
         state["items_seen"] = sorted(items_seen)
         state["quests_done"] = sorted(quests_done)
+        state["machines_seen"] = sorted(machines_seen)
         state_file.write_text(json.dumps(state, indent=1), encoding="utf-8")
         time.sleep(POLL_S)
 
