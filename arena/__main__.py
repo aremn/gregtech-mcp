@@ -161,7 +161,7 @@ def main():
 
     pr = sub.add_parser("pair", help="two parallel runs in slots 1 and 2 with the same settings; they end together")
     pr.add_argument("--id", required=True)
-    pr.add_argument("rest", nargs=argparse.REMAINDER, help="options passed to both runs (e.g. --budget-min 300)")
+    # every other option (e.g. --budget-min 300) is passed to both runs
 
     c = sub.add_parser("check-isolation")
     c.add_argument("--model", default="claude-opus-5-5")
@@ -185,7 +185,9 @@ def main():
     g = sub.add_parser("game")
     g.add_argument("action", choices=["up", "down", "pause", "resume", "lock", "unlock"])
 
-    args = ap.parse_args()
+    args, rest = ap.parse_known_args()
+    if rest and args.cmd != "pair":
+        ap.error(f"unrecognized arguments: {' '.join(rest)}")
 
     if args.cmd == "verify":
         from referee.__main__ import verify
@@ -199,7 +201,7 @@ def main():
         return
     cfg = config_mod.load()
     if args.cmd == "pair":
-        pair(cfg, args.id, args.rest)
+        pair(cfg, args.id, rest)
     elif args.cmd == "check-isolation":
         sys.exit(0 if check_isolation(cfg, args.model) else 1)
     elif args.cmd == "stop":
