@@ -36,12 +36,7 @@ final class BaritoneBridge {
             return;
         }
         Settings s = BaritoneAPI.getSettings();
-        // No x-ray: ores are only targeted once actually seen (docs/RULES.md).
-        s.legitMine.value = true;
-        // Pull the best tool from the main inventory into the hotbar, as a player would. Tools are used
-        // until they break (no itemSaver): skipping worn tools made Baritone mine ore with a log in trial-2h-2.
-        s.allowInventory.value = true;
-        s.itemSaver.value = false;
+        enforce(s);
 
         Consumer<Component> chat = s.logger.value;
         s.logger.value = msg -> {
@@ -49,6 +44,38 @@ final class BaritoneBridge {
             chat.accept(msg);
         };
         initialised = true;
+    }
+
+    /** Settings the arena fixes; re-applied after every command, so `set` or `reset` cannot undo them. */
+    private static void enforce(Settings s) {
+        // No x-ray: ores are only targeted once actually seen (docs/RULES.md).
+        s.legitMine.value = true;
+        // Pull the best tool from the main inventory into the hotbar, as a player would. Tools are used
+        // until they break (no itemSaver): skipping worn tools made Baritone mine ore with a log in trial-2h-2.
+        s.allowInventory.value = true;
+        s.itemSaver.value = false;
+    }
+
+    /**
+     * Commands that search the loaded chunks for a block, seen or not, are x-ray: `find`, and `goto` with a block
+     * name (in trial-5h-2 it led to clay under water and to a water pocket underground). Coordinates are fine.
+     */
+    private static String refusal(String cmd) {
+        String[] w = cmd.trim().toLowerCase(java.util.Locale.ROOT).split("\\s+");
+        if (w.length == 0) {
+            return null;
+        }
+        if (w[0].equals("find")) {
+            return "'find' searches blocks you have not seen; use scan instead";
+        }
+        if (w[0].equals("goto") && w.length > 1 && !w[1].matches("[~^]?-?[0-9.]*")) {
+            return "'goto <block>' would search blocks you have not seen; scan for it and goto its coordinates";
+        }
+        if (w[0].equals("set") && cmd.toLowerCase(java.util.Locale.ROOT).contains("legitmine ")
+                && !cmd.toLowerCase(java.util.Locale.ROOT).contains("legitmineylevel")) {
+            return "legitMine is fixed by the arena rules (no x-ray)";
+        }
+        return null;
     }
 
     private static IBaritone baritone() {
@@ -99,7 +126,12 @@ final class BaritoneBridge {
         IBaritone b = baritone();
         long before = lastSeq();
         String cmd = command.startsWith("#") ? command.substring(1) : command;
+        String refused = refusal(cmd);
+        if (refused != null) {
+            throw new IllegalArgumentException(refused);
+        }
         boolean accepted = b.getCommandManager().execute(cmd);
+        enforce(BaritoneAPI.getSettings());
         JsonObject o = status(before);
         o.addProperty("accepted", accepted);
         // Baritone prints on the next tick; callers re-read status with since=seqBefore to get the replies.
