@@ -1,18 +1,22 @@
-# Arena tool usage (runs trial-5h-1 / trial-5h-2; tools may have changed)
-- The hard limit is ~150 tool calls per episode. Batch independent calls, avoid polling, and write notes at ~20 calls left. Episodes end without warning.
-- `craft` works from the 2x2 inventory grid or an open crafting table. Keep >=3 free slots: in trial-5h-2 a full inventory lost a wrench left in the grid (the tools now refuse to craft or close a screen when that would drop items).
-- Menu slot maps:
-  - Furnace: 0 input, 1 fuel, 2 output. Inv 9-35 -> 3-29, hotbar 0-8 -> 30-38.
-  - Crafting table: inv 9-35 -> 10-36, hotbar -> 37-45.
-  - Player inventory: 9-35 same, hotbar 36-44, offhand 45 (usable as extra storage).
-- quick_move into a furnace: logs go to FUEL, ingots/ores go to INPUT. Sand quick_move failed; use pickup clicks. Right-click (button 1) picks up half a stack.
-- A furnace stalls if its output slot holds a different item. Empty the output before changing the input.
-- Furnaces (and machines) only run while their chunk is loaded. Stay near base while smelting.
-- place_nearby fails in 1x1 shafts. Workaround: hold the block and use_block with sneak=true on a face of an existing block.
-- use_block needs a visible face. Leaves or blocks above block the "up" face, so pick a side face and stand where you can see it. Sneak-use on a boiler's top face places the machine ON TOP of the boiler (bad, see steam-age).
-- Junk sink: craft furnaces from cobble, or smelt junk away. (use_block on chests failed in trial-5h-2 because of a tool bug, fixed after that run.)
-- `scan` in the dark (night/underground) sees only ~3 blocks. Scan the surface in daytime (dayTime 0-12000). Underground, use filter "ore".
-- Water bucket: use_item aimed at a water source. Pour into a boiler: use_block on it with the bucket.
-- `uses <item>` shows the recipes an item is used in. Good for finding machine recipes.
-- Quests: quest_submit on a completed quest also claims the reward. Useful rewards: "Iron, Iron, Iron!" gives 32 raw magnetite (while you hold raw iron). Bronze quest (24 bronze) gives 32 clay. Steam Age gives clay. Macerator quest gives 32 clay dust.
-- Quest IDs seen (may change): Important Tools 2001CB4968D3E0A2, Onwards to Bronze 45969FFBF88F4FBB, Bronze 315DBB3B23F95E0D, macerator 1C50A758A1DE25CB.
+# Arena tool usage (tags = run where observed; tools may have changed)
+- Hard limit ~150 tool calls per episode (trial-5h-1/2/3). Batch, avoid `screen` polling (slot maps below are stable), write notes by ~call 120. Check run_info occasionally.
+- `craft` works from 2x2 grid or an open table. Keep >=3 free slots.
+- Menu slot maps (trial-5h-3):
+  - Furnace: 0 in, 1 fuel, 2 out. Inv 9-35 -> 3-29, hotbar k -> 30+k.
+  - Crafting table: inv n -> n+1, hotbar k -> 37+k.
+  - Player inventory: inv n -> n, hotbar k -> 36+k, offhand 45.
+  - LP boiler: player slots FIRST (inv 9-35 -> 0-26, hotbar k -> 27+k), fuel 36, out 37, water = tank 0 (click_tank 0 with a water bucket works).
+  - Alloy smelter: 0,1 in, 2 out; inv n -> n-6, hotbar k -> 30+k.
+  - Compressor: inv n -> n-7, hotbar k -> 29+k.
+  - Chest (single): inv n -> n+18, hotbar k -> 54+k.
+  - PBF: output = slot 3.
+- quick_move into a furnace: logs -> fuel, ores/ingots -> input; fails if the target slot is full (use pickup clicks). quick_move out of a machine goes to the first free HOTBAR slot if any. Right-click (button 1) picks up half.
+- Furnaces/machines run only while chunks are loaded; stay near base.
+- use_item with bucket: "success" = source taken, "fail" = flowing water, "pass" = ray hit nothing (e.g. standing in cave vines). Breaking ice leaves a water source (easy water at frozen oceans/snowy beaches).
+- Block centers: block x=-171 spans -171..-170, center -170.5.
+- Baritone changes the selected hotbar slot: select_hotbar right before use_item/use_block.
+- Place: hold block, use_block sneak=true on a visible face; needs your eye above a face to use its "up" side. Don't stand in the target block.
+- Thrown items get picked up again when you stand still or Baritone walks over them. Dump junk in a chest.
+- Cheap waiting: goto 60 blocks away and back (~17 s each) — or better, do crafting at base.
+- `scan` underground/night sees only ~3 blocks; use daylight surface scans.
+- Quests: quest_submit claims rewards ("Iron, Iron, Iron!" 32 raw magnetite; Bronze quest 32 clay; macerator 32 clay dust) (trial-5h-2).

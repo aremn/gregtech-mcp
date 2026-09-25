@@ -1,12 +1,11 @@
 # Ores (GTCEu Modern pack mechanics)
-- Block ids: gtceu:<mat>_ore plus stone variants gtceu:{granite,diorite,andesite,deepslate,tuff}_<mat>_ore. Put the variants in scan filters and `mine` lists. Always use the namespace (e.g. gtceu:deepslate_chalcopyrite_ore).
-- Vanilla ores still exist next to GT ores (minecraft:deepslate_copper_ore was seen inside a GT copper vein).
-- Coal: gtceu:coal_ore. Raw coal is NOT a fuel. Smelt it into coal in a furnace first.
-- Copper: copper, chalcopyrite, malachite. Tin: tin, cassiterite, cassiterite sand (gtceu:diorite_/granite_cassiterite_sand_ore, found with asbestos in eroded badlands at y~42).
-- Iron: goethite, hematite, yellow_limonite, magnetite, pyrite. Raw forms and GT crushed ores smelt straight into iron ingots in a furnace.
-- Diamonds: vanilla diamond ore does NOT generate. They come only from GT graphite veins (gtceu:deepslate_diamond_ore, together with graphite and coal), seen at y~-40. gtceu:raw_diamond smelts into minecraft:diamond. You need 2 diamonds for the steam macerator.
-- Redstone: GT vein seen at y~-46. Raw redstone smelts into redstone.
-- Mining GT ores also drops gtceu:stone_dust.
-- Oil spouts (gtceu:oil_medium) appear on the surface/ocean.
-- Vein heights seen (run trial-5h-2, one seed): magnetite y~51, nickel y~30, garnet y~-16, copper vein (chalcopyrite+copper+pyrite+iron) y -30..-17, tin/cassiterite at the surface y~65, redstone y~-46, graphite/diamond y~-41.
-- Ores come in large mixed veins. Run trial-5h-1: blind branch mining at y=20 across ~800 blocks found nothing. Run trial-5h-2: `mine` with legitMineYLevel set found copper in ~5 min (see tools-baritone).
+- Block ids: gtceu:<mat>_ore plus variants gtceu:{granite,diorite,andesite,deepslate,tuff}_<mat>_ore. ALWAYS use gtceu ids in `mine` lists: `mine minecraft:redstone_ore` wandered 500 blocks and found nothing, while gtceu:deepslate_redstone_ore worked.
+- Vanilla ores also exist (minecraft:deepslate_copper_ore inside a GT copper vein).
+- Coal: gtceu:coal_ore (also mixed into graphite veins). Raw coal is NOT boiler fuel: smelt it. Coal was rare in trial-5h-3; what worked: `mine` with gtceu+minecraft coal ids (incl. deepslate variants) at legitMineYLevel -20 -> 25 raw coal in ~3 min. Failed: y45/y75 surface hunts and a y-26 run of 450 blocks.
+- Copper: copper, chalcopyrite, malachite (chalcopyrite ~y15 in trial-5h-3; y -30..-17 in trial-5h-2). Tin: tin, cassiterite (surface veins y55-65 in both runs), cassiterite sand.
+- Iron: goethite, hematite, yellow_limonite, magnetite, pyrite. Raw forms smelt straight into iron ingots. Pyrite was plentiful at y-20..-25 (87 raw in 6 min).
+- Diamonds: no vanilla diamond ore; only in GT graphite veins (gtceu:deepslate_diamond_ore with graphite + coal), y~-27..-41.
+- Redstone: GT vein in deepslate y~-44..-46. Raw redstone smelts to redstone.
+- Clay: lush caves have clay pools (536 balls in 3 min via `mine clay`, 4 balls/block). Riverbeds may be sand instead.
+- Mining GT ores also drops gtceu:stone_dust. Oil spouts appear on surface/ocean.
+- Ores come in large mixed veins; `mine` with legitMineYLevel at the vein height finds them within minutes (see tools-baritone). Blind branch mining failed (trial-5h-1).

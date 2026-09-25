@@ -1,12 +1,13 @@
-# Baritone behaviour (tool observations; runs trial-5h-1 / trial-5h-2)
-- `mine <ids>` for ore that is known/seen: it paths to the ore and works well.
-- `mine <ids>` for ore that is NOT seen (or after the seen ore runs out): "GoalRunAwayFromMaintainY" at legitMineYLevel. With legitMineYLevel 45 it wandered on the surface uselessly. Set legitMineYLevel to the target depth (15 / -22 / -40) and it digs down and tunnels far: it found a copper vein in ~5 min, redstone in ~4.5 min, and diamonds in ~15 min (~2000 blocks). It also wanders hundreds of blocks from base, and it burns picks FAST (a 250-durability pick lasted ~10 min). Carry 3+ picks and check durability between waits. (trial-5h-2)
-- A GT hammer in the hotbar gets used as a pickaxe: it drops crushed ore and wears the hammer. Keep the hammer in the main inventory (slots 9-35). Emergency: if all picks are broken underground, put the hammer in the hotbar and run `surface`.
-- `surface` = go up to the surface. It worked. (trial-5h-2)
-- Far `goto x y z`: in run trial-5h-1 it silently did nothing (15-block steps were needed). In run trial-5h-2, steps of ~150 blocks worked.
-- `goto <block>` and `find` are refused by the arena (they searched blocks not seen). In trial-5h-2 `goto water` ran 737 blocks, then dug a shaft into an underground water pocket: the player DROWNED and lost every item. Find surface water with scan and walk to its shore.
-- Underwater clay: `mine clay` refuses. What worked: `goto X 62 Z` on the water surface above the clay, `break_block` the clay (~5-8 s, air lasts ~15 s), then goto the shore. Drops float up; some get lost.
-- Throwaway/scaffold: `set acceptableThrowawayItems minecraft:cobbled_deepslate,minecraft:tuff,minecraft:cobblestone,minecraft:stone,minecraft:andesite,minecraft:dirt`. Re-set it every episode. Run trial-5h-2 found that the default list lacked cobble, so with no pick it couldn't pillar. It can dig by hand if it has throwaways.
-- Baritone switches the held slot (e.g. to scaffold blocks). `select_hotbar` the pickaxe before a manual break_block. break_block force=true breaks stone by hand (~8 s).
-- Inventory full: mining gets "stuck". Thrown items get picked up again, because Baritone walks over them.
-- Scaffold blocks Baritone leaves next to machines can block faces. Break them.
+# Baritone behaviour (tool observations; runs trial-5h-1/2/3)
+- `mine <ids>` for seen ore works. For unseen ore it runs "GoalRunAwayFromMaintainY" at legitMineYLevel and tunnels far: found Cu in ~5 min (y15-20), redstone ~5 min, pyrite at y-20 quickly, coal at -20 in 3 min; but also ran 450-1000 blocks for nothing. Use modest counts, wait_idle 60-90 s, then check.
+- It WANDERS for surface targets when started underground (`mine spruce_log` went 600 blocks at y20). Fix: `set legitMineYLevel 70`, get to surface, then `mine 30 spruce_log` (60 logs in 4 min) (trial-5h-3).
+- `surface` worked in trial-5h-2, failed in trial-5h-3; fallback: goto x <surface y> z in steps.
+- Far gotos: ~150-block steps worked on surface (trial-5h-2); through deepslate long gotos failed silently, ~30-block hops at y>0 worked (trial-5h-3).
+- goto returning idle instantly = pickaxe broken, inventory full (trial-5h-3), or the path is blocked by a protected block. Picks burn fast (iron ~15 min). Carry 2+ spares, keep 2 free slots.
+- It breaks things near its path: dug up a GT compressor and a furnace (trial-5h-3). Since trial-5h-3 the arena stops Baritone from breaking furnaces, chests, crafting tables, machines and pipes (its own `blocksToDisallowBreaking` list, re-applied after every command); if the only path crosses one, it stops without arriving.
+- `sel 1`, `sel 2`, `sel cleararea` clears a region (used for the PBF site) (trial-5h-3).
+- Uses stone/cobble as scaffold: keep stone for mortars in a chest. Leaves cobble next to structures; check before placing.
+- GT hammer in hotbar gets used as a pickaxe (wears it). Keep it in slots 9-35.
+- `goto <block>` / `find` / `goto water` refused by the arena (trial-5h-2 drowning).
+- Throwaway: `set acceptableThrowawayItems minecraft:cobbled_deepslate,minecraft:tuff,minecraft:cobblestone,minecraft:stone,minecraft:andesite,minecraft:dirt` each episode.
+- Underwater clay: goto the water surface above it, break_block, return to shore (trial-5h-2). Lush cave clay: `mine clay` works (trial-5h-3).

@@ -1,11 +1,16 @@
 # Costliest mistakes
-- (trial-5h-2) `goto water` (now refused) sent Baritone to dig into an underground water pocket. The player drowned and lost everything, ~40 min. Only approach surface water you have scanned.
-- (trial-5h-2) Bases ~1000 blocks apart, and long trips for water, clay, redstone and diamonds (each 250-700 blocks away). Travel ate most of the time. Pick a base with water + clay + trees nearby.
-- (trial-5h-2) Crafting with a full inventory dropped and lost the wrench. Keep free slots.
-- (trial-5h-2) Hammer in the hotbar: Baritone mined with it and wore it out. Picks broke during a runaway `mine`, leaving you stranded. Carry spares and keep a throwaway list set.
-- (trial-5h-2) Alloy smelter placed on top of the boiler got no steam. Put it on a side.
-- (trial-5h-2) Logs in the boiler: it doesn't burn them. Use coal.
-- (trial-5h-1) Blind branch mining at a fixed y found nothing in 20+ min. Scanning the surface at night was wasted.
-- (trial-5h-1) Moving the base and leaving smelting furnaces behind.
-- In both runs, burning the ~150-call budget on single actions. Batch calls.
-- (trial-5h-2) Episodes 10-15 started with ~36 min left and did nothing. Even a short remaining window could start the PBF firebrick chain for the next milestone. Don't give up early if a partial step helps.
+- (trial-5h-3) No reliable coal and water at base: ~30 min of coal hunts, ~40 actions of water hunts, boiler ran dry twice. Stockpile coal while mining Cu/Sn; build an infinite water source by the boilers.
+- (trial-5h-3) Baritone dug up the steam compressor (machine lost) and a furnace while pathing near base. (The arena now protects such blocks from Baritone.) Never dig holes next to machines.
+- (trial-5h-3) Broke the alloy smelter with a pickaxe -> destroyed. Use the wrench.
+- (trial-5h-3) Machine next to boiler's FRONT got no steam; one boiler starved the compressor (PBF chain ~3x slower). Use 2 boilers, check facings.
+- (trial-5h-3) `mine spruce_log` from underground or sparse areas: Baritone wandered 600-1000 blocks (~10 min). Mine logs only standing on the surface in a dense forest.
+- (trial-5h-3) `mine 64 <ore>` with few ores visible -> ran 900 blocks away. Use a count close to what's visible and short waits.
+- (trial-5h-3) Picks broke during long trips (iron pick ~15 min); Baritone then idles silently. Carry spares.
+- (trial-5h-3) Furnace output blocked by a different item (tin in output, bricks in output) stopped smelting for many minutes. Empty outputs.
+- (trial-5h-3) Walked away from base (>~65-150 blocks): furnaces/machines paused because chunks unloaded.
+- (trial-5h-2) `goto water` dug into an underground water pocket: drowned, lost everything (~40 min).
+- (trial-5h-2) Bases far apart and long trips for resources ate most of the time.
+- (trial-5h-2) Crafting with a full inventory lost the wrench. Keep free slots.
+- (trial-5h-2) Hammer in hotbar got used as a pickaxe by Baritone.
+- All runs: burning the ~150-call episode budget on single actions / screen polls.
+- (trial-5h-3) Reached steel at 270 min with no time left for LV. Rubber/resin hunting should start in parallel with the PBF chain.

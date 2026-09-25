@@ -1,30 +1,32 @@
-# Steam age: recipes and machine mechanics (verified in run trial-5h-2 unless marked otherwise)
+# Steam age: recipes and machine mechanics (verified in runs trial-5h-2/3)
 ## Tool recipes (crafting table)
-- Iron hammer = 6 iron ingots + stick. Plate = hammer + 2 ingots (this pack makes plates this way, not 1 ingot).
-- File, saw, wrench: need iron plates (Important Tools quest).
-- Screwdriver = file + hammer + 2 iron rods + stick.
+- Iron hammer = 6 iron ingots + stick. Plate = hammer + 2 ingots (not 1).
+- File = 2 plates + stick. Wrench = 4 plates + hammer. Saw = 2 plates + 2 sticks + file + hammer.
+- Screwdriver = file + hammer + 2 iron rods + stick. Knife = file + plate + hammer + stick.
 - Wire cutter = 3 plates + file + hammer + screwdriver + 2 rods + screw.
-- Knife = file + plate + hammer + stick.
-- Iron mortar = 2 iron ingots + 5 minecraft:stone (smelt cobble into stone).
-- Bucket = 3 iron plates + hammer. The vanilla iron pickaxe recipe works.
-- Piston = 3 planks + 4 cobble + bronze ingot + redstone.
+- Iron mortar = 2 iron ingots + 5 minecraft:stone (smelt cobble). Loses 2 durability per grind.
+- Bucket = 3 iron plates + hammer. Vanilla iron pickaxe recipe works.
+- Piston = 3 planks + 4 cobble + bronze ingot + redstone (the craft used bronze; whether iron works is unverified).
 ## Bronze
-- Mortar turns ingots into dust. 3 copper dust + 1 tin dust -> 3 bronze dust (observed; standard GT would give 4). Smelt the dust in a furnace to get bronze ingots.
-- Copper and tin were the bottleneck in both runs.
+- Raw chalcopyrite smelts straight into copper ingots.
+- Mortar: craft gtceu:copper_dust / tin_dust directly from ingots. 3 Cu dust + 1 Sn dust -> 3 bronze dust; smelt it.
+- Alloy smelter: 3 Cu ingot + 1 Sn ingot -> 4 bronze, 16 EU/t, 400 ticks (better ratio than mortar, but steam-hungry).
 ## Fuel
-- The furnace does not make charcoal from logs (trial-5h-1). Burn logs/planks directly in furnaces.
-- The LP steam solid boiler did not burn logs (it stayed idle with 12 logs, trial-5h-2). It burned COAL (smelt raw coal into coal).
+- Furnace made no charcoal from logs (trial-5h-1). Convert logs to planks (4/log, 1.5 items each) before fuelling.
+- LP SOLID boiler: burns COAL. It refused or ignored logs, planks, lava buckets and raw coal (raw coal sits in the slot without burning). GT raw coal smelts into 2 coal. 1 coal = 19200 ticks (16 min) of burn.
+- Lava needs the LP steam LIQUID boiler (7 bronze plates + glass + bronze_brick_casing, unverified).
 ## Machines
-- LP steam solid boiler = 5 bronze plates + wrench + 2 brick BLOCKS (8 bricks) + furnace. Bricks: clay balls smelted.
+- LP steam solid boiler = 5 bronze plates + wrench + 2 brick BLOCKS + furnace.
 - Bronze small fluid pipe = wrench + bronze plate + hammer.
-- bronze_brick_casing = 5 bronze plates + hammer + 3 brick blocks (12 bricks). The quest item gtceu:bronze_machine_casing is a DIFFERENT item (8 plates). steam_machine_casing (bronze bricks) is also different.
-- LP steam alloy smelter = 6 bronze small pipes + 2 furnaces + bronze_brick_casing.
-- LP steam compressor = 6 pipes + 2 pistons + casing. It does NOT make plates (bender does).
-- LP steam macerator = 2 diamonds + 4 pipes + bronze machine casing + 2 pistons (trial-5h-2 crafted it with 3-4 pipes; check the recipe view).
+- bronze_brick_casing = 5 bronze plates + hammer + 3 brick blocks. (gtceu:bronze_machine_casing is a different item.)
+- LP steam alloy smelter = 6 small pipes + 2 furnaces + casing. LP steam compressor = 6 pipes + 2 pistons + casing (does NOT make plates).
+- LP steam macerator = 2 diamonds + pipes + casing + 2 pistons.
 ## Boiler operation
-- Fill it with water BEFORE fuel (explosion risk). 1 mB water -> ~160 mB steam, so a few buckets poured by hand last a long time.
-- The boiler pushes steam into adjacent machines automatically, on SIDE faces. A machine placed ON TOP got no steam; the side placement worked. (A compressor on the side got 12.8k mB.)
-- Place a machine by holding it and sneak-use_block on the boiler's side face.
-- First steam recipe (milestone M1): red alloy in the alloy smelter = 1 copper ingot + 4 redstone.
-## Next step (not reached): steel via Primitive Blast Furnace
-- The PBF needs ~32 firebrick blocks (4 firebrick each = 128 firebrick). Chain (unverified): brick dust + clay dust -> fireclay dust; compress it; smelt it into firebrick. That takes far more than 35 min. Start it right after the first steam machine.
+- Water BEFORE fuel. Heats ~1 deg/23 ticks (~4 min to 400 deg). Machines get steam only above ~400 deg.
+- Water use ~100 mB/min at 500 deg: 1000 mB lasts ~10 min under load. Keep an infinite water source next to it, or pour many buckets (buckets stack to 16).
+- Steam goes into adjacent machines on SIDE faces. It does NOT come out of the boiler's FRONT face or reach a machine on top. To rotate a machine's front: hold the wrench and use_block sneak=true on the face you want as the front (non-sneak did nothing).
+- Right-clicking a machine while holding a wrench = wrench action (it changed the output side). Select a pickaxe before opening machines.
+- One LP boiler can't keep a 16 EU/t alloy smelter or a compressor at full speed. Use 2 boilers per machine and don't run two machines on one boiler.
+- DRY HOT BOILER FIX: break it with the WRENCH (drops the item) and re-place it. The temperature resets to 0; then add water + coal. Otherwise a dry boiler cools ~1 deg/2 s; water added at 97 deg was safe.
+- !!! Breaking a GT machine with a PICKAXE destroyed it (no item drop; contents dropped). Remove machines only with the wrench.
+- Steam recipes that counted for M1: red alloy (1 Cu + 4 redstone), bronze in the alloy smelter.
