@@ -1,13 +1,15 @@
-# Baritone behaviour (tool observations; runs trial-5h-1/2/3)
-- `mine <ids>` for seen ore works. For unseen ore it runs "GoalRunAwayFromMaintainY" at legitMineYLevel and tunnels far: found Cu in ~5 min (y15-20), redstone ~5 min, pyrite at y-20 quickly, coal at -20 in 3 min; but also ran 450-1000 blocks for nothing. Use modest counts, wait_idle 60-90 s, then check.
-- It WANDERS for surface targets when started underground (`mine spruce_log` went 600 blocks at y20). Fix: `set legitMineYLevel 70`, get to surface, then `mine 30 spruce_log` (60 logs in 4 min) (trial-5h-3).
-- `surface` worked in trial-5h-2, failed in trial-5h-3; fallback: goto x <surface y> z in steps.
-- Far gotos: ~150-block steps worked on surface (trial-5h-2); through deepslate long gotos failed silently, ~30-block hops at y>0 worked (trial-5h-3).
-- goto returning idle instantly = pickaxe broken, inventory full (trial-5h-3), or the path is blocked by a protected block. Picks burn fast (iron ~15 min). Carry 2+ spares, keep 2 free slots.
-- It breaks things near its path: dug up a GT compressor and a furnace (trial-5h-3). Since trial-5h-3 the arena stops Baritone from breaking furnaces, chests, crafting tables, machines and pipes (its own `blocksToDisallowBreaking` list, re-applied after every command); if the only path crosses one, it stops without arriving.
-- `sel 1`, `sel 2`, `sel cleararea` clears a region (used for the PBF site) (trial-5h-3).
-- Uses stone/cobble as scaffold: keep stone for mortars in a chest. Leaves cobble next to structures; check before placing.
-- GT hammer in hotbar gets used as a pickaxe (wears it). Keep it in slots 9-35.
-- `goto <block>` / `find` / `goto water` refused by the arena (trial-5h-2 drowning).
-- Throwaway: `set acceptableThrowawayItems minecraft:cobbled_deepslate,minecraft:tuff,minecraft:cobblestone,minecraft:stone,minecraft:andesite,minecraft:dirt` each episode.
-- Underwater clay: goto the water surface above it, break_block, return to shore (trial-5h-2). Lush cave clay: `mine clay` works (trial-5h-3).
+# Baritone behaviour (tool observations; runs trial-5h-1/2/3, pair-5h-1-a/b)
+- `mine N <ids>`: N counts ALL matching held items incl. drops like stone_dust/already-held coal ("Have 78 valid items") -> small N ends instantly. Use N 200-300 and control time with wait_idle + cancel (pair-5h-1).
+- For unseen ores it tunnels at legitMineYLevel ("GoalRunAwayFromMaintainY"), sometimes 500-1000 blocks. At y16 it bounced "Unable to find any path" (b); at y-25 it found chalcopyrite/redstone/iron veins within 2 min in both pair runs.
+- NEVER use `mine` for surface targets from base as a wait: `mine birch_log` with none visible went 320 blocks at y14 (a). Get to the surface in a dense forest, `set legitMineYLevel 70`, then mine logs.
+- Baritone won't mine blocks under water (swamp clay/mud); in mangrove swamps it gets stuck constantly and nearly drowns (b). Detour underground (goto x 40 z).
+- goto doing nothing / stopping midway: long goto especially from underground -> `set failureTimeoutMS 15000` fixed it (b; settings may reset each episode). Also: no pickaxe (silently idle), full inventory, protected block in the path. Fallbacks: goto x z (xz goal, ~160 blocks/2 min) then goto x y z; climb out of deep mines in ~15-20 block vertical steps; `surface` can fail silently.
+- Stuck at an ore vein = inventory full.
+- goto to a BLOCK position breaks that block (it broke a PBF firebricks) — target air spots. Leaves cobbled_deepslate scaffold inside structures.
+- Picks: iron ~15 min of deepslate / ~180 blocks; stone picks die in ~150 blocks. Carry 3 spares, check durability before long trips.
+- Arena protects furnaces, chests, tables, machines, pipes (since trial-5h-3) and GregTech casings, bricks, firebricks, coils, hatches (since pair-5h-1) from Baritone breaking.
+- `sel 1`, `sel 2`, `sel cleararea` clears a region.
+- GT hammer in hotbar gets used as a pickaxe. Keep it in slots 9-35.
+- `goto <block>` / `find` / `goto water` are refused by the arena.
+- Throwaway: `set acceptableThrowawayItems minecraft:cobbled_deepslate,minecraft:tuff,minecraft:cobblestone,minecraft:andesite,minecraft:dirt` each episode (keep stone for mortars).
+- wait_idle returns instantly when Baritone is idle (it's not a sleep).

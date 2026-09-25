@@ -1,16 +1,14 @@
-# Costliest mistakes
-- (trial-5h-3) No reliable coal and water at base: ~30 min of coal hunts, ~40 actions of water hunts, boiler ran dry twice. Stockpile coal while mining Cu/Sn; build an infinite water source by the boilers.
-- (trial-5h-3) Baritone dug up the steam compressor (machine lost) and a furnace while pathing near base. (The arena now protects such blocks from Baritone.) Never dig holes next to machines.
-- (trial-5h-3) Broke the alloy smelter with a pickaxe -> destroyed. Use the wrench.
-- (trial-5h-3) Machine next to boiler's FRONT got no steam; one boiler starved the compressor (PBF chain ~3x slower). Use 2 boilers, check facings.
-- (trial-5h-3) `mine spruce_log` from underground or sparse areas: Baritone wandered 600-1000 blocks (~10 min). Mine logs only standing on the surface in a dense forest.
-- (trial-5h-3) `mine 64 <ore>` with few ores visible -> ran 900 blocks away. Use a count close to what's visible and short waits.
-- (trial-5h-3) Picks broke during long trips (iron pick ~15 min); Baritone then idles silently. Carry spares.
-- (trial-5h-3) Furnace output blocked by a different item (tin in output, bricks in output) stopped smelting for many minutes. Empty outputs.
-- (trial-5h-3) Walked away from base (>~65-150 blocks): furnaces/machines paused because chunks unloaded.
+# Costliest mistakes (most recent first)
+- (pair-5h-1-b) ~100 min on clay without a lush cave: underwater swamp clay, diamond hunt in graphite veins (0 diamonds), mangrove swamp (stuck, drowning, lost picks). Set a time box: if `mine clay` at legitMineYLevel 30 finds nothing in ~15 min, try another area / the mud route; don't grind swamps.
+- (pair-5h-1-a) PBF built but never formed; no new item for 45 active minutes while building it ended the run as "stalled" (arena rule, since relaxed). Check `machine` formed status while building; controller facing = look direction at placement.
+- (pair-5h-1-a) One boiler for the compressor + a non-infinite pool -> slow fireclay and ~6 actions per water bucket. Build 2 boilers on a proper infinite 2x2 water from the start.
+- (both pair runs) ~40-50 actions per episode lost to full-inventory fights (craft refuses, junk re-picked). Junk chest early, >=3 free slots, no graphite in mine lists.
+- (pair-5h-1-a) Walked 90 blocks away while machines worked -> chunk unloaded, machines paused.
+- (pair-5h-1-a) `mine <log>` used as a wait from base wandered 320 blocks.
+- (pair-5h-1-b) `mine stone` ran 120 blocks and broke 2 picks: smelt cobble for stone.
+- (trial-5h-3) No coal stockpile / water at base: coal hunts ~30 min, boiler ran dry. Coal comes quickly from a gtceu coal vein + the 16-coal quest.
+- (trial-5h-3) Broke a machine with a pickaxe -> destroyed. Use the wrench.
+- (trial-5h-3) Furnace/machine output blocked by a different item. Empty outputs.
 - (trial-5h-2) `goto water` dug into an underground water pocket: drowned, lost everything (~40 min).
-- (trial-5h-2) Bases far apart and long trips for resources ate most of the time.
-- (trial-5h-2) Crafting with a full inventory lost the wrench. Keep free slots.
-- (trial-5h-2) Hammer in hotbar got used as a pickaxe by Baritone.
-- All runs: burning the ~150-call episode budget on single actions / screen polls.
-- (trial-5h-3) Reached steel at 270 min with no time left for LV. Rubber/resin hunting should start in parallel with the PBF chain.
+- (trial-5h-2) Hammer in hotbar used as a pickaxe by Baritone.
+- All runs: burning the 150-call episode budget on single actions / screen polls.

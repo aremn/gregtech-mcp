@@ -1,15 +1,14 @@
 # Progression timelines and recommended order
-- trial-5h-1: only M0 in 55 min (relocated twice, found no Cu/Sn).
-- trial-5h-2: M1 at 152 min (red alloy). Drowning cost ~40 min. Steel not reached.
-- trial-5h-3 (best so far, M1.5 steel at 270/300 min):
-  - ~5 min: logs, table, picks, furnace (T0, M0). Surface tin (cassiterite) vein near spawn.
-  - ~33 min: `mine` at legitMineYLevel 20 found chalcopyrite (~y15) + iron/pyrite (~y19) quickly. Hammer, file, wrench, mortar.
-  - 56 min: bronze (M0.5). 73 min: M1 (alloy smelter running 3Cu+1Sn bronze recipe; any steam recipe counts).
-  - 74-270 min: the steel/PBF chain. Losses: coal hunts (~30 min), water hunts, boiler ran dry, compressor dug up by Baritone, alloy smelter destroyed by pickaxe, 1 boiler couldn't feed the compressor. See steel-pbf.
-- Recommended order:
-  1. Base near dense trees + a WATER SOURCE (lake/ice/ocean) + clay (lush cave or riverbed). Don't move it later.
-  2. Iron -> hammer/file/wrench/mortar -> `mine` Cu/Sn with legitMineYLevel ~15-20.
-  3. While mining, also collect coal (gtceu:coal_ore; also in graphite veins). You need ~30+ coal for boilers AND 2 coal per steel ingot.
-  4. Bronze -> 2 LP solid boilers + alloy smelter/compressor (M1).
-  5. Immediately start fireclay: ~512 clay balls total (see steel-pbf). Build infinite water (2 sources in a 2x2 hole) next to boilers.
-  6. PBF -> steel (M1.5). Then LV: needs sticky resin/rubber (rubber trees), glass tubes, red alloy -> look for rubber trees early (unverified path).
+## Past runs
+- trial-5h-1: only M0 in 55 min. trial-5h-2: M1 at 152 min. trial-5h-3: M1 73 min, steel (M1.5) at 270 min.
+- pair-5h-1-a: M0 early, bronze ~50 min, M1 ~65 min (LP steam FURNACE smelting cobble). Lush-cave clay at ~95 min (600 balls/4 min). PBF fully built by ~160 min but `machine` said formed:false -> run ended "stalled" at 161 min (~95 active min with no new milestone). Losses: 150-action limit per episode (water refills 6 actions/bucket, many clicks), one boiler starving the compressor, controller placed with wrong facing twice.
+- pair-5h-1-b: M1 ~60 min (compressor: 9 redstone -> redstone block). Then stuck on CLAY: no lush cave found, swamp clay under water (Baritone won't mine it), diamond hunt for macerator failed, picks broke, mangrove swamp traps. Ended at 160 min with no PBF progress.
+- Lesson from the pair: M1 at ~60 min is reproducible. The steel chain decides the run; its gate is CLAY. World luck (lush cave) made the difference.
+## Recommended order
+1. (0-10 min) Welcome/Beginning quests; on the SURFACE in a dense forest `mine` ~50 logs (hold 48 -> "Charcoal?" 16 coal). Table, picks (M0), furnaces.
+2. (10-35) Iron: any raw iron -> quest 32 magnetite. Hammer, file, wrench, saw, screwdriver, 2 mortars, bucket, spare picks (3).
+3. (30-50) Cu/Sn: legitMineYLevel -25 found big chalcopyrite veins fast in both runs (y16 failed in b). Take 32 of one -> quest gives 32 of the other. Also coal (raw coal smelts to 2) and redstone (only needed for compressor pistons).
+4. (50-65) Bronze via mortar (M0.5). M1: cheapest = LP steam furnace (7 small pipes + bronze_brick_casing + furnace, NO redstone) or compressor (needs 2 redstone for pistons; needed for steel anyway).
+5. From ~50 min in parallel: CLAY. Try lush cave: `set legitMineYLevel 30` + `mine 600 minecraft:clay` (worked in a). If no clay within ~15 min, consider mud->clay (compressor, unverified in steam) — see steel-pbf.
+6. 2 boilers + infinite water next to the compressor from the start. Fireclay chain -> PBF -> steel. Verify PBF formation early (see steel-pbf).
+7. Tool fact: the arena ends a run as "stalled" after a stretch with no new item, quest, machine type running for the first time, or milestone (45 active min in pair-5h-1, 90 min since); don't sink >60 min into one blocked approach.

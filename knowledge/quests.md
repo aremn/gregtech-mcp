@@ -1,0 +1,14 @@
+# Quest rewards that save mining (claim with quest_submit <id>; chain must be done in order; ids verified in pair-5h-1-a/b)
+- Welcome 25289F9E8AE01C29 (checkmark) -> The Beginning of it All 0EAF2C5B5EB755C5 (6 logs + crafting table).
+- "Charcoal?" 36DD94945D5B4A80: HOLD 48 logs -> 16 COAL. Do it while chopping (boiler fuel + steel).
+- "Iron, Iron, Iron!" 1ECBA1CBFFB9F625: hold any raw iron ore -> 32 RAW MAGNETITE (= 32 iron).
+- "STOP! Hammer time!" 7DEB73FD649BDFB6: any hammer -> iron plate.
+- "Important Tools" 2001CB4968D3E0A2: wrench + file + saw held (unlocks next).
+- "Onwards to the Age of Bronze!" 45969FFBF88F4FBB: hold 32 Cu OR Sn ingots -> choice 0 = 32 Cu ingots, 1 = 32 Sn ingots.
+- "Bronze Age? No, Steam Age!" 315DBB3B23F95E0D: hold 24 bronze ingots -> 32 clay balls.
+- "Pressure Cookin'" (boiler) -> "Steam Machine Behaviour" 03DBF1961AE21C76 (bronze machine casing) -> 4 bronze dust.
+- "Steam Compressor" 07415D6305C3B1D2 -> BLOCK OF WROUGHT IRON (9 WI ingots: steel in 800 t instead of 1800 t). The compressor must be IN INVENTORY: wrench it off, submit, re-place.
+- "Steam Macerator" 1C50A758A1DE25CB -> 32 clay dust (macerator needs 2 diamonds).
+- "Gettin' Shaded under a Rubber Tree" 5193DD03C0742548: 8 rubber saplings -> sticky resin.
+- Primitive Blast Furnace quest -> 128 oak logs.
+- Quest rewards DROP on the ground if the inventory is full.
