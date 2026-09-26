@@ -18,6 +18,7 @@ Layout: <dir>/<run>/<run>.mp4 for the finished video; sound files, ffmpeg logs a
 
 import os
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -39,6 +40,7 @@ class Recorder:
         self.video_started = 0.0
         self.pending_wav: Path | None = None   # WAV of the client about to be launched
         self.wav: Path | None = None           # WAV belonging to the current video segment
+        self.muxes: list[threading.Thread] = []  # sound being added to earlier segments
 
     @property
     def enabled(self) -> bool:
@@ -82,7 +84,8 @@ class Recorder:
         if not hwnd:
             self.log("recording: game window not found, not recording")
             return
-        self.stop()
+        # A client restart must not wait for the previous segment's sound (muxing hours of video took 30 min).
+        self.stop(background=True)
         self.hwnd = hwnd
         self.part += 1
         out = self._name(self.part, "mp4")
@@ -109,10 +112,13 @@ class Recorder:
         self.files.append(str(out))
         self.log(f"recording to {out}" + (f" (+ game sound {self.wav.name})" if self.wav else ""))
 
-    def stop(self):
+    def stop(self, background: bool = False):
         """Finishes the current segment: ffmpeg is asked to stop cleanly ('q') if it is still running
-        (it ends by itself when the game window closes), then the game sound is added."""
+        (it ends by itself when the game window closes), then the game sound is added, in a background thread
+        when a new segment starts. The final stop also waits for such background work."""
         if self.proc is None:
+            if not background:
+                self._join_muxes()
             return
         if self.proc.poll() is None:
             try:
@@ -122,16 +128,30 @@ class Recorder:
             except (OSError, subprocess.TimeoutExpired):
                 self.proc.kill()
         self.proc = None
-        self._mux_sound()
+        args = (self.video, self.wav, self.video_started, self._name(self.part, "log"))
+        if background:
+            t = threading.Thread(target=self._mux_sound, args=args, name=f"mux-{self.part}")
+            t.start()
+            self.muxes.append(t)
+        else:
+            self._mux_sound(*args)
+            self._join_muxes()
 
-    def _mux_sound(self):
-        video, wav = self.video, self.wav
+    def _join_muxes(self):
+        for t in self.muxes:
+            t.join()
+        self.muxes.clear()
+        # The run is over (the client is closed by now): the OpenAL config is no longer needed.
+        if self.enabled:
+            (self.tmp_dir / f"{self.run_id}.alsoft.ini").unlink(missing_ok=True)
+
+    def _mux_sound(self, video: Path | None, wav: Path | None, video_started: float, log_file: Path):
         if not video or not wav or not wav.exists() or not video.exists():
             return
         # The WAV starts when the client opens its sound device: usually well after the window appears
         # (delay the sound), sometimes before (skip its start). Both clocks are wall time.
         # Measured in trial-5h-2/3: with that shift the sound still came ~0.25 s after the picture.
-        shift = os.path.getctime(wav) - self.video_started - AUDIO_LATE_S
+        shift = os.path.getctime(wav) - video_started - AUDIO_LATE_S
         # Leading silence rather than a stream start offset: some players ignore the offset and play the sound
         # early. The audio track then starts at 0 like the video.
         timing = ["-af", f"adelay={int(shift * 1000)}:all=1"] if shift > 0 else ["-af", f"atrim=start={-shift:.3f}"]
@@ -147,7 +167,7 @@ class Recorder:
             os.replace(tmp, video)
             self.log(f"game sound added to {video.name} (sound shifted {shift:+.1f} s)")
             # The sound now lives in the video. Unlinking only fails if the client still runs.
-            for leftover in (wav, self._name(self.part, "log"), self.tmp_dir / f"{self.run_id}.alsoft.ini"):
+            for leftover in (wav, log_file):
                 try:
                     if leftover.suffix != ".log" or leftover.stat().st_size == 0:
                         leftover.unlink()
