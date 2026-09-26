@@ -148,6 +148,7 @@ async def wait_idle(timeout_s: float = 120.0) -> dict[str, Any]:
     Returns the final status plus every Baritone message printed while waiting, and where you went.
     `idle: false` means Baritone is still busy: either the timeout hit, or it has been standing still for
     30 s (`stuck: true`) — then it is probably not going to finish; stop it and try something else.
+    It also returns at once when `alerts` appear (drowning, lava, fire, low health, death): react to them first.
     """
     timeout_s = max(1.0, min(timeout_s, 600.0))
     started = time.monotonic()
@@ -167,6 +168,10 @@ async def wait_idle(timeout_s: float = 120.0) -> dict[str, Any]:
         messages.extend(status.get("messages", []))
         since = status.get("lastSeq", since)
         if status.get("idle") or _status().get("wrap_up"):
+            break
+        if status.get("alerts"):
+            # Drowning, lava, fire, low health or death: what a player would notice at once. Stop waiting.
+            status["interrupted"] = "alerts"
             break
         if status.get("secondsWithoutMoving", 0) >= STUCK_S:
             status["stuck"] = True
