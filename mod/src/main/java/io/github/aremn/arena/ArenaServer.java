@@ -162,6 +162,10 @@ final class ArenaServer {
                 int variant = (int) num(body, "variant", 0);
                 return onClient(requireMod("gtceu", () -> Multiblocks.describe(item, variant)));
             });
+            route(http, "/item", false, body -> {
+                String id = str(body, "item");
+                return onClient(() -> RecipeViewer.itemInfo(id));
+            });
             route(http, "/search", false, body -> {
                 String q = str(body, "q");
                 int limit = (int) num(body, "limit", 25);

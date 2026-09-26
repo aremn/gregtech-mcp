@@ -244,6 +244,42 @@ final class RecipeViewer {
         return key == null ? r.getType().toString() : key.toString();
     }
 
+    /**
+     * The tooltip a player sees when hovering the item: GregTech tools list their mining level, speed, durability and
+     * abilities (3x3 mining, tree felling) there. Uses the stack in the inventory if there is one (its real
+     * durability), else a fresh stack.
+     */
+    static JsonObject itemInfo(String itemId) {
+        Minecraft mc = Minecraft.getInstance();
+        Item it = item(itemId);
+        ItemStack stack = null;
+        if (mc.player != null) {
+            for (ItemStack s : mc.player.getInventory().items) {
+                if (s.is(it)) {
+                    stack = s;
+                    break;
+                }
+            }
+        }
+        boolean held = stack != null;
+        if (stack == null) {
+            stack = new ItemStack(it);
+        }
+        JsonArray lines = new JsonArray();
+        for (var line : stack.getTooltipLines(mc.player, net.minecraft.world.item.TooltipFlag.NORMAL)) {
+            String text = line.getString().strip();
+            if (!text.isEmpty()) {
+                lines.add(text);
+            }
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        o.addProperty("item", itemId);
+        o.addProperty("fromInventory", held);
+        o.add("tooltip", lines);
+        return o;
+    }
+
     private static Item item(String id) {
         return BuiltInRegistries.ITEM.getOptional(new ResourceLocation(id))
                 .orElseThrow(() -> new IllegalArgumentException("unknown item " + id + " (use search_items)"));
