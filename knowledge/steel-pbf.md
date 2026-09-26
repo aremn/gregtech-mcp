@@ -1,22 +1,24 @@
-# Steel via Primitive Blast Furnace (trial-5h-3 made steel; pair-5h-1-a built it but never got it to form)
+# Steel via Primitive Blast Furnace (built+formed in trial-5h-3, pair-10h-1-a, pair-10h-1-b)
 ## Materials chain
-- Clay dust: clay BLOCK (4 balls) + mortar -> 1 clay dust (a clay ball gives only small clay dust).
-- Brick dust: minecraft:bricks BLOCK (4 bricks) + mortar -> 1 brick dust. `craft times=64` grinds many in 1 action.
-- brick_dust + clay_dust -> 2 fireclay dust. LP compressor: fireclay dust -> compressed fireclay. Furnace -> firebrick. 4 firebrick (2x2) -> gtceu:firebricks.
-- Need 32 firebricks placed + 1 in the controller = 33 = 132 fireclay = 66 brick dust + 66 clay dust ≈ 528 clay balls (264 smelted to bricks). 3 mortars.
+- Clay dust: clay BLOCK + mortar -> 1 clay dust. Brick dust: bricks BLOCK (4 bricks) + mortar -> 1. `craft times=64` in one call.
+- Steam MACERATOR shortcut (2 diamonds): clay ball -> 1 clay dust, brick -> 1 brick dust => 4x less clay. Quest "Steam Macerator" gives 32 clay dust. Macerating is fast (10 bricks <1 min).
+- brick dust + clay dust -> 2 fireclay dust. Compressor -> compressed fireclay (4 EU/t, ~20-25 s each on steam). Vanilla furnace -> firebrick (10 s; split over 3+ furnaces). 4 firebrick (2x2) -> gtceu:firebricks.
+- Need 33 firebricks blocks (32 + controller) = 132 fireclay. Mortar route ~528 clay balls; macerator route ~132.
 - Controller = hammer + 3 iron rods + 2 iron screws + iron plate + firebricks + screwdriver.
-## Clay sources (the gate of the whole chain)
-- Lush cave: `set legitMineYLevel 30` + `mine 600 minecraft:clay` found one in ~4 min and gave 600 balls (a). In b no lush cave was ever found.
-- Quest "Steam Age" gives 32 balls.
-- Swamp clay is under water: manual break_block from a Baritone cobble bridge, ~3 blocks per 4 actions, many drops float away. Poor.
-- Steam macerator shortcut: clay ball -> 1 clay dust, brick -> 1 brick dust, terracotta -> 4 clay dust (only 128 balls needed) but needs 2 diamonds (rare).
-- UNVERIFIED: compressor recipe gtceu:compressor/mud_to_clay: 1 minecraft:mud -> 1 clay BLOCK (30 EU/t, so a steam compressor should run it). Mud: mangrove swamps (under water, swamp traps Baritone) or water bottle on dirt. Test with a few mud first.
+## Clay sources (gate of the chain; world-dependent)
+- Lush cave: `set legitMineYLevel 30` + `mine 600 minecraft:clay` gave 600 balls in 4 min (pair-5h-1-a). Failed in 3 other runs -> time box 15 min.
+- Quest "Steam Age" 32 balls.
+- RIVER clay disks (1.20 rivers, y53-61 under 1-9 water): find with surface walk + `scan filter clay radius 24`. Baritone won't mine underwater clay and diving gotos DROWN you. Manual (a): shallow = stand on a bridge block, break_block within reach, collect floating drops; deep = stand on bridge above, break it, fall in, `move sneak 2.5s`, break clay under feet, `move jump 3.5s` (with forward). ~76 balls in 15 min.
+- MUD route (b, verified): mangrove swamp `set legitMineYLevel 63` + `mine 200 minecraft:mud` ~64 mud / 6 min. Compressor mud_to_clay: 1 mud -> 1 clay block but 30 EU/t -> needs mallet pause cycles (see steam-age), ~10 clay per 4-min cycle with 2 boilers. Slow: b's clay took ~100 min.
+- Clay block broken -> 4 balls. Mass conversion: Baritone `sel 1 x y z`, `sel 2 x y z`, `sel fill minecraft:clay`, `sel cleararea` on a 1-wide row, then walk over drops.
 ## Structure
-- 3x3 footprint, 4 high. Layer 1 (floor) full 9. Layers 2-4: ring of 8, center AIR. Controller = middle block of one side in layer 2, facing OUTWARD.
-- Controller facing = direction you look when placing it. Placed from outside looking in -> faced wrong (west); wrench right-click and sneak-wrench did NOT rotate it (a). Place it looking outward from the inside center, or re-place it.
-- Check with `machine <controller>`: `formed`. In a, all 32 blocks + controller facing out still gave formed:false (cause unknown). Suspects: Baritone cobbled_deepslate scaffold in the hollow center or a ring spot, a floor block missing, leaves growing into top spots, a firebricks block Baritone broke on a goto to a block position. Debug: stand in the center and `scan radius 2`, check all 32 positions and the 3 air spots. Place the controller EARLY (after floor + layer 2) and check which layer it complains about, if the tool says.
-- Build far side first; goto targets must be AIR spots (goto to a block breaks it).
+- 3x3x4: floor 9 firebricks; layers 2-4 ring of 8; controller = middle of one side in layer 2, facing OUTWARD.
+- Keep the hollow center AIR: a's PBF would not form until a Baritone scaffold plank was removed from the center (recipe viewer says "air/anything"; clear it anyway).
+- Placement that worked (a+b): stand OUTSIDE the side the front should face, use_block on the layer-1 block below the controller spot (face up) -> front faces you (outward). Check `machine` formed.
+- Fast build (b): `sel 1`/`sel 2` corners + `sel fill gtceu:firebricks` (floor) / `sel walls gtceu:firebricks` (a ring layer in 4 s). goto targets must be air (goto a block breaks it).
 ## Operation
-- Open controller with pickaxe. 1 iron + 2 coal (or charcoal/coal dust; or 1 coke) -> steel, 1800 t. Wrought iron ingot: 800 t. Output slot 3. No steam needed.
-## Timing
-- trial-5h-3: M1 -> steel ~200 min. pair-5h-1-a: M1 (65) -> PBF built (160), ~95 min, mostly clay/bricks smelting, compressor starved (1 boiler), water refills, action limits. 2 boilers + infinite water from the start; 6+ furnaces for bricks/firebrick.
+- 1 iron ingot + 2 coal (coal dust/charcoal also) -> steel 1800 t (90 s); wrought iron ingot 800 t. No block recipes (ingot by ingot). No steam. Output slot 3.
+- Runs only while its chunk is loaded (you nearby). Ash can block it: empty outputs. Milestone M1.5 counted only once steel was in the INVENTORY.
+- Never right-click it holding the wrench (froze "working" at fixed progress; fix = pickaxe-break controller, re-place from outside).
+- Wrought iron: quest "Steam Compressor" = WI block (9 ingots). Iron ingot -> 9 nuggets -> smelt -> WI nuggets -> 9 = WI ingot.
+## Steel demand to M2 (a's count): hull 9 plates (18) per hull, 2 molds (16), circuits 2 each, bolts, flint&steel, steel pick 4 -> ~70 steel for 2 hulls. Iron is the next bottleneck: raw pyrite smelts 1:1 to iron.
