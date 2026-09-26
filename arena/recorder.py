@@ -154,7 +154,7 @@ class Recorder:
         shift = os.path.getctime(wav) - video_started - AUDIO_LATE_S
         # Leading silence rather than a stream start offset: some players ignore the offset and play the sound
         # early. The audio track then starts at 0 like the video.
-        timing = ["-af", f"adelay={int(shift * 1000)}:all=1"] if shift > 0 else ["-af", f"atrim=start={-shift:.3f}"]
+        timing = ["-af", f"adelay={int(shift * 1000)}:all=1"] if shift > 0 else ["-af", f"atrim=start={-shift:.3f},asetpts=PTS-STARTPTS"]
         tmp = self.tmp_dir / (video.stem + ".sound.mp4")
         cmd = [str(self.ffmpeg), "-hide_banner", "-loglevel", "error", "-y",
                "-i", str(video),
