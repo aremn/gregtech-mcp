@@ -42,3 +42,15 @@ not comparable.
    ```bash
    cd mcp && python -m venv .venv && .venv/Scripts/python -m pip install "mcp[cli]" httpx
    ```
+
+## Memory for long or parallel runs
+
+A client needs about 2 GB of live heap in the Steam Age, but G1 keeps whatever heap it once grew into. With
+`-Xmx10G`, two parallel clients held 10–12.5 GB each after four hours and nearly exhausted a 32 GB machine's commit
+limit. Launch the game with a smaller cap and let G1 give free heap back, for example:
+
+    -Xmx6G -XX:+UseG1GC -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:G1PeriodicGCInterval=120000
+
+A client that is already running can be shrunk without a restart:
+`jcmd <pid> VM.set_flag MinHeapFreeRatio 10`, `jcmd <pid> VM.set_flag MaxHeapFreeRatio 30`, then `jcmd <pid> GC.run`
+(a pause of about a second).
