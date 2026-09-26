@@ -8,6 +8,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from . import desktop
 from .config import ROOT, Config
 from .game import Game
 from .player import EpisodeResult, RunPaths, run_episode, write_mcp_config
@@ -21,6 +22,7 @@ MAX_IDLE_EPISODES = 3
 MIN_EPISODE_S = 120  # do not start an episode with less budget than this left
 NETWORK_WAIT_MAX_S = 12 * 3600  # an outage longer than this ends the run
 NETWORK_CHECK_S = 60  # how often a running episode checks that the Claude API is reachable
+GAME_BUSY_MAX_S = 300  # a client whose process is alive may not answer for this long before it is restarted
 PLANNING_PROMPT = ROOT / "player" / "PLANNING.md"
 
 
@@ -263,7 +265,9 @@ class Run:
                     reason = "stalled"
                 elif self.game.api("GET", "/ping", timeout=5) is None:
                     down_since.append(time.monotonic())
-                    if time.monotonic() - down_since[0] > 60:
+                    # A live client can be busy (long request, world save); only a vanished one is down quickly.
+                    alive = desktop.listener_pid(self.cfg.api_port) is not None
+                    if time.monotonic() - down_since[0] > (GAME_BUSY_MAX_S if alive else 60):
                         reason = "game_down"
                 else:
                     down_since.clear()

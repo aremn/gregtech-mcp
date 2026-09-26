@@ -76,9 +76,15 @@ def _gate() -> dict[str, Any] | None:
     return None
 
 
+# The game's API serves one request at a time. Parallel tool calls wait here, one by one, so the orchestrator's
+# health check gets in between them (six queued 10-second `move`s once made it think the game was dead).
+_game_lock = asyncio.Lock()
+
+
 async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
     try:
-        resp = await _client.request(method, path, **kwargs)
+        async with _game_lock:
+            resp = await _client.request(method, path, **kwargs)
     except httpx.ConnectError:
         return {"ok": False, "error": "the game is not reachable right now; wait_idle a little and retry"}
     except httpx.TimeoutException:

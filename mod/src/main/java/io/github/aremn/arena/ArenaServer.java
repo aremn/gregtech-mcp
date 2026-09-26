@@ -46,7 +46,10 @@ final class ArenaServer {
             // Explicit IPv4: the pack's launch profile sets preferIPv6Addresses, which turns
             // getLoopbackAddress() into ::1 and leaves 127.0.0.1 unreachable.
             HttpServer http = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 0);
-            http.setExecutor(Executors.newSingleThreadExecutor(r -> {
+            // Several threads: a long Player request (a 10 s move, a 35 s break) must not hold up the orchestrator's
+            // and the referee's checks (pair-10h-1-a was restarted as "unreachable" behind queued moves). Game
+            // work itself still runs on the client thread.
+            http.setExecutor(Executors.newFixedThreadPool(4, r -> {
                 Thread t = new Thread(r, "arena-http");
                 t.setDaemon(true);
                 return t;
