@@ -1,0 +1,41 @@
+{
+  "run": "pair-10h-1-a",
+  "end_reason": "partner_ended",
+  "episodes": 24,
+  "active_minutes": 551.1,
+  "budget_minutes": 600,
+  "milestones": {
+    "T0": {
+      "name": "Four logs (smoke test)",
+      "ts": "2026-09-25T21:45:00+00:00",
+      "game_time": 1163
+    },
+    "M0": {
+      "name": "Stone pickaxe",
+      "ts": "2026-09-25T21:52:22+00:00",
+      "game_time": 10020
+    },
+    "M0.5": {
+      "name": "Bronze ingot",
+      "ts": "2026-09-25T22:35:01+00:00",
+      "game_time": 61170
+    },
+    "M1": {
+      "name": "A steam machine runs a recipe",
+      "ts": "2026-09-25T22:50:54+00:00",
+      "game_time": 80242
+    },
+    "M1.5": {
+      "name": "Steel ingot",
+      "ts": "2026-09-26T01:19:56+00:00",
+      "game_time": 258970
+    }
+  },
+  "violations": [],
+  "official": false,
+  "recordings": [
+    "pair-10h-1-a.mp4",
+    "pair-10h-1-a-part2.mp4",
+    "pair-10h-1-a-part3.mp4"
+  ]
+}
