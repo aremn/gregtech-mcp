@@ -12,6 +12,23 @@ final class Alerts {
     private Alerts() {
     }
 
+    /** The death screen names the cause ("fell from a high place"); it arrives as a chat message at death. */
+    private static volatile String deathCause;
+    private static volatile long deathCauseAt;
+
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void onChat(net.minecraftforge.client.event.ClientChatReceivedEvent event) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p != null && event.isSystem()) {
+            String text = event.getMessage().getString();
+            String name = p.getGameProfile().getName();
+            if (text.startsWith(name + " ")) {
+                deathCause = text.substring(name.length() + 1);
+                deathCauseAt = System.currentTimeMillis();
+            }
+        }
+    }
+
     /**
      * Lava within 2 blocks, which a player sees glowing next to them: the nearest one as "1 block east, level
      * with your feet". pair-10h-1-a walked into lava it had no way to notice.
@@ -61,8 +78,12 @@ final class Alerts {
             return a;
         }
         if (p.isDeadOrDying()) {
-            a.add("YOU ARE DEAD: call respawn");
+            String cause = deathCause;
+            a.add("YOU ARE DEAD" + (cause != null ? " (" + cause + ")" : "") + ": call respawn");
             return a;
+        }
+        if (System.currentTimeMillis() - deathCauseAt > 5000) {
+            deathCause = null;  // alive again, or it was some other message about the player
         }
         if (p.getAirSupply() < p.getMaxAirSupply() && p.isUnderWater()) {
             a.add("DROWNING: air " + Math.max(0, p.getAirSupply()) + "/" + p.getMaxAirSupply()
