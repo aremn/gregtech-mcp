@@ -78,3 +78,4 @@ Human-written lines of code: 0.
 | 2026-09-26 | decision | Keep the knowledge base as an on-demand tool for now; start another 10-hour pair (same settings); after it, agents prepare the videos; measure the first 15 minutes while the human plays another game on the PC |
 | 2026-09-26 | direction | Grow paired runs towards 24 hours until someone reaches LV; then single 'campaign' runs that continue the same world and notes in daily sessions with a retro between sessions (design to be worked out later) |
 | 2026-09-26 | direction | Later: a co-op mode where the human plays together with the Player as a teammate on a shared server on the same PC (outside the arena ranking) |
+| 2026-09-26 | question | Players ignore GregTech tools (hammers, axes): any legitimate way to help? -> item tooltips as a player sees them (parity), no hints; note there are crafting hammers and mining hammers |
