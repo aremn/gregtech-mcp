@@ -76,3 +76,4 @@ Human-written lines of code: 0.
 | 2026-09-26 | decision | Start pair-5h-2: 10-hour budget, 300 actions per episode, effort high; watch it, on failures stop, fix and restart; after 30-60 min, if the machine has spare capacity, let agents export videos; if it ends normally, do not start another |
 | 2026-09-26 | process | HUD must show the whole intent line; if the human is not back when the pair ends, start the video processing right away |
 | 2026-09-26 | decision | Keep the knowledge base as an on-demand tool for now; start another 10-hour pair (same settings); after it, agents prepare the videos; measure the first 15 minutes while the human plays another game on the PC |
+| 2026-09-26 | direction | Grow paired runs towards 24 hours until someone reaches LV; then single 'campaign' runs that continue the same world and notes in daily sessions with a retro between sessions (design to be worked out later) |
