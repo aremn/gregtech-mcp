@@ -297,13 +297,35 @@ async def use_item(x: float | None = None, y: float | None = None, z: float | No
 
 @mcp.tool()
 async def move(keys: str, seconds: float = 1.0) -> dict[str, Any]:
-    """Hold movement keys for a while (max 10 s), like a player: e.g. "jump" to swim up or jump out of a hole,
+    """Hold movement keys for a while (max 4 s), like a player: e.g. "jump" to swim up or jump out of a hole,
     "forward jump" to climb a step, "back". Keys: forward, back, left, right, jump, sneak, sprint (space or comma separated).
     For when Baritone cannot move you — above all to get your head out of water. Reports your new height and air.
+    To let time pass, use `wait` instead.
     """
     if (refused := _gate()) is not None:
         return refused
+    # Long holds block the game's API for everyone (the orchestrator restarted a busy game as unreachable).
+    seconds = max(0.05, min(float(seconds), 4.0))
     return await _call("POST", "/move", json={"keys": keys, "seconds": seconds}, timeout=20.0)
+
+
+@mcp.tool()
+async def wait(seconds: float = 30.0) -> dict[str, Any]:
+    """Let time pass without doing anything (max 300 s): furnaces smelt, machines run, the boiler heats up.
+    Returns early if an alert appears (drowning, lava, fire, low health, death). Counts as one action.
+    """
+    if (refused := _gate()) is not None:
+        return refused
+    seconds = max(1.0, min(float(seconds), 300.0))
+    started = time.monotonic()
+    state: dict[str, Any] = {}
+    while time.monotonic() - started < seconds:
+        await asyncio.sleep(min(5.0, seconds - (time.monotonic() - started)))
+        state = await _call("GET", "/state")
+        if state.get("alerts") or _status().get("wrap_up"):
+            break
+    return {"ok": True, "waited_s": round(time.monotonic() - started, 1),
+            "time": state.get("time"), "alerts": state.get("alerts")} if "error" not in state else state
 
 
 @mcp.tool()
