@@ -81,6 +81,11 @@ def _gate() -> dict[str, Any] | None:
 _game_lock = asyncio.Lock()
 
 
+def _danger(result: dict[str, Any]) -> bool:
+    """An alert worth interrupting a wait for; lava merely nearby is not (Baritone walks past it all the time)."""
+    return any(not a.startswith("LAVA NEARBY") for a in result.get("alerts") or [])
+
+
 async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
     try:
         async with _game_lock:
@@ -175,7 +180,7 @@ async def wait_idle(timeout_s: float = 120.0) -> dict[str, Any]:
         since = status.get("lastSeq", since)
         if status.get("idle") or _status().get("wrap_up"):
             break
-        if status.get("alerts"):
+        if _danger(status):
             # Drowning, lava, fire, low health or death: what a player would notice at once. Stop waiting.
             status["interrupted"] = "alerts"
             break
@@ -322,7 +327,7 @@ async def wait(seconds: float = 30.0) -> dict[str, Any]:
     while time.monotonic() - started < seconds:
         await asyncio.sleep(min(5.0, seconds - (time.monotonic() - started)))
         state = await _call("GET", "/state")
-        if state.get("alerts") or _status().get("wrap_up"):
+        if _danger(state) or _status().get("wrap_up"):
             break
     return {"ok": True, "waited_s": round(time.monotonic() - started, 1),
             "time": state.get("time"), "alerts": state.get("alerts")} if "error" not in state else state

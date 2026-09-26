@@ -57,6 +57,7 @@ class EpisodeResult:
     reset_at: float | None = None
     stopped_by: str | None = None
     tool_calls: int = 0
+    acting_calls: int = 0  # calls that change the world (not reading notes, recipes, state or waiting)
     usage: dict = field(default_factory=dict)
     init: dict = field(default_factory=dict)
 
@@ -186,6 +187,12 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
     return result
 
 
+# Tools that only look, read or wait. A Player that does nothing else has stopped playing.
+PASSIVE_TOOLS = {"notes_list", "notes_read", "notes_write", "knowledge_list", "knowledge_read", "run_info", "quests",
+                 "recipes", "uses", "search_items", "multiblock", "state", "machine", "scan", "screen", "wait",
+                 "baritone_status", "wait_idle"}
+
+
 def _absorb(event: dict, result: EpisodeResult):
     kind = event.get("type")
     if kind == "system" and event.get("subtype") == "init":
@@ -194,6 +201,8 @@ def _absorb(event: dict, result: EpisodeResult):
         for block in event.get("message", {}).get("content", []):
             if block.get("type") == "tool_use":
                 result.tool_calls += 1
+                if block.get("name", "").removeprefix("mcp__arena__") not in PASSIVE_TOOLS:
+                    result.acting_calls += 1
     elif kind == "result":
         result.result_text = str(event.get("result", ""))
         result.is_error = bool(event.get("is_error"))
