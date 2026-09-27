@@ -162,6 +162,10 @@ final class ArenaServer {
                 int variant = (int) num(body, "variant", 0);
                 return onClient(requireMod("gtceu", () -> Multiblocks.describe(item, variant)));
             });
+            route(http, "/veins", false, body -> {
+                int radius = (int) Math.max(16, Math.min(num(body, "radius", 512), 10000));
+                return onClient(requireMod("gtceu", () -> GtVeins.near(radius)));
+            });
             route(http, "/item", false, body -> {
                 String id = str(body, "item");
                 return onClient(() -> RecipeViewer.itemInfo(id));

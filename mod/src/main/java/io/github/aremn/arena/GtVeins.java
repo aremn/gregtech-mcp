@@ -1,0 +1,79 @@
+package io.github.aremn.arena;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.gregtechceu.gtceu.api.data.chemical.material.Material;
+import com.gregtechceu.gtceu.api.data.worldgen.ores.GeneratedVeinMetadata;
+import com.gregtechceu.gtceu.integration.map.cache.client.GTClientCache;
+import net.minecraft.client.Minecraft;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The ore vein markers a player sees on the world map: GregTech records a vein when the player breaks one of its
+ * surface rocks or ores (within 24 blocks, config minimap.surfaceRockProspectRange) and draws it on Xaero's map with
+ * the ores in its tooltip. The arena hides the map from the screen, so this lists the same client-side records.
+ * Only loaded when GregTech is present.
+ */
+final class GtVeins {
+    private GtVeins() {
+    }
+
+    static JsonObject near(int radius) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) {
+            throw new IllegalStateException("not in a world");
+        }
+        var here = mc.player.blockPosition();
+        List<GeneratedVeinMetadata> veins = new ArrayList<>(
+                GTClientCache.instance.getNearbyVeins(mc.level.dimension(), here, radius));
+        veins.sort(Comparator.comparingDouble(v -> v.center().distSqr(here)));
+        JsonArray list = new JsonArray();
+        for (GeneratedVeinMetadata v : veins) {
+            JsonObject o = new JsonObject();
+            o.addProperty("vein", v.id().getPath());
+            Set<String> ores = new LinkedHashSet<>();
+            try {
+                for (Material m : v.definition().veinGenerator().getAllMaterials()) {
+                    ores.add(m.getName());
+                }
+            } catch (RuntimeException e) {
+                // a vein type the client cannot resolve: the map shows it without a tooltip either
+            }
+            JsonArray oreList = new JsonArray();
+            ores.forEach(oreList::add);
+            o.add("ores", oreList);
+            var c = v.center();
+            o.addProperty("center", c.getX() + " " + c.getY() + " " + c.getZ());
+            int dx = c.getX() - here.getX(), dz = c.getZ() - here.getZ();
+            o.addProperty("distance", (int) Math.round(Math.hypot(dx, dz)));
+            o.addProperty("direction", direction(dx, dz));
+            if (v.depleted()) {
+                o.addProperty("depleted", true);
+            }
+            list.add(o);
+        }
+        JsonObject out = new JsonObject();
+        out.addProperty("ok", true);
+        out.addProperty("radius", radius);
+        out.add("veins", list);
+        if (veins.isEmpty()) {
+            out.addProperty("note", "no vein on your map within " + radius + " blocks; breaking a surface rock or an"
+                    + " ore marks the veins within 24 blocks of it");
+        }
+        return out;
+    }
+
+    private static String direction(int dx, int dz) {
+        if (dx == 0 && dz == 0) {
+            return "here";
+        }
+        String[] names = {"east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"};
+        double angle = Math.toDegrees(Math.atan2(dz, dx));  // 0 = east, 90 = south (z grows southwards)
+        return names[(int) Math.round(((angle % 360) + 360) % 360 / 45) % 8];
+    }
+}
