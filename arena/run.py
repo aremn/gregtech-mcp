@@ -409,11 +409,15 @@ class Run:
             text = ""
         return text.split()[0] if text else "operator_stop"
 
+    # A run that ends on its own (budget, idle Player, stall, game down) leaves the partner playing: pair-10h-2-b
+    # gave up with 19 minutes left and took 16 minutes from pair-10h-2-a. Only an operator stop or a crash ends both.
+    STOPS_PARTNER = ("operator_stop", "crashed")
+
     def stop_partner(self, reason: str):
-        """Parallel runs end together: when this one ends, the partner gets a stop that still lets its Player
+        """When this run is stopped by the operator or crashes, the partner gets a stop that still lets its Player
         write its final notes (the usual wrap-up of an episode)."""
         partner = getattr(self.opts, "partner", None)
-        if not partner:
+        if not partner or reason not in self.STOPS_PARTNER:
             return
         other = self.cfg.runs_root / partner
         if other.exists() and not (other / "summary.json").exists() and not (other / "stop").exists():

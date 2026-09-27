@@ -3,7 +3,7 @@
     python -m arena run [--budget-min 120] [--stall-min 90] [--category scratch|experience] [--dev] ...
     python -m arena check-isolation     verify the Player sees nothing but the arena tools
     python -m arena verify <protocol.jsonl>
-    python -m arena pair --id <pair> ...  two parallel runs (slots 1 and 2) that end together
+    python -m arena pair --id <pair> ...  two parallel runs (slots 1 and 2)
     python -m arena stop <run-id|pair>  end a running run (or both runs of a pair) cleanly
     python -m arena game up|down|pause|resume|lock|unlock
     python -m arena deploy              build the mod and install it into the instance
@@ -161,7 +161,7 @@ def main():
     r.add_argument("--slot", type=int, default=1, help="game slot (instance copy) from arena.local.json")
     r.add_argument("--partner", help="id of a parallel run: when either ends, the other is stopped too")
 
-    pr = sub.add_parser("pair", help="two parallel runs in slots 1 and 2 with the same settings; they end together")
+    pr = sub.add_parser("pair", help="two parallel runs in slots 1 and 2 with the same settings")
     pr.add_argument("--id", required=True)
     # every other option (e.g. --budget-min 300) is passed to both runs
 

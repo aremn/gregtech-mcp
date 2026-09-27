@@ -70,8 +70,8 @@ compare the plan with what happened.
 
 **Parallel pairs.** `arena pair --id <pair> ...` plays two runs at once on one machine, each in its own copy of
 the game instance ("slot": directory, API port, window corner in `arena.local.json`), with the same settings and
-knowledge base and different random seeds. They end together: when one run ends, the other gets a stop that
-still lets its Player write its final notes. One retro then reads both runs' notes (prefixed with the run id)
+knowledge base and different random seeds. Each ends on its own (budget, idle Player, stall); an operator stop
+or a crash of one run also stops the other, in a way that still lets its Player write its final notes. One retro then reads both runs' notes (prefixed with the run id)
 and is told they were parallel, so it can compare them and keep the best of each.
 
 After a run, a **retro** episode may propose updates to the knowledge base; the Operator
