@@ -30,6 +30,41 @@ final class Alerts {
     }
 
     /**
+     * For the developer, not the Player: the last 15 s of movement, written to the game log at death. pair-10h-2-b
+     * died three times "fell from a high place" on Baritone routes that never killed anyone on replay.
+     */
+    private static final java.util.ArrayDeque<String> TRAIL = new java.util.ArrayDeque<>();
+    private static boolean wasDead;
+    private static long tick;
+
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || p == null || mc.level == null
+                || mc.isPaused()) {
+            return;
+        }
+        boolean dead = p.isDeadOrDying();
+        if (dead && !wasDead) {
+            ArenaMod.LOG.info("death trail (last 15 s, every 5 ticks; x y z onGround fallDistance health below):\n{}",
+                    String.join("\n", TRAIL));
+            TRAIL.clear();
+        }
+        wasDead = dead;
+        if (dead || tick++ % 5 != 0) {
+            return;
+        }
+        var below = p.blockPosition().below();
+        TRAIL.addLast(String.format(java.util.Locale.ROOT, "%.2f %.2f %.2f %s %.1f %.0f %s", p.getX(), p.getY(),
+                p.getZ(), p.onGround(), p.fallDistance, p.getHealth(),
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(below).getBlock())));
+        if (TRAIL.size() > 60) {
+            TRAIL.removeFirst();
+        }
+    }
+
+    /**
      * Lava within 2 blocks, which a player sees glowing next to them: the nearest one as "1 block east, level
      * with your feet". pair-10h-1-a walked into lava it had no way to notice.
      */
