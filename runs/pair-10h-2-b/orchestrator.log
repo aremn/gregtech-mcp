@@ -1,0 +1,35 @@
+2026-09-26T18:29:09 run pair-10h-2-b prepared at C:\arena-runs\pair-10h-2-b (official=False)
+2026-09-26T18:29:13 launching game: python local/launch_arena.py --game-dir <HOME>/AppData/Roaming/.minecraft/versions/GCPM-Arena-2 --port 25591
+2026-09-26T18:29:34 recording to E:\arena-recordings\pair-10h-2-b\pair-10h-2-b.mp4 (+ game sound pair-10h-2-b.wav)
+2026-09-26T18:31:01 world arena-pair-10h-2-b created, seed 3312800059158802892; paused until the Player starts
+2026-09-26T18:31:02 referee started (pid 26648)
+2026-09-26T18:31:02 planning episode starting (up to 30 min, game paused)
+2026-09-26T18:34:22 episode 0 ended after 3.3 min, 62 tool calls, exit 0, stop None
+2026-09-26T18:34:23 episode 1 starting (active 3.3 min)
+2026-09-26T19:20:33 episode 1 ended after 46.1 min, 407 tool calls, exit 0, stop None
+2026-09-26T19:20:34 episode 2 starting (active 49.5 min)
+2026-09-26T20:07:59 episode 2 ended after 47.4 min, 391 tool calls, exit 0, stop None
+2026-09-26T20:08:00 episode 3 starting (active 96.9 min)
+2026-09-26T21:03:43 episode 3 ended after 55.7 min, 403 tool calls, exit 0, stop None
+2026-09-26T21:03:44 episode 4 starting (active 152.6 min)
+2026-09-26T22:43:08 episode 4 ended after 99.4 min, 432 tool calls, exit 0, stop None
+2026-09-26T22:43:09 episode 5 starting (active 252.0 min)
+2026-09-27T00:36:06 episode 5 ended after 112.9 min, 445 tool calls, exit 0, stop None
+2026-09-27T00:36:07 episode 6 starting (active 364.9 min)
+2026-09-27T02:17:17 episode 6 ended after 101.1 min, 404 tool calls, exit 0, stop None
+2026-09-27T02:17:18 episode 7 starting (active 466.0 min)
+2026-09-27T03:10:05 episode 7 ended after 52.8 min, 416 tool calls, exit 0, stop None
+2026-09-27T03:10:06 episode 8 starting (active 518.8 min)
+2026-09-27T03:46:31 episode 8 ended after 36.4 min, 388 tool calls, exit 0, stop None
+2026-09-27T03:46:32 episode 9 starting (active 555.2 min)
+2026-09-27T04:12:12 episode 9 ended after 25.6 min, 337 tool calls, exit 0, stop None
+2026-09-27T04:12:13 episode 10 starting (active 580.9 min)
+2026-09-27T04:12:34 episode 10 ended after 0.3 min, 3 tool calls, exit 0, stop None
+2026-09-27T04:12:35 episode 11 starting (active 581.2 min)
+2026-09-27T04:12:58 episode 11 ended after 0.4 min, 4 tool calls, exit 0, stop None
+2026-09-27T04:12:59 episode 12 starting (active 581.6 min)
+2026-09-27T04:13:21 episode 12 ended after 0.3 min, 4 tool calls, exit 0, stop None
+2026-09-27T04:13:21 3 near-empty episodes in a row without progress; ending the run
+2026-09-27T04:13:27 run finished: player_idle; milestones ['T0', 'M0', 'M0.5', 'M1']; violations 0
+2026-09-27T04:13:27 asked the parallel run pair-10h-2-a to end
+2026-09-27T04:13:27 killing game pid 21104
