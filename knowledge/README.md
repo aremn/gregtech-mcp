@@ -15,6 +15,9 @@ some of their advice no longer applies:
 - **`mine` only takes targets in sight** (about 10 blocks, line of sight) since short-24h-1. It no longer tunnels or
   wanders at `legitMineYLevel` looking for unseen ores; with nothing in sight it stops. Lines marked `[OUTDATED ...]`
   describe that removed search.
+- New tools after short-24h-1: `recipe_tree` (raw materials and steps for an item), `surface_map` (the land you
+  have seen, 10 looks per episode), `transfer` (bulk moves into/out of a chest or machine), `chunk_load` (keep
+  machines running while away), `set_mark` / `marks` (named marks; `teleport` to a mark's name; `set_home` is gone).
 - New tools since short-24h-1: `ore_map` (the vein markers GregTech puts on your map when you break a surface rock or
   ore), `item_info` (an item's tooltip), `trash_item` (delete items), and alerts for a full inventory and for
   suffocating in a block.

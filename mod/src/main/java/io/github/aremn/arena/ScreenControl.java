@@ -145,6 +145,75 @@ final class ScreenControl {
         return o;
     }
 
+    /**
+     * Inventory Essentials' bulk move, which this pack has: shift-clicks every stack of `item` (or everything, for "" or
+     * "*") from the player's inventory into the open container ("in") or back out of it ("out"). The hotbar is left
+     * alone going in unless includeHotbar. Moves only what the container's own shift-click rules accept.
+     */
+    static JsonObject transfer(String item, String direction, boolean includeHotbar) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = requirePlayer(mc);
+        AbstractContainerMenu menu = menu(mc);
+        if (menu == p.inventoryMenu) {
+            throw new IllegalStateException("open a chest or machine first; transfer moves between it and your inventory");
+        }
+        boolean in = switch (direction) {
+            case "in" -> true;
+            case "out" -> false;
+            default -> throw new IllegalArgumentException("direction: in (inventory -> container) | out");
+        };
+        boolean all = item == null || item.isBlank() || item.equals("*");
+        java.util.Map<String, Integer> before = inventoryCounts(p);
+        int clicks = 0;
+        for (net.minecraft.world.inventory.Slot slot : menu.slots) {
+            boolean playerSlot = slot.container == p.getInventory();
+            if (playerSlot != in || !slot.hasItem()) {
+                continue;
+            }
+            if (in && !includeHotbar && slot.getContainerSlot() < 9) {
+                continue;
+            }
+            if (playerSlot && slot.getContainerSlot() >= 36) {
+                continue;  // armour and offhand stay where they are
+            }
+            String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(slot.getItem().getItem()).toString();
+            if (!all && !id.equals(item)) {
+                continue;
+            }
+            mc.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0, ClickType.QUICK_MOVE, p);
+            clicks++;
+        }
+        java.util.Map<String, Integer> after = inventoryCounts(p);
+        JsonObject moved = new JsonObject();
+        java.util.Set<String> ids = new java.util.TreeSet<>(before.keySet());
+        ids.addAll(after.keySet());
+        for (String id : ids) {
+            int d = after.getOrDefault(id, 0) - before.getOrDefault(id, 0);
+            if (d != 0) {
+                moved.addProperty(id, in ? -d : d);
+            }
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        o.addProperty("stacksClicked", clicks);
+        o.add("moved", moved);
+        if (clicks > 0 && moved.size() == 0) {
+            o.addProperty("note", "nothing moved: the container is full or does not accept these items");
+        }
+        return o;
+    }
+
+    private static java.util.Map<String, Integer> inventoryCounts(LocalPlayer p) {
+        java.util.Map<String, Integer> m = new java.util.HashMap<>();
+        for (ItemStack s : p.getInventory().items) {
+            if (!s.isEmpty()) {
+                m.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(),
+                        Integer::sum);
+            }
+        }
+        return m;
+    }
+
     private static final int RESULT_WAIT_TICKS = 20;
     private static CraftTask crafting;
 

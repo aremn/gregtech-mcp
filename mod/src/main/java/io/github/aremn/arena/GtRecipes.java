@@ -52,6 +52,34 @@ final class GtRecipes {
         return out;
     }
 
+    /** Items and fluids of a GregTech recipe for the recipe tree: consumed inputs, or guaranteed outputs. */
+    static List<RecipeTree.Part> parts(Recipe<?> recipe, boolean inputs) {
+        GTRecipe r = (GTRecipe) recipe;
+        List<RecipeTree.Part> out = new ArrayList<>();
+        (inputs ? r.inputs : r.outputs).values().forEach(list -> list.forEach(c -> {
+            boolean certain = c.chance >= c.maxChance;
+            if (inputs ? c.chance == 0 : !certain) {
+                return;  // catalysts and chance outputs do not count
+            }
+            if (c.content instanceof IntCircuitIngredient) {
+                return;
+            }
+            if (c.content instanceof Ingredient ing) {
+                ItemStack[] stacks = ing.getItems();
+                if (stacks.length > 0) {
+                    out.add(RecipeTree.Part.item(stacks[0].getItem(), stacks[0].getCount(), stacks.length));
+                }
+            } else if (c.content instanceof FluidIngredient fluid) {
+                FluidStack[] stacks = fluid.getStacks();
+                if (stacks.length > 0) {
+                    out.add(RecipeTree.Part.fluid(String.valueOf(ForgeRegistries.FLUIDS.getKey(stacks[0].getFluid())),
+                            stacks[0].getAmount()));
+                }
+            }
+        }));
+        return out;
+    }
+
     static RecipeViewer.Described describe(Recipe<?> recipe) {
         GTRecipe r = (GTRecipe) recipe;
         List<String> in = new ArrayList<>();

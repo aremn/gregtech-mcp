@@ -31,7 +31,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * The travel the pack's author allows ("/sethome", "/back", "abuse minimap teleport"), limited to the player's own
- * marks so exploring still has to be done on foot: home, the last death point, the world spawn, any place the player
+ * marks so exploring still has to be done on foot: named marks (like map waypoints; "home" is one), the last death
+ * point, the world spawn, any place the player
  * has stood on, and the ore veins on its map (landing on the surface above). Arbitrary coordinates are refused. Each
  * teleport is logged for the Referee, which accepts them only under the "pack" rules. Also the item deletion EMI
  * offers (a trash slot). The marks live in the world folder so they survive a client restart.
@@ -49,14 +50,20 @@ final class Teleports {
 
     /** Persisted marks of the world that is open. */
     private static final class Marks {
-        double[] home;           // x y z
-        String homeDim;
+        java.util.Map<String, NamedMark> named = new java.util.LinkedHashMap<>();  // waypoints the player set
         double[] death;
         String deathDim;
         Set<String> visited = new HashSet<>();   // "dim|x>>2|y>>2|z>>2" of places stood on
         List<JsonObject> log = new ArrayList<>(); // teleports and deletions, numbered
         int seq;
     }
+
+    private static final class NamedMark {
+        String dim;
+        double x, y, z;
+    }
+
+    private static final int MAX_NAMED = 50;
 
     private static Marks marks;
     private static String marksFor;
@@ -83,6 +90,9 @@ final class Teleports {
                 if (f != null && Files.exists(f)) {
                     Marks m = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Marks.class);
                     if (m != null) {
+                        if (m.named == null) {
+                            m.named = new java.util.LinkedHashMap<>();
+                        }
                         if (m.visited == null) {
                             m.visited = new HashSet<>();
                         }
@@ -153,19 +163,68 @@ final class Teleports {
         }
     }
 
-    static JsonObject setHome() {
+    /** A named waypoint where the player stands (like /sethome for "home"), or removes one. */
+    static JsonObject setMark(String name, boolean remove) {
         return onClient(() -> {
             LocalPlayer p = requirePlayer();
-            if (!p.onGround()) {
-                throw new IllegalStateException("stand on the ground to set your home");
+            String key = name == null ? "" : name.strip().toLowerCase(java.util.Locale.ROOT);
+            if (key.isEmpty() || key.length() > 32 || java.util.Set.of("death", "spawn", "visited", "vein").contains(key)) {
+                throw new IllegalArgumentException("a mark needs a name of up to 32 characters (not death, spawn, visited, vein)");
             }
             Marks m = marks();
-            m.home = new double[]{Math.floor(p.getX()), Math.floor(p.getY()), Math.floor(p.getZ())};
-            m.homeDim = p.level().dimension().location().toString();
-            save();
             JsonObject o = new JsonObject();
             o.addProperty("ok", true);
-            o.addProperty("home", (int) m.home[0] + " " + (int) m.home[1] + " " + (int) m.home[2] + " (" + m.homeDim + ")");
+            if (remove) {
+                if (m.named.remove(key) == null) {
+                    throw new IllegalArgumentException("no mark named " + key);
+                }
+                o.addProperty("removed", key);
+            } else {
+                if (!p.onGround()) {
+                    throw new IllegalStateException("stand on the ground to set a mark");
+                }
+                if (!m.named.containsKey(key) && m.named.size() >= MAX_NAMED) {
+                    throw new IllegalStateException("already " + MAX_NAMED + " marks: remove one first");
+                }
+                NamedMark nm = new NamedMark();
+                nm.dim = p.level().dimension().location().toString();
+                nm.x = Math.floor(p.getX());
+                nm.y = Math.floor(p.getY());
+                nm.z = Math.floor(p.getZ());
+                m.named.put(key, nm);
+                o.addProperty("mark", key + ": " + (int) nm.x + " " + (int) nm.y + " " + (int) nm.z + " (" + nm.dim + ")");
+            }
+            save();
+            return o;
+        });
+    }
+
+    /** Named marks in a dimension, as name -> {x, z}, for the map. */
+    static synchronized java.util.Map<String, int[]> namedMarks(String dim) {
+        java.util.Map<String, int[]> out = new java.util.LinkedHashMap<>();
+        try {
+            marks().named.forEach((k, v) -> {
+                if (v.dim.equals(dim)) {
+                    out.put(k, new int[]{(int) v.x, (int) v.z});
+                }
+            });
+        } catch (IllegalStateException e) {
+            // not in a world
+        }
+        return out;
+    }
+
+    static JsonObject listMarks() {
+        return onClient(() -> {
+            Marks m = marks();
+            JsonObject o = new JsonObject();
+            o.addProperty("ok", true);
+            JsonObject named = new JsonObject();
+            m.named.forEach((k, v) -> named.addProperty(k, (int) v.x + " " + (int) v.y + " " + (int) v.z + " (" + v.dim + ")"));
+            o.add("marks", named);
+            if (m.death != null) {
+                o.addProperty("death", (int) m.death[0] + " " + (int) m.death[1] + " " + (int) m.death[2] + " (" + m.deathDim + ")");
+            }
             return o;
         });
     }
@@ -173,7 +232,7 @@ final class Teleports {
     private record Target(String dim, double x, double y, double z, boolean surface, String what) {
     }
 
-    /** to = home | death | spawn | visited (x y z) | vein (x z). Resolved on the client, carried out on the server. */
+    /** to = a mark's name | death | spawn | visited (x y z) | vein (x z). Resolved on the client, run on the server. */
     static JsonObject teleport(String to, Integer x, Integer y, Integer z) {
         Target t = onClient(() -> {
             LocalPlayer p = requirePlayer();
@@ -183,12 +242,6 @@ final class Teleports {
             Marks m = marks();
             String dim = p.level().dimension().location().toString();
             switch (to == null ? "" : to.toLowerCase(java.util.Locale.ROOT)) {
-                case "home" -> {
-                    if (m.home == null) {
-                        throw new IllegalStateException("no home set: use set_home where you want it");
-                    }
-                    return new Target(m.homeDim, m.home[0], m.home[1], m.home[2], false, "home");
-                }
                 case "death" -> {
                     if (m.death == null) {
                         throw new IllegalStateException("you have not died in this world");
@@ -226,8 +279,14 @@ final class Teleports {
                     }
                     return new Target(dim, x, 0, z, true, "vein marker");
                 }
-                default -> throw new IllegalArgumentException(
-                        "to must be home, death, spawn, visited (with x y z) or vein (with x z)");
+                default -> {
+                    NamedMark nm = m.named.get(to == null ? "" : to.strip().toLowerCase(java.util.Locale.ROOT));
+                    if (nm == null) {
+                        throw new IllegalArgumentException("to must be one of your marks " + m.named.keySet()
+                                + ", death, spawn, visited (with x y z) or vein (with x z)");
+                    }
+                    return new Target(nm.dim, nm.x, nm.y, nm.z, false, "mark " + to.strip().toLowerCase(java.util.Locale.ROOT));
+                }
             }
         });
 

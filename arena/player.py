@@ -191,7 +191,7 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
 
 # Tools that only look, read or wait. A Player that does nothing else has stopped playing.
 PASSIVE_TOOLS = {"notes_list", "notes_read", "notes_write", "knowledge_list", "knowledge_read", "run_info", "quests",
-                 "recipes", "uses", "search_items", "multiblock", "item_info", "ore_map", "state", "machine", "scan", "screen", "wait",
+                 "recipes", "uses", "search_items", "multiblock", "item_info", "ore_map", "recipe_tree", "surface_map", "marks", "state", "machine", "scan", "screen", "wait",
                  "baritone_status", "wait_idle"}
 
 
