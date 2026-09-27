@@ -64,7 +64,7 @@ def _gate() -> dict[str, Any] | None:
     global _actions
     if PLANNING:
         return {"ok": False, "error": "planning phase: the game is paused and cannot be played yet. Read (quests, "
-                                      "recipes, uses, search_items, multiblock, knowledge base) and write your plan "
+                                      "recipes, uses, search_items, multiblock, item_info, knowledge base) and write your plan "
                                       "into notes; the run starts after this session."}
     if _status().get("wrap_up"):
         return {"ok": False, "error": "episode is ending: update your notes with notes_write, then stop "
@@ -419,6 +419,13 @@ async def uses(item: str, type: str = "", offset: int = 0, limit: int = 6) -> di
     if type:
         params["type"] = type
     return await _call("GET", "/uses", params=params)
+
+
+@mcp.tool()
+async def item_info(item: str) -> dict[str, Any]:
+    """What you see hovering an item: its tooltip (for tools: mining level, speed, durability and what the tool does).
+    Uses your own stack if you carry one."""
+    return await _call("GET", "/item", params={"item": item})
 
 
 @mcp.tool()

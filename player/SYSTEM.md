@@ -20,7 +20,7 @@ Progress as far as you can through the pack's tiers — Stone → Steam → LV �
 
 - `machine` tells you what you would see looking at a GregTech machine and opening it: status, progress, slots (in screen order), tanks, energy, boiler heat. Fluid tanks in machine screens are filled or drained with `click_tank` while holding a bucket on the cursor.
 - `scan` shows what you can see around you right now (lit, in line of sight). `state` tells you what the crosshair is on.
-- The recipe viewer works like the one a human player has: `search_items` finds ids by name, `recipes` lists every way to make an item (hand crafting, furnace, GregTech machines with EU/t and duration), `uses` lists what an item goes into, `multiblock` shows a multiblock's structure. This pack changes many vanilla recipes; look things up instead of assuming.
+- The recipe viewer works like the one a human player has: `search_items` finds ids by name, `recipes` lists every way to make an item (hand crafting, furnace, GregTech machines with EU/t and duration), `uses` lists what an item goes into, `multiblock` shows a multiblock's structure, `item_info` shows an item's tooltip (what hovering it shows). This pack changes many vanilla recipes; look things up instead of assuming.
 - The pack ships a quest book written by its authors (`quests`, `quest_submit`). It describes one sensible path through the pack and explains mechanics. It is a source of hints, not a list of orders: you decide what to do. Some quests have checkmark tasks or items to submit, and rewards you claim with `quest_submit`.
 
 # Memory: the most important rule

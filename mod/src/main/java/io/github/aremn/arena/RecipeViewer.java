@@ -265,13 +265,16 @@ final class RecipeViewer {
         if (stack == null) {
             stack = new ItemStack(it);
         }
-        JsonArray lines = new JsonArray();
+        // GregTech writes colour codes into the text and repeats some lines; the player reads each once.
+        Set<String> seen = new LinkedHashSet<>();
         for (var line : stack.getTooltipLines(mc.player, net.minecraft.world.item.TooltipFlag.NORMAL)) {
-            String text = line.getString().strip();
-            if (!text.isEmpty()) {
-                lines.add(text);
+            String text = net.minecraft.ChatFormatting.stripFormatting(line.getString());
+            if (text != null && !text.isBlank()) {
+                seen.add(text.strip());
             }
         }
+        JsonArray lines = new JsonArray();
+        seen.forEach(lines::add);
         JsonObject o = new JsonObject();
         o.addProperty("ok", true);
         o.addProperty("item", itemId);
