@@ -23,6 +23,9 @@ LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # never
 HEARTBEAT_S = 60
 # The server thread can stall for a while (chunk generation); only a lasting silence counts as lost.
 UNREACHABLE_AFTER = 3
+# While a world loads (a restarted client) the server answers before the player has joined: only a player missing
+# for this many polls in a row is a problem (short-24h-1 got a false violation from that race).
+PLAYER_MISSING_AFTER = 12
 
 
 class Protocol:
@@ -105,6 +108,7 @@ def main():
     deaths_seen = state.get("deaths", 0)
     reachable = None
     misses = 0
+    player_missing = 0
     last_heartbeat = 0.0
 
     if protocol.seq == 0:
@@ -154,7 +158,8 @@ def main():
         commands_seen = len(snap["commands"])
 
         player = next((p for p in snap["players"] if p["name"] == args.player), None)
-        if player is None:
+        player_missing = player_missing + 1 if player is None else 0
+        if player_missing >= PLAYER_MISSING_AFTER:
             problems.append("player not in the world")
         elif player["gameMode"] != "survival":
             problems.append(f"game mode {player['gameMode']}")
