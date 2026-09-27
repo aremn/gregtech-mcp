@@ -131,6 +131,12 @@ final class Alerts {
                     p.level().getBlockState(head).getBlock()) + " fills your head space at " + head.getX() + " "
                     + head.getY() + " " + head.getZ() + " - break it or get out now");
         }
+        if (p.getInventory().items.stream().noneMatch(net.minecraft.world.item.ItemStack::isEmpty)) {
+            // A player sees the full hotbar and inventory and new items no longer popping in; the Player kept
+            // mining for minutes with every drop left on the ground.
+            a.add("INVENTORY FULL: all 36 slots used - mined blocks and drops stay on the ground; store, trash or "
+                    + "craft things down");
+        }
         if (p.getHealth() <= 8) {
             a.add("LOW HEALTH: " + Math.round(p.getHealth()) + "/" + Math.round(p.getMaxHealth()));
         }

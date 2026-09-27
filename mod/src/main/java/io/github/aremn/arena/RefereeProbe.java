@@ -55,6 +55,7 @@ final class RefereeProbe {
         o.addProperty("difficulty", data.getDifficulty().getKey());
         o.addProperty("hardcore", data.isHardcore());
         o.addProperty("allowCommands", data.getAllowCommands());
+        o.addProperty("keepInventory", server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY));
         o.addProperty("gameTime", server.overworld().getGameTime());
         o.addProperty("paused", Minecraft.getInstance().isPaused());
         // Sanity check that the pack's datapacks loaded into this world.
@@ -100,6 +101,7 @@ final class RefereeProbe {
             COMMANDS.forEach(commands::add);
         }
         o.add("commands", commands);
+        o.add("teleports", Teleports.log());  // teleports and deletions, numbered (the file behind it is read on the client thread's lock)
         return o;
     }
 }

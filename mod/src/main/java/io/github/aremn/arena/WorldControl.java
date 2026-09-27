@@ -21,7 +21,8 @@ final class WorldControl {
     }
 
     /** Creates a fresh survival world with commands disabled. Only from the title screen. */
-    static JsonObject create(String levelId, String seedText, String difficultyName, boolean devCheats) {
+    static JsonObject create(String levelId, String seedText, String difficultyName, boolean devCheats,
+                             boolean keepInventory) {
         Minecraft mc = Minecraft.getInstance();
         requireTitleScreen(mc);
         Difficulty difficulty = Difficulty.byName(difficultyName);
@@ -34,8 +35,11 @@ final class WorldControl {
         long seed = parseSeed(seedText);
 
         // devCheats only for developer test worlds; the Referee flags any world with cheats.
+        // keepInventory: the pack's author allows it ("pack" rules); set at creation, so no command is needed.
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_KEEPINVENTORY).set(keepInventory, null);
         LevelSettings settings = new LevelSettings(levelId, GameType.SURVIVAL, false, difficulty,
-                devCheats, new GameRules(), WorldDataConfiguration.DEFAULT);
+                devCheats, rules, WorldDataConfiguration.DEFAULT);
         WorldOptions options = new WorldOptions(seed, true, false);
         // Generation blocks the client thread for a long time; answer first, create on the next frame.
         mc.tell(() -> mc.createWorldOpenFlows().createFreshLevel(levelId, settings, options,
@@ -46,6 +50,7 @@ final class WorldControl {
         o.addProperty("world", levelId);
         o.addProperty("seed", seed);
         o.addProperty("difficulty", difficulty.getKey());
+        o.addProperty("keepInventory", keepInventory);
         return o;
     }
 

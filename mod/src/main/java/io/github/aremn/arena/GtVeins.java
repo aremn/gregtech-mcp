@@ -68,6 +68,13 @@ final class GtVeins {
         return out;
     }
 
+    /** A vein on the map whose centre is within 8 blocks (horizontally) of x z. */
+    static boolean known(int x, int z) {
+        Minecraft mc = Minecraft.getInstance();
+        var near = GTClientCache.instance.getNearbyVeins(mc.level.dimension(), new net.minecraft.core.BlockPos(x, 0, z), 32);
+        return near.stream().anyMatch(v -> Math.hypot(v.center().getX() - x, v.center().getZ() - z) <= 8);
+    }
+
     private static String direction(int dx, int dz) {
         if (dx == 0 && dz == 0) {
             return "here";

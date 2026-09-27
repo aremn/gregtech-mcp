@@ -139,7 +139,9 @@ final class ActionControl {
         mc.setScreen(null);
         JsonObject o = new JsonObject();
         o.addProperty("ok", true);
-        o.addProperty("note", "respawned at your spawn point; your items stayed where you died and vanish after 5 minutes");
+        o.addProperty("note", Teleports.keepInventory()
+                ? "respawned at your spawn point; you kept your items (keepInventory)"
+                : "respawned at your spawn point; your items stayed where you died and vanish after 5 minutes");
         return o;
     }
 

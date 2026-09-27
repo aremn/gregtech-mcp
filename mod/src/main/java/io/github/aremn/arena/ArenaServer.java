@@ -123,6 +123,20 @@ final class ArenaServer {
                 return onClient(() -> ActionControl.useItem(x, y, z));
             });
             route(http, "/respawn", true, body -> onClient(ActionControl::respawn));
+            // Travel the pack allows (/sethome, /back, minimap waypoint teleport), limited to the player's own marks.
+            route(http, "/home", true, body -> Teleports.setHome());
+            route(http, "/teleport", true, body -> {
+                String to = str(body, "to");
+                Integer x = body.has("x") ? (int) num(body, "x", 0) : null;
+                Integer y = body.has("y") ? (int) num(body, "y", 0) : null;
+                Integer z = body.has("z") ? (int) num(body, "z", 0) : null;
+                return Teleports.teleport(to, x, y, z);
+            });
+            route(http, "/trash", true, body -> {
+                int slot = (int) num(body, "slot", -1);
+                Integer count = body.has("count") ? (int) num(body, "count", 1) : null;
+                return Teleports.trash(slot, count);
+            });
             route(http, "/move", true, body -> {
                 String keys = str(body, "keys");
                 double seconds = body.has("seconds") ? body.get("seconds").getAsDouble() : 1.0;
@@ -215,7 +229,8 @@ final class ArenaServer {
                 String seed = body.has("seed") ? body.get("seed").getAsString() : "";
                 String difficulty = body.has("difficulty") ? body.get("difficulty").getAsString() : "peaceful";
                 boolean devCheats = body.has("devCheats") && body.get("devCheats").getAsBoolean();
-                return onClient(() -> WorldControl.create(world, seed, difficulty, devCheats));
+                boolean keepInventory = body.has("keepInventory") && body.get("keepInventory").getAsBoolean();
+                return onClient(() -> WorldControl.create(world, seed, difficulty, devCheats, keepInventory));
             });
             route(http, "/dev/command", true, body -> {
                 String command = str(body, "command");
@@ -245,6 +260,10 @@ final class ArenaServer {
         o.addProperty("inWorld", mc.player != null);
         o.addProperty("baritone", baritoneLoaded());
         return o;
+    }
+
+    static boolean gtLoaded() {
+        return ModList.get().isLoaded("gtceu");
     }
 
     static boolean baritoneLoaded() {
