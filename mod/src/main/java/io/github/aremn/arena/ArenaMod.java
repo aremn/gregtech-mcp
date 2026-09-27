@@ -23,6 +23,9 @@ public final class ArenaMod {
         MinecraftForge.EVENT_BUS.register(Hud.class);
         MinecraftForge.EVENT_BUS.register(Movement.class);
         MinecraftForge.EVENT_BUS.register(Alerts.class);
+        if (ArenaServer.baritoneLoaded()) {
+            MinecraftForge.EVENT_BUS.register(BaritoneWatch.class);
+        }
         ArenaServer.start();
     }
 }

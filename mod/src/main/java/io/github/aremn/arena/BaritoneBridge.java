@@ -106,6 +106,36 @@ final class BaritoneBridge {
         return BaritoneAPI.getProvider().getPrimaryBaritone();
     }
 
+    private static long runAwaySince;
+
+    /**
+     * Called every client tick while Baritone is loaded. `mine` goes only for ores in sight (legitMine: within about
+     * 10 blocks and reachable by a line of sight). With nothing in sight Baritone would tunnel away on its own for
+     * hundreds of blocks (GoalRunAway), which drowned pair-10h-2-a under the sea; the human decided that searching is
+     * the Player's job, so that exploration is cancelled after a 2 s grace for the first scan.
+     */
+    static void watchMine() {
+        if (!initialised) {
+            return;
+        }
+        IBaritone b = BaritoneAPI.getProvider().getPrimaryBaritone();
+        Goal goal = b.getPathingBehavior().getGoal();
+        if (!b.getMineProcess().isActive() || !(goal instanceof baritone.api.pathing.goals.GoalRunAway)) {
+            runAwaySince = 0;
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (runAwaySince == 0) {
+            runAwaySince = now;
+        } else if (now - runAwaySince > 2000) {
+            runAwaySince = 0;
+            b.getMineProcess().cancel();
+            b.getPathingBehavior().cancelEverything();
+            remember("[Arena] mine stopped: no target in sight (about 10 blocks, line of sight). Baritone does not "
+                    + "search blindly here; go where the target may be, then mine again.");
+        }
+    }
+
     private static synchronized void remember(String text) {
         JsonObject m = new JsonObject();
         m.addProperty("seq", ++messageSeq);
