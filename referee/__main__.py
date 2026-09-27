@@ -161,7 +161,7 @@ def main():
         player_missing = player_missing + 1 if player is None else 0
         if player_missing >= PLAYER_MISSING_AFTER:
             problems.append("player not in the world")
-        elif player["gameMode"] != "survival":
+        elif player is not None and player["gameMode"] != "survival":
             problems.append(f"game mode {player['gameMode']}")
         for p in problems:
             if p not in state["violations"]:
