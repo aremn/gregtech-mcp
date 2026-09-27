@@ -112,20 +112,6 @@ final class RecipeViewer {
         return new Index(PRODUCERS, CONSUMERS);
     }
 
-    /** The viewer's recipes producing `item`, in the viewer's order (for the recipe tree). */
-    static List<Recipe<?>> producersOf(Item item) {
-        return index().producers(item);
-    }
-
-    static Recipe<?> byId(String id) {
-        Minecraft mc = Minecraft.getInstance();
-        return mc.level.getRecipeManager().byKey(new ResourceLocation(id)).orElse(null);
-    }
-
-    static Item itemById(String id) {
-        return item(id);
-    }
-
     /** Handcrafting first, then furnaces, then machines. */
     private static int rank(Recipe<?> r) {
         String type = typeId(r);

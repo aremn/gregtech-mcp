@@ -199,19 +199,6 @@ final class ArenaServer {
                 int radius = (int) num(body, "radius", 128);
                 return onClient(() -> SurfaceMap.render(radius));
             });
-            route(http, "/tree", true, body -> {
-                String id = str(body, "item");
-                long count = num(body, "count", 1);
-                java.util.Map<String, String> prefer = new java.util.HashMap<>();
-                if (body.has("prefer") && body.get("prefer").isJsonObject()) {
-                    body.getAsJsonObject("prefer").entrySet().forEach(e -> prefer.put(e.getKey(), e.getValue().getAsString()));
-                }
-                java.util.Set<String> stop = new java.util.HashSet<>();
-                if (body.has("stop") && body.get("stop").isJsonArray()) {
-                    body.getAsJsonArray("stop").forEach(e -> stop.add(e.getAsString()));
-                }
-                return onClient(() -> RecipeTree.build(id, count, prefer, stop));
-            });
             route(http, "/item", false, body -> {
                 String id = str(body, "item");
                 return onClient(() -> RecipeViewer.itemInfo(id));

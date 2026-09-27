@@ -24,8 +24,7 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
   Commands that search blocks the Player has not seen (`find`, `goto <block>`) are refused, and the arena
   re-applies `legitMine` after every command. `mine` works only on targets in sight (about 10 blocks, line of
   sight); when there is none, the arena cancels Baritone's blind exploration: searching is the Player's job.
-- Look up recipes the way a human does in the pack's recipe viewer (including its trash slot, `trash_item`, and its
-  recipe tree, `recipe_tree`), read the quest book, see the ore vein markers GregTech puts on the world map
+- Look up recipes the way a human does in the pack's recipe viewer (including its trash slot, `trash_item`), read the quest book, see the ore vein markers GregTech puts on the world map
   (`ore_map`) and the map's surface view of land already seen (`surface_map`, at most 10 looks per episode), move
   stacks in bulk (`transfer`, as the pack's Inventory Essentials) and keep chunks loaded with the pack's chunk map
   (`chunk_load`, FTB Chunks, within the world's limit).

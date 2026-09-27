@@ -68,7 +68,7 @@ def _gate() -> dict[str, Any] | None:
     global _actions
     if PLANNING:
         return {"ok": False, "error": "planning phase: the game is paused and cannot be played yet. Read (quests, "
-                                      "recipes, uses, search_items, multiblock, item_info, recipe_tree, ore_map, knowledge base) and write your plan "
+                                      "recipes, uses, search_items, multiblock, item_info, ore_map, knowledge base) and write your plan "
                                       "into notes; the run starts after this session."}
     if _status().get("wrap_up"):
         return {"ok": False, "error": "episode is ending: update your notes with notes_write, then stop "
@@ -544,20 +544,6 @@ async def item_info(item: str) -> dict[str, Any]:
     """What you see hovering an item: its tooltip (for tools: mining level, speed, durability and what the tool does).
     Uses your own stack if you carry one."""
     return await _call("GET", "/item", params={"item": item})
-
-
-@mcp.tool()
-async def recipe_tree(item: str, count: int = 1, prefer: dict[str, str] | None = None,
-                      stop: list[str] | None = None) -> dict[str, Any]:
-    """The recipe viewer's recipe tree: everything `count` x `item` takes down to raw materials, with the crafting
-    steps in order. Each item uses its first recipe in the viewer; `prefer` picks another ({item: recipe id}),
-    `stop` treats items as already available. Tools used in crafting are listed once."""
-    body: dict[str, Any] = {"item": item, "count": count}
-    if prefer:
-        body["prefer"] = prefer
-    if stop:
-        body["stop"] = stop
-    return await _call("POST", "/tree", json=body)
 
 
 @mcp.tool()

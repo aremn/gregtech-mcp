@@ -46,7 +46,6 @@ final class HudLines {
             case "/chunks" -> "chunk loading: " + s(req, "action") + (req.has("radius") ? " radius " + s(req, "radius") : "");
             case "/screen/transfer" -> "move " + (req.has("item") && !s(req, "item").isBlank() ? s(req, "item") : "everything")
                     + (s(req, "direction").equals("out") ? " out of the container" : " into the container");
-            case "/tree" -> "recipe tree " + s(req, "count") + "x " + s(req, "item");
             case "/map" -> "look at map";
             case "/trash" -> "trash " + (res.has("deleted") ? s(res, "deleted") : "slot " + s(req, "slot"));
             case "/veins" -> "look at map: ore veins"
