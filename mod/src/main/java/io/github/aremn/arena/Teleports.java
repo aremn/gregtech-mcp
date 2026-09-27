@@ -88,10 +88,22 @@ final class Teleports {
             try {
                 Path f = file();
                 if (f != null && Files.exists(f)) {
-                    Marks m = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Marks.class);
+                    String text = Files.readString(f, StandardCharsets.UTF_8);
+                    Marks m = GSON.fromJson(text, Marks.class);
                     if (m != null) {
                         if (m.named == null) {
                             m.named = new java.util.LinkedHashMap<>();
+                        }
+                        // Worlds from before named marks kept a single home.
+                        JsonObject raw = GSON.fromJson(text, JsonObject.class);
+                        if (raw.has("home") && raw.get("home").isJsonArray() && !m.named.containsKey("home")) {
+                            var h = raw.getAsJsonArray("home");
+                            NamedMark nm = new NamedMark();
+                            nm.dim = raw.has("homeDim") ? raw.get("homeDim").getAsString() : "minecraft:overworld";
+                            nm.x = h.get(0).getAsDouble();
+                            nm.y = h.get(1).getAsDouble();
+                            nm.z = h.get(2).getAsDouble();
+                            m.named.put("home", nm);
                         }
                         if (m.visited == null) {
                             m.visited = new HashSet<>();

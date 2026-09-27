@@ -391,6 +391,13 @@ async def set_mark(name: str, remove: bool = False) -> dict[str, Any]:
     return await _call("POST", "/mark", json={"name": name, "remove": remove})
 
 
+async def set_home() -> dict[str, Any]:
+    """Same as set_mark("home")."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/home")
+
+
 async def marks() -> dict[str, Any]:
     """Your named marks and your last death point."""
     return await _call("GET", "/marks")
@@ -416,6 +423,7 @@ async def teleport(to: str, x: int | None = None, y: int | None = None, z: int |
 
 if RULES == "pack":
     mcp.tool()(set_mark)
+    mcp.tool()(set_home)
     mcp.tool()(marks)
     mcp.tool()(teleport)
 
