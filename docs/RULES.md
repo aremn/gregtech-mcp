@@ -8,6 +8,14 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
 - New world. The seed is announced beforehand or drawn randomly and published. Empty inventory.
 - Difficulty: v1 peaceful (focus on tech), v2 normal.
 - Categories: **from scratch** (run notes only) and **with experience** (plus the knowledge base at a recorded commit).
+- Rulesets (`--rules`, recorded in `run.json` and the protocol; results of different rulesets are not compared):
+  - **pack** (default since short-24h-1): what the pack's author allows in the quest book ("Feel free to also use
+    /keepInventory, /sethome, and abuse minimap teleport"), limited to the player's own marks: keepInventory is on;
+    `teleport` goes to home (`set_home`), the last death point, the world spawn, a place the player has stood on, or
+    an ore vein on its map (landing on the surface). Arbitrary coordinates are refused, so new places are reached on
+    foot. The Referee logs every teleport.
+  - **strict** (all runs before short-24h-1): neither keepInventory nor teleport.
+- Run names: `short-*` is one full run in a single session; multi-session campaigns will get their own prefix.
 
 ## The Player may
 
@@ -16,12 +24,14 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
   Commands that search blocks the Player has not seen (`find`, `goto <block>`) are refused, and the arena
   re-applies `legitMine` after every command. `mine` works only on targets in sight (about 10 blocks, line of
   sight); when there is none, the arena cancels Baritone's blind exploration: searching is the Player's job.
-- Look up recipes the way a human does in the pack's recipe viewer, and read the quest book.
+- Look up recipes the way a human does in the pack's recipe viewer (including its trash slot: `trash_item`), read
+  the quest book and see the ore vein markers GregTech puts on the world map (`ore_map`).
 - Keep its own notes and plans.
 
 ## Forbidden
 
-- Commands, creative mode, cheats, editing NBT or save files.
+- Commands, creative mode, cheats, editing NBT or save files (the pack ruleset's keepInventory is set when the world
+  is created, and its teleports go through the arena tool, not commands).
 - Web access of any kind.
 - Perception beyond the player's: blocks behind walls, unloaded or unseen areas.
 - Human input after the start. Restarting a crashed client is allowed and logged.

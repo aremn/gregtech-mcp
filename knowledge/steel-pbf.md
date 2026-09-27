@@ -6,9 +6,9 @@
 - Compressor WATER: ~1 bucket per 10-15 compressions incl. heating (b). b ran out of water with 63 dust left -> no steel. Infinite water pool first.
 - Controller = hammer + 3 iron rods + 2 iron screws + iron plate + firebricks + screwdriver.
 ## Clay sources (world-dependent; the gate of the chain)
-- Lush caves: legitMine -20..30 + `mine 2000 minecraft:clay` (a: 256 balls in 5 min, lush cave under base at y-16..-9; older run 600 in 4 min). Failed in several other runs -> time box 15 min.
+- [OUTDATED since short-24h-1: `mine` no longer searches blindly; it only takes targets in sight (~10 blocks), so this Y-level search does not happen any more] Lush caves: legitMine -20..30 + `mine 2000 minecraft:clay` (a: 256 balls in 5 min, lush cave under base at y-16..-9; older run 600 in 4 min). Failed in several other runs -> time box 15 min.
 - Quest "Steam Age" 32 balls; quest "Steam Macerator" 32 clay dust.
-- SWAMP finder (b): `set legitMineYLevel 64` + `mine 400 minecraft:clay minecraft:lily_pad` -> lily pads are visible from afar and lead to swamps with clay in pond bottoms. Plain `mine clay` at 63/64 ran 5000 blocks with nothing (b). Daylight only; at y63 it swims (drowning).
+- [OUTDATED since short-24h-1: `mine` no longer searches blindly; it only takes targets in sight (~10 blocks), so this Y-level search does not happen any more] SWAMP finder (b): `set legitMineYLevel 64` + `mine 400 minecraft:clay minecraft:lily_pad` -> lily pads are visible from afar and lead to swamps with clay in pond bottoms. Plain `mine clay` at 63/64 ran 5000 blocks with nothing (b). Daylight only; at y63 it swims (drowning).
 - Wooded badlands: terracotta blocks (4 clay dust each via macerator), 25 in 30 s with `mine <terracotta ids>`.
 - Underwater clay: Baritone won't mine it. Stand on the bank/surface, iron shovel break_block (reach ~4.5), `move jump` after each break for air, collect floating balls. ~4 balls/block.
 - Mud route (older b): mangrove mud -> compressor mud_to_clay (30 EU/t, mallet cycles), very slow.

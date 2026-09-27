@@ -1,5 +1,5 @@
 # Costliest mistakes (most recent first) — read before playing
-## pair-10h-2 (6 deaths across 2 runs; every death = all carried items lost)
+## pair-10h-2 (6 deaths across 2 runs; every death = all carried items lost - strict rules; under the pack rules since short-24h-1 items are kept)
 - (a) DROWNED: legitMine 20 `mine` from a coastal base -> runaway tunnel went 280 blocks under the ocean and broke into water in 98 s. Earlier also nearly drowned 5x in aquifer tunnels under an ocean. NEVER run legitMine < 60 near oceans; start tunnel mining from a spot far inland. On the first drowning alert: baritone_stop, go BACK along the tunnel, `move jump`.
 - (a) LAVA: broke a wall block next to a dark lava pool to cast obsidian -> died. See nether for the safe pit-casting method.
 - (a) "Boiled alive" at base (game log's death message): stood in a steam machine's vent. Keep vents pointing away from where you stand and wait.

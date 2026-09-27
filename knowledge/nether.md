@@ -9,5 +9,5 @@
 - Frame with Baritone (a): `sel clear`, then sel 1/2 for bottom (2), each side column (3), top (2), `sel fill minecraft:obsidian` each (sel clear between). Light: flint&steel use_block on the bottom obsidian's top face. Enter: goto an interior cell + `wait 6`.
 - By hand: use_block needs a visible face; pillar up; check `holding` (Baritone reshuffles hotbar).
 ## Sulfur
-- Nether `set legitMineYLevel 18-20`, `mine 2000 gtceu:netherrack_sulfur_ore gtceu:blackstone_sulfur_ore gtceu:basalt_sulfur_ore` -> 64-88 raw sulfur in ~4 min (3 runs). Raw sulfur smelts to sulfur dust.
+- [OUTDATED since short-24h-1: `mine` no longer searches blindly; it only takes targets in sight (~10 blocks), so this Y-level search does not happen any more] Nether `set legitMineYLevel 18-20`, `mine 2000 gtceu:netherrack_sulfur_ore gtceu:blackstone_sulfur_ore gtceu:basalt_sulfur_ore` -> 64-88 raw sulfur in ~4 min (3 runs). Raw sulfur smelts to sulfur dust.
 - Note portal coords both sides. Junk: throw into the portal to delete it.

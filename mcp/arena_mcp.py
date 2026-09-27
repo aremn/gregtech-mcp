@@ -10,6 +10,7 @@ Environment, set by the orchestrator:
     ARENA_STATUS_FILE     JSON with run status written by the orchestrator
     ARENA_EPISODE_ACTIONS game actions allowed in this episode (default 150)
     ARENA_MODE            "planning" before the run: the game is paused and game actions are refused
+    ARENA_RULES           "pack" (the pack author's allowances: keepInventory, teleport to own marks) or "strict"
 """
 
 import asyncio
@@ -29,6 +30,7 @@ KNOWLEDGE_DIR = Path(os.environ["ARENA_KNOWLEDGE_DIR"]) if os.environ.get("ARENA
 STATUS_FILE = Path(os.environ["ARENA_STATUS_FILE"]) if os.environ.get("ARENA_STATUS_FILE") else None
 ACTION_CAP = int(os.environ.get("ARENA_EPISODE_ACTIONS", "150"))
 PLANNING = os.environ.get("ARENA_MODE") == "planning"
+RULES = os.environ.get("ARENA_RULES", "strict")
 STUCK_S = 30  # Baritone busy but not moving for this long: report it as stuck
 
 NOTE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -64,7 +66,7 @@ def _gate() -> dict[str, Any] | None:
     global _actions
     if PLANNING:
         return {"ok": False, "error": "planning phase: the game is paused and cannot be played yet. Read (quests, "
-                                      "recipes, uses, search_items, multiblock, item_info, knowledge base) and write your plan "
+                                      "recipes, uses, search_items, multiblock, item_info, ore_map, knowledge base) and write your plan "
                                       "into notes; the run starts after this session."}
     if _status().get("wrap_up"):
         return {"ok": False, "error": "episode is ending: update your notes with notes_write, then stop "
@@ -82,8 +84,11 @@ _game_lock = asyncio.Lock()
 
 
 def _danger(result: dict[str, Any]) -> bool:
-    """An alert worth interrupting a wait for; lava merely nearby is not (Baritone walks past it all the time)."""
-    return any(not a.startswith("LAVA NEARBY") for a in result.get("alerts") or [])
+    """An alert worth interrupting a wait for. Lava merely nearby is not (Baritone walks past it all the time); a full
+    inventory only while Baritone is mining (everything it digs is then lost)."""
+    mining = any("mine" in str(p).lower() for p in result.get("processes") or [])
+    return any(not a.startswith("LAVA NEARBY") and (mining or not a.startswith("INVENTORY FULL"))
+               for a in result.get("alerts") or [])
 
 
 async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
@@ -116,9 +121,9 @@ async def baritone(command: str) -> dict[str, Any]:
 
     Useful commands:
       goto <x> <y> <z> | goto <x> <z>   walk to coordinates (to reach a block, `scan` for it first)
-      mine [count] <block_id>...   e.g. `mine 4 oak_log birch_log`; ores are targeted only once seen (no x-ray).
-                                   count = how many you want to HOLD in total, not how many more to mine
-      set legitMineYLevel <y>      the height at which `mine` branch-mines when it has not seen the target yet
+      mine [count] <block_id>...   e.g. `mine 4 oak_log birch_log`: mines targets in sight (about 10 blocks, line
+                                   of sight; no x-ray). With none in sight it stops ("mine stopped: no target in
+                                   sight") instead of searching. count = how many you want to HOLD in total
       set <setting> <value>        other Baritone settings (see `help set`); legitMine stays on
       explore                      walk into unexplored terrain
       farm [radius]                harvest and replant crops
@@ -335,8 +340,50 @@ async def wait(seconds: float = 30.0) -> dict[str, Any]:
 
 @mcp.tool()
 async def respawn() -> dict[str, Any]:
-    """Press "Respawn" on the death screen. Your items stay where you died for 5 minutes."""
+    """Press "Respawn" on the death screen. The reply says whether you kept your items (keepInventory) or they stay
+    where you died for 5 minutes."""
     return await _call("POST", "/respawn")
+
+
+@mcp.tool()
+async def trash_item(slot: int, count: int | None = None) -> dict[str, Any]:
+    """Delete items from an inventory slot for good, like the recipe viewer's trash slot. `slot` as numbered by
+    `state`; `count` items, or the whole stack when omitted."""
+    if (refused := _gate()) is not None:
+        return refused
+    body: dict[str, Any] = {"slot": slot}
+    if count is not None:
+        body["count"] = count
+    return await _call("POST", "/trash", json=body)
+
+
+async def set_home() -> dict[str, Any]:
+    """Set your home where you stand (like /sethome); `teleport` to "home" brings you back."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/home")
+
+
+async def teleport(to: str, x: int | None = None, y: int | None = None, z: int | None = None) -> dict[str, Any]:
+    """Teleport, as this pack allows (/home, /back, map waypoints), but only to your own marks:
+      "home"                 where you last used set_home
+      "death"                where you last died
+      "spawn"                the world spawn (on the surface)
+      "visited", x y z       a place you have stood on before (within a few blocks)
+      "vein", x z            a vein centre from `ore_map`; you land on the surface above it
+    Anywhere else is refused: new places are reached on foot. Baritone is stopped by the jump."""
+    if (refused := _gate()) is not None:
+        return refused
+    body: dict[str, Any] = {"to": to}
+    for k, v in (("x", x), ("y", y), ("z", z)):
+        if v is not None:
+            body[k] = v
+    return await _call("POST", "/teleport", json=body)
+
+
+if RULES == "pack":
+    mcp.tool()(set_home)
+    mcp.tool()(teleport)
 
 
 @mcp.tool()
@@ -426,6 +473,14 @@ async def item_info(item: str) -> dict[str, Any]:
     """What you see hovering an item: its tooltip (for tools: mining level, speed, durability and what the tool does).
     Uses your own stack if you carry one."""
     return await _call("GET", "/item", params={"item": item})
+
+
+@mcp.tool()
+async def ore_map(radius: int = 512) -> dict[str, Any]:
+    """Your world map's GregTech ore vein markers within `radius` blocks, nearest first: vein type, its ores,
+    centre, distance and direction. Breaking a surface rock (indicator) or an ore marks the veins within 24 blocks of
+    it, as GregTech does on a player's map."""
+    return await _call("GET", "/veins", params={"radius": radius})
 
 
 @mcp.tool()

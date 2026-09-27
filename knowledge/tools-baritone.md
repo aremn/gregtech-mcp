@@ -1,11 +1,11 @@
 # Baritone behaviour (trial-5h-*, pair-5h-1, pair-10h-1, pair-10h-2)
 ## Settings each episode (may reset)
 - `set acceptableThrowawayItems minecraft:cobbled_deepslate,minecraft:tuff,minecraft:cobblestone,minecraft:andesite,minecraft:granite,minecraft:diorite,minecraft:dirt`. It bridges/fills holes with these (b: it filled the base water pit).
-- `set legitMineYLevel <y>`: 72 surface (logs, indicator rocks), 64 swamps/clay/lily pads, -20..30 lush caves, -25 Cu/iron, -30 redstone, -38..-42 diamond/graphite, 38 tin (b), 18-20 Nether sulfur. Wrong level = long useless runs.
+- [OUTDATED since short-24h-1: `mine` no longer searches blindly; it only takes targets in sight (~10 blocks), so legitMineYLevel no longer steers a search] `set legitMineYLevel <y>`: 72 surface (logs, indicator rocks), 64 swamps/clay/lily pads, -20..30 lush caves, -25 Cu/iron, -30 redstone, -38..-42 diamond/graphite, 38 tin (b), 18-20 Nether sulfur. Wrong level = long useless runs.
 - `set blockBreakAdditionalPenalty 6` reduces tunnelling on long gotos (b).
 ## mine
 - `mine N <ids>`: N counts held matching items incl. junk drops -> it may stop at once (a: counted 128 deepslate dust). Use N 2000 and stop with baritone_stop.
-- Unseen targets -> GoalRunAwayFromMaintainY: runs 300-5000 blocks at that Y, through caves and UNDER OCEANS (a drowned; aquifers flood tunnels). Start far from oceans; watch alerts.
+- [OUTDATED since short-24h-1: `mine` no longer searches blindly; it only takes targets in sight (~10 blocks), with nothing in sight it now stops with "mine stopped: no target in sight"] Unseen targets -> GoalRunAwayFromMaintainY: runs 300-5000 blocks at that Y, through caves and UNDER OCEANS (a drowned; aquifers flood tunnels). Start far from oceans; watch alerts.
 - Cached unreachable ores: walks toward them then "Unable to find any path". Move 300+ blocks away.
 - Won't mine blocks touching fluid (natural obsidian, underwater clay/mud). Refuses machines.
 - Legit `mine` burns picks fast: diamond pick ~100 dur per 2 min in deepslate; iron ~250 blocks; stone ~130. Carry spares + table + logs; it silently idles with no pick (and uses the GT hammer, which yields crushed ore).

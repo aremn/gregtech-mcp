@@ -2,3 +2,20 @@
 
 Lessons written by Players after earlier runs, for the *with experience* category.
 One topic per `*.md` file. Runs record the commit of this folder they started from.
+
+## Changes to rules and tools (from the arena developer, not lessons)
+
+Lessons carry the run that taught them. Runs up to trial-24h-1 played under the **strict** rules and the older tools;
+some of their advice no longer applies:
+
+- **Pack rules since short-24h-1** (what the pack's author allows): keepInventory is on (a death costs no items) and
+  `teleport` goes to your own marks: home (`set_home`), the last death point, the world spawn, places you have stood
+  on, and veins on your map. New places are still reached on foot. Advice about walking home for hours or recovering
+  items after a death was written without these.
+- **`mine` only takes targets in sight** (about 10 blocks, line of sight) since short-24h-1. It no longer tunnels or
+  wanders at `legitMineYLevel` looking for unseen ores; with nothing in sight it stops. Lines marked `[OUTDATED ...]`
+  describe that removed search.
+- New tools since short-24h-1: `ore_map` (the vein markers GregTech puts on your map when you break a surface rock or
+  ore), `item_info` (an item's tooltip), `trash_item` (delete items), and alerts for a full inventory and for
+  suffocating in a block.
+

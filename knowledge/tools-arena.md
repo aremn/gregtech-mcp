@@ -22,4 +22,4 @@
 - Underwater each tool call costs ~2-3 s of air: ~4 calls per breath. `move jump 3s` restores air.
 - `item_info <id>` (since after pair-10h-2) shows the item's tooltip: for GregTech tools what they do (e.g. crushing, area mining, tree felling).
 - `craft ... times=N` = N crafts in one call. Tiny dust -> dust needs the 3x3 table. A resin+stick recipe gives 3 torches (coal recipe preferred if coal held).
-- Respawn = world spawn unless you slept in a bed. Items dropped on death vanish after 5 minutes of game time.
+- [pack rules since short-24h-1: keepInventory is on, nothing is dropped at death; `teleport` to "death" returns there] Respawn = world spawn unless you slept in a bed. Items dropped on death vanish after 5 minutes of game time.
