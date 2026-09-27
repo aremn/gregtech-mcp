@@ -427,6 +427,24 @@ class Run:
             (other / "stop").write_text(f"partner_ended {self.id} ended ({reason})", encoding="utf-8")
             self.log(f"asked the parallel run {partner} to end")
 
+    def post_run(self):
+        """Starts the machine-local "post_run" command (e.g. video processing) with the run id, detached: it outlives
+        the orchestrator and must not slow the next run's start."""
+        if not self.cfg.post_run:
+            return
+        flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        out = open(self.cfg.runs_root / f"{self.id}.post_run.log", "a", encoding="utf-8")  # outside the published run dir
+        cmd = [*self.cfg.post_run, self.id]
+        for extra in (0x01000000, 0):  # CREATE_BREAKAWAY_FROM_JOB when the job allows it
+            try:
+                subprocess.Popen(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                 creationflags=flags | extra)
+                self.log(f"post-run started: {' '.join(cmd)}")
+                return
+            except OSError as e:
+                err = e
+        self.log(f"post-run could not start: {err}")
+
     def finish(self, reason: str, active_s: float, episodes: int):
         self.game.api("POST", "/hud", {"clear": True}, timeout=3)
         self.game.pause()  # the recording is finished after the client closes (see start())
@@ -468,4 +486,5 @@ def start(cfg: Config, opts):
         run.game.kill()
         time.sleep(3)
         run.recorder.stop()
+        run.post_run()
     return run

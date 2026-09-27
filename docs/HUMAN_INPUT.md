@@ -79,3 +79,5 @@ Human-written lines of code: 0.
 | 2026-09-26 | direction | Grow paired runs towards 24 hours until someone reaches LV; then single 'campaign' runs that continue the same world and notes in daily sessions with a retro between sessions (design to be worked out later) |
 | 2026-09-26 | direction | Later: a co-op mode where the human plays together with the Player as a teammate on a shared server on the same PC (outside the arena ranking) |
 | 2026-09-26 | question | Players ignore GregTech tools (hammers, axes): any legitimate way to help? -> item tooltips as a player sees them (parity), no hints; note there are crafting hammers and mining hammers |
+| 2026-09-27 | question | Load of one run 24/7 with the previous run's video processed in the background (a pipeline)? |
+| 2026-09-27 | decision | Build the video pipeline; storage policy ok (the human deletes all sources after uploading); then start one run with a 24-hour budget |

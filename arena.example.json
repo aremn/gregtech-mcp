@@ -7,6 +7,7 @@
   "window": {"corner": "top-right", "width": 1280, "height": 720},
   "max_budget_min": 120,
   "recording": {"ffmpeg": "optional: path/to/ffmpeg.exe (8+, Windows Graphics Capture)", "dir": "path/for/videos", "fps": 30, "crf": 18, "preset": "faster", "audio": true},
+  "post_run": ["optional: a command started detached after each run, with the run id appended (e.g. video processing)"],
   "api_port": 25590,
   "runs_root": "C:/arena-runs",
   "slots": {"2": {"game_dir": "optional: a copy of the instance for parallel runs (arena pair); the launch command gets --game-dir and --port", "api_port": 25591, "window": {"corner": "top-left"}}}

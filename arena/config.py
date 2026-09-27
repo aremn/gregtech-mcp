@@ -22,6 +22,7 @@ class Config:
     window: dict
     max_budget_min: int | None
     recording: dict | None
+    post_run: list[str] | None = None
     slot: int = 1
 
     @property
@@ -80,6 +81,7 @@ def load(slot: int = 1) -> Config:
         window={"corner": "top-right", "width": 1280, "height": 720} | raw.get("window", {}),
         max_budget_min=raw.get("max_budget_min"),
         recording=raw.get("recording"),
+        post_run=raw.get("post_run") or None,
         slot=slot,
     )
 
