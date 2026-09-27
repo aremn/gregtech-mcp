@@ -282,6 +282,9 @@ class Run:
             transcript = self.paths.episodes / f"ep-{episode:03d}-{datetime.now():%H%M%S}.jsonl"
             self.log(f"episode {episode} starting (active {active_s / 60:.1f} min)")
             self.hud_status(episode, active_s)
+            # Baritone keeps selections for the whole session. A Player that does not remember an old selection ran
+            # `sel cleararea` on it and wrecked its own base (pair-10h-2-a and -b), so each episode starts with none.
+            self.game.api("POST", "/baritone", {"command": "sel clear"}, timeout=5)
             res = run_episode(self.cfg, self.paths, self.opts.model, self.episode_prompt(episode, active_s),
                               transcript, should_stop, on_text=self.hud_intent, effort=self.opts.effort)
             self.game.pause()
