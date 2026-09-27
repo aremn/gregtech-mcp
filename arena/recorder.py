@@ -164,7 +164,17 @@ class Recorder:
         res = subprocess.run(cmd, capture_output=True, text=True,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if res.returncode == 0 and tmp.exists() and tmp.stat().st_size > 0:
-            os.replace(tmp, video)
+            # Anything reading the video (a player, ffprobe) locks it on Windows: pair-10h-2-b lost its final
+            # rename to a probe. Retry for 10 minutes, then leave the muxed file in .tmp and say so.
+            for attempt in range(60):
+                try:
+                    os.replace(tmp, video)
+                    break
+                except PermissionError:
+                    time.sleep(10)
+            else:
+                self.log(f"could not replace {video.name} (file in use); the video with sound is {tmp}")
+                return
             self.log(f"game sound added to {video.name} (sound shifted {shift:+.1f} s)")
             # The sound now lives in the video. Unlinking only fails if the client still runs.
             for leftover in (wav, log_file):
