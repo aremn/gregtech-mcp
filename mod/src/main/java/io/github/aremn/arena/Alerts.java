@@ -124,6 +124,13 @@ final class Alerts {
             a.add("DROWNING: air " + Math.max(0, p.getAirSupply()) + "/" + p.getMaxAirSupply()
                     + " (about " + Math.max(0, p.getAirSupply()) / 20 + " s left) - get your head above water now");
         }
+        if (p.isInWall()) {
+            // A player sees the block's texture fill the screen; trial-24h-1 saw only LOW HEALTH and died under gravel.
+            var head = net.minecraft.core.BlockPos.containing(p.getEyePosition());
+            a.add("SUFFOCATING: " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(
+                    p.level().getBlockState(head).getBlock()) + " fills your head space at " + head.getX() + " "
+                    + head.getY() + " " + head.getZ() + " - break it or get out now");
+        }
         if (p.getHealth() <= 8) {
             a.add("LOW HEALTH: " + Math.round(p.getHealth()) + "/" + Math.round(p.getMaxHealth()));
         }
