@@ -1,26 +1,23 @@
-# Baritone behaviour (tool observations; trial-5h-*, pair-5h-1, pair-10h-1)
+# Baritone behaviour (trial-5h-*, pair-5h-1, pair-10h-1, pair-10h-2)
 ## Settings each episode (may reset)
-- `set acceptableThrowawayItems minecraft:cobbled_deepslate,minecraft:tuff,minecraft:cobblestone,minecraft:andesite,minecraft:granite,minecraft:diorite,minecraft:dirt` (+ sandstone/planks when relevant). Without enough throwaway it gets stuck digging up/bridging. Don't list cobble if you need to keep it (it gets placed).
-- `set legitMineYLevel <y>` controls where `mine` searches: 70-72 surface (logs, indicator rocks, sugar cane, mud 63), 30 lush caves, -25 Cu/iron/redstone, 14-18 tin, -54 diamond/obsidian, 18-20 Nether sulfur. Wrong level = disaster (logs at -25 dug down and ran 520 blocks).
-- failureTimeoutMS 15000 helped long gotos (b, pair-5h-1); 60000 made it think forever when blocked (a).
+- `set acceptableThrowawayItems minecraft:cobbled_deepslate,minecraft:tuff,minecraft:cobblestone,minecraft:andesite,minecraft:granite,minecraft:diorite,minecraft:dirt`. It bridges/fills holes with these (b: it filled the base water pit).
+- `set legitMineYLevel <y>`: 72 surface (logs, indicator rocks), 64 swamps/clay/lily pads, -20..30 lush caves, -25 Cu/iron, -30 redstone, -38..-42 diamond/graphite, 38 tin (b), 18-20 Nether sulfur. Wrong level = long useless runs.
+- `set blockBreakAdditionalPenalty 6` reduces tunnelling on long gotos (b).
 ## mine
-- `mine N <ids>`: N counts all matching held items incl. junk drops -> use N 200-300 and stop by wait_idle/cancel. It stops cleanly with "Have N valid items" when N = held + visible.
-- Unseen targets -> GoalRunAwayFromMaintainY: tunnels/walks 300-1000+ blocks (wear ~1-2 pick dur per block), even when started IN a known vein. Good for discovery of common ores at the right Y; useless for visible surface targets from base.
-- Cached unreachable ores: `mine` walks toward a remembered ore, then "Unable to find any path" and cancels (b, repeatedly from the same base). Move >300 blocks to fresh area or use the surface-rock trick (ores).
-- `baritone_status` goal GoalBlock = it saw a target; GoalRunAwayFromMaintainY = nothing seen.
-- Won't mine underwater blocks (clay/mud in water). Refuses protected blocks (furnace, machines) and runs away if asked.
-- `mine stone` never completes (stone drops cobble). Logs: goto next to trees, `scan filter log radius 24`, then `mine <held+visible> <log id>`; blind `mine logs` ran 680 blocks.
-## Tools it uses
-- It uses the best pickaxe in the HOTBAR (sometimes swaps one in from inventory by itself) and burns it: a steel pick 511 -> 0 in ~15 min of travel. Keep valuable picks in main inventory and give it stone picks (cobble + sticks, ~130 blocks each, carry 3-5). No pickaxe -> it stands idle silently.
-- GT hammer in hotbar is used as a pickaxe (drops crushed ore — useful, see ores).
-- It empties a hotbar WATER BUCKET while descending (even with allowWaterBucketFall false): keep buckets in main inventory.
+- `mine N <ids>`: N counts held matching items incl. junk drops -> it may stop at once (a: counted 128 deepslate dust). Use N 2000 and stop with baritone_stop.
+- Unseen targets -> GoalRunAwayFromMaintainY: runs 300-5000 blocks at that Y, through caves and UNDER OCEANS (a drowned; aquifers flood tunnels). Start far from oceans; watch alerts.
+- Cached unreachable ores: walks toward them then "Unable to find any path". Move 300+ blocks away.
+- Won't mine blocks touching fluid (natural obsidian, underwater clay/mud). Refuses machines.
+- Legit `mine` burns picks fast: diamond pick ~100 dur per 2 min in deepslate; iron ~250 blocks; stone ~130. Carry spares + table + logs; it silently idles with no pick (and uses the GT hammer, which yields crushed ore).
+- Logs: in jungle canopy/vines it gets stuck; use open forest or break_block trunks.
 ## goto
-- Long gotos from underground may do nothing (0 moved): do a short hop first, then `goto X Z` (GoalXZ) — 930-1400 blocks in ~8 min worked. Climb out of deep mines in 30-50 block steps; `surface` fails under water.
-- goto into/through water: it dives and you drown. Never goto underwater targets; after any water trouble `move jump 2-3s` (+forward).
-- Long gotos through dark caves killed a 3x in lava. Prefer surface routes; watch HP.
-- Mangrove swamps trap it (roots/leaves in water): break leaves at head, repeat `move <dir> jump` (4 s per call) to land.
-- goto to a BLOCK position breaks that block; target air. It leaves scaffold blocks in structures (broke PBF formation).
-- A new `goto` overrides a running `mine`.
+- Long gotos (>200 blocks) sometimes stop idle silently: re-issue in ~80-150 block hops. Long vertical gotos stall: hop ~12-14 y at a time (b). `surface` fails in caves/under water.
+- Over water: `goto x y z` (GoalBlock) DIVES to the seabed -> drowning. Use `goto x z` (GoalXZ) which mostly swims at the surface, but it still dips: on each drowning alert baritone_stop + `move jump`. b crossed an ocean by waiting through alerts; risky.
+- Escaping flooded tunnels: short diagonal-up GoalBlocks (x+6 y+7 z+6) worked; straight-up goto failed (a).
+- Dark caves: long gotos through them led to lava (a HP 20->13; older run 3 deaths). b fell to death 3x on gotos near a deep shaft (cause unknown). Prefer surface routes.
+- goto a block position breaks that block. A new goto overrides a running mine.
 ## sel (building/clearing)
-- `sel 1 x y z`, `sel 2 x y z`, then `sel fill <block>` / `sel walls <block>` / `sel cleararea`. Placed a PBF ring layer in 4 s; fill+cleararea turns clay blocks into balls. 1-wide areas are reliable; 2-wide got stuck.
-- `goto <block>` / `find` / `goto water` are refused by the arena.
+- Selections accumulate until cleared and `sel fill/walls/cleararea` apply to ALL stored selections: both pair-10h-2 runs wrecked base/PBF with a selection left from episode 1. Since then the arena clears selections at each episode start; within an episode still `sel clear` before `sel 1`.
+- `sel 1 x y z`, `sel 2 x y z`, `sel fill <block>` / `sel walls <block>` / `sel cleararea`: PBF layer in seconds; cleared a 4x3x5 room in 2 min; cleararea digs from where you stand (wait_idle says stuck but it works).
+- It uses the best pickaxe in the HOTBAR, may swap items into the hotbar and place hotbar blocks; it empties hotbar water buckets. Keep valuables/buckets in main inventory.
+- `goto <block name>` / `find` / `goto water` refused by the arena.

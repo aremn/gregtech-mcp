@@ -1,21 +1,22 @@
 # Ores, resources and how to find them (GTCEu Modern pack)
 ## Ids and smelting
-- Block ids: gtceu:<mat>_ore + variants gtceu:{deepslate,tuff,granite,diorite,andesite,netherrack,blackstone,basalt}_<mat>_ore. Use gtceu ids in `mine` (minecraft:redstone_ore found nothing).
-- Smelting: chalcopyrite/malachite/raw copper -> Cu ingot; raw cassiterite -> 2 tin; raw tin -> tin; PYRITE and all raw iron ores (goethite, hematite, limonite, magnetite) -> iron ingot 1:1; raw coal -> 2 coal; raw redstone -> ~3-4 redstone; raw sulfur -> 1 sulfur dust; gtceu:raw_diamond -> diamond.
-- Mining with the GT HAMMER as pickaxe drops CRUSHED ORE, which smelts 1:1 to ingots (a: 73 crushed chalcopyrite in 3 min; hammer wears fast).
-- GT ores drop junk (stone/deepslate dust, 60+/trip) -> inventory fills -> Baritone "stuck" and drops lost. 5+ free slots before trips.
-## Ore grid (quest book "Ore Generation", b verified)
-- Veins sit at the CENTER of chunks whose chunk X and chunk Z are both ≡ 1 mod 3 (..., -5, -2, 1, 4, 7, ...); block center = chunk*16+8 (x = ..., -40, 8, 56, 104, ... every 48 blocks). Usually 2 per center: stone layer and deepslate layer. Vein ~7 tall. Many centers are empty (caves/air ate them).
-- Blind shaft probing cost b 22 probes / ~90 min for 0 tin. Don't.
-## SURFACE-ROCK TRICK (best finder, b ep11/ep14)
-- Veins leave gtceu:<mat>_indicator rocks on the surface above them. `set legitMineYLevel 72`, then `mine 300 gtceu:<mat>_indicator <ore ids>`: Baritone walks the surface, breaks rocks it sees (tiny dust drops) -> dig straight down there; vein ~25-100 blocks below. Found tin (100 blocks from base) after all else failed, and diamond (2300 blocks away, ~12 min). Also walks into forests/rubber/sugar cane if those ids are in the list.
+- Block ids: gtceu:<mat>_ore + variants gtceu:{deepslate,tuff,granite,diorite,andesite,netherrack,blackstone,basalt}_<mat>_ore. Use gtceu ids in `mine` (vanilla minecraft:iron_ore etc. rejected/found nothing). Iron ore id: gtceu:yellow_limonite_ore (not limonite).
+- Drops: raw_chalcopyrite, minecraft:raw_copper, minecraft:raw_iron, raw pyrite, raw magnetite... all smelt 1:1 (pyrite -> iron). Raw cassiterite -> 2 tin; raw_cassiterite_sand -> 2 tin; raw tin -> 1. Raw coal -> 2 coal (raw coal is not fuel). Raw redstone -> 5 redstone. Raw sulfur -> sulfur dust. gtceu:raw_diamond -> diamond.
+- Pickaxe needed for raw ores. GT HAMMER mining gives crushed ore: metal crushed ores smelted 1:1 in an older run; crushed redstone is useless early (b). Use an iron pick on redstone.
+- Macerator raw pyrite -> 2 crushed + 14% sulfur (viewer; not a real sulfur source).
+- GT ores drop stone/deepslate dust junk -> keep 5+ free slots; junk chest.
+## Ore grid
+- Veins at centers of chunks with chunkX, chunkZ ≡ 1 mod 3 (block x/z = ..., -40, 8, 56, ... every 48; a saw offsets like -552/-600/-504 so verify locally). Stone + deepslate layer per center; many empty. Blind shaft probing = waste.
+## Finders (what worked)
+- UNDERGROUND runaway `mine` at the right legitMineYLevel is the most reliable finder: Cu/iron/pyrite at -20..-25 (2-5 min, every run); diamond/graphite/coal at -38..-42 (2-6 min in both pair-10h-2 runs: 22-55 raw diamond + ~30 raw coal); redstone -30 (a: 64 raw in one run); tin/cassiterite at 38 (b: 2.5 min, dripstone caves y35-56). DANGER: runaway tunnels go under oceans -> start far inland (see mistakes).
+- SURFACE-ROCK trick: `set legitMineYLevel 72`, `mine 2000 gtceu:<mat>_indicator <ore ids>` walks the surface breaking indicator rocks (tiny dust) and mines exposed ores. a: coal vein 356 raw coal (920 blocks, ~5 min), cassiterite sand vein 102 raw (~8 min), redstone rocks (b: 135 tiny). Failed in snowy peaks/ocean (b tin). Check inventory for tiny_<mat>_dust every ~2-3 min: it silently broke a diamond rock once and the spot was unknown.
+- Blind `mine` for rare ores from a base with cached unreachable targets ping-pongs ("Unable to find any path"). Move 300+ blocks away first.
 ## Per resource
-- Copper/iron/pyrite/redstone: legitMineYLevel -25 finds chalcopyrite/pyrite/iron veins within minutes (5 runs). Redstone veins y-15..-45.
-- Tin: cassiterite veins (tin_ore + cassiterite_ore) y16-42 in 10h runs; `mine` at legitMine 14 found one in a (2 calls, 700 blocks). Or quest 32 tin.
-- Coal: gtceu coal veins y5-32; big veins give 140-250 raw coal in minutes.
-- Diamonds: only gtceu diamond ore inside graphite veins (y-31..-44). a: `mine <diamond ids>` at legitMine -54 found one in ~10 min (later a rich vein: 33 raw). b: blind y-54 tunnels failed; surface-rock trick found one. Don't add graphite to lists unless hunting diamonds.
-- Obsidian: natural at y-54 (`mine 10 minecraft:obsidian` at legitMine -54, found in 2 min in b) or cast: water poured next to a lava pool. GT steel pickaxe harvests obsidian (heldCanHarvest true). Obsidian over lava = crust: drops fall in lava.
-- Sulfur: Nether only in practice (see nether). Blazes/magma cubes drop sulfur dust.
-- Rubber trees (gtceu:rubber_log) in forest/jungle/swamp; Baritone-mined rubber logs drop sticky resin (~1 per log). a: `mine 40 gtceu:rubber_log` near a forest -> 51 logs + 42 resin in 6 min.
-- Sugar cane: river/lake banks; b walked 900 blocks for 64. Gravel: `mine gravel` at legitMine 45.
-- Clay/mud: see steel-pbf.
+- Coal: gtceu coal veins (surface-exposed ones at y48-69 found by the surface trick) + graphite veins contain coal. Need ~200+ for PBF.
+- Tin: quest 32 Sn; cassiterite/tin veins y16-56; cassiterite sand veins near surface.
+- Diamonds: inside graphite veins y-31..-51 (see finder).
+- Obsidian: see nether (cast; Baritone `mine obsidian` failed in pair-10h-2-a every time because natural obsidian touches fluid).
+- Sulfur: Nether only in practice.
+- Rubber trees: `mine 60 gtceu:rubber_log` at legitMine 72 near a forest -> 35 logs + 27 resin in 4 min (a), 75 logs + 69 resin (b, with redstone indicator list). Gets stuck in jungle vines/canopy.
+- Sugar cane: river/lake banks inland; NOT found by a in 4000+ blocks around an ocean-ringed jungle. Scout early (lv-path).
+- Clay/mud/terracotta: see steel-pbf. Sand: beaches. Water: 2 buckets -> 2x2 pool; breaking minecraft:ice gives a source.

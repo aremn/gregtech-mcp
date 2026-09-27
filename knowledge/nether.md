@@ -1,9 +1,13 @@
-# Nether trip (both pair-10h-1 runs did it; ~40-60 min total incl. obsidian)
-- Why: SULFUR for rubber (rubber ingot = 3 raw rubber dust + 1 sulfur). Need ~40+.
-- Portal: 10 obsidian (corners optional); interior 2x3 is enough. Obsidian sources: see ores. Casting: empty bucket on a lava source -> lava bucket; pour on dry ground, pour water beside -> obsidian; take water back. Aim buckets at a solid block's top face (aiming at fluid "passes").
-- Mine obsidian with GT steel pickaxe (4 steel: steel plate + 2 steel + file + hammer + 2 sticks). Baritone `mine N minecraft:obsidian` works; manual break_block may time out.
-- Flint & steel = small steel gear (2 steel rods + steel plate + hammer + wire cutter) + flint + small steel spring (saw + file + steel rod + wire cutter).
-- Frame by hand: use_block needs the target face visible -> pillar up 2 blocks (Baritone goto y+2). Baritone reshuffles the hotbar: check `holding` before each placement. Enter with `move forward 0.3` + `wait 5`.
-- Sulfur: in the Nether `set legitMineYLevel 18-20`, `mine 64 gtceu:netherrack_sulfur_ore gtceu:blackstone_sulfur_ore gtceu:basalt_sulfur_ore` (+ pyrite/sphalerite ids) -> vein in 90 s-3 min; 66-88 raw sulfur per trip. Mining at y15 without the right ids ran 250 blocks and found nothing (a).
-- Note the portal coords on both sides; bring spare picks, planks for a table, food.
-- Junk disposal: throw items into the portal (face it, click_slot mode throw in inventory) — they are gone for good.
+# Nether trip (pair-10h-1 a/b, pair-10h-2-a)
+- Why: SULFUR for rubber ingots (3 raw rubber dust + 1 sulfur). Need ~20-40.
+- Flint & steel = small steel gear (2 steel rods + steel plate + hammer + wire cutter) + flint + small steel spring (saw + file + steel rod + wire cutter). Flint = mortar + gravel.
+## Obsidian (10 needed)
+- Natural: `mine obsidian` at legitMine -54 worked once (pair-10h-1-b) but in pair-10h-2-a ALWAYS "Unable to find any path" (obsidian next to fluid). Don't count on it.
+- CASTING THAT WORKS (a, 11 obsidian in ~15 min): stand on SOLID floor, dig a 1-deep pit next to you; empty bucket on a lava source -> lava bucket; use_item lava aimed at the pit floor's top face; water bucket aimed at the far wall face just above the pit (water flows onto the lava -> obsidian); pick the water back up immediately; break the obsidian (diamond pick ~194 ticks); step into the pit to collect. Keep 1+ FREE inventory slot. 3 buckets help.
+- DON'T: break blocks beside a dark lava pool (lava flows in -> death); make obsidian on top of a lava pool (the drop falls into lava). Aim water at a floor top face at y = blockTop (e.g. -54.99); aiming at a wall can put the source in your own head cell. use_block with a bucket returns "pass"; use use_item.
+## Portal
+- Frame with Baritone (a): `sel clear`, then sel 1/2 for bottom (2), each side column (3), top (2), `sel fill minecraft:obsidian` each (sel clear between). Light: flint&steel use_block on the bottom obsidian's top face. Enter: goto an interior cell + `wait 6`.
+- By hand: use_block needs a visible face; pillar up; check `holding` (Baritone reshuffles hotbar).
+## Sulfur
+- Nether `set legitMineYLevel 18-20`, `mine 2000 gtceu:netherrack_sulfur_ore gtceu:blackstone_sulfur_ore gtceu:basalt_sulfur_ore` -> 64-88 raw sulfur in ~4 min (3 runs). Raw sulfur smelts to sulfur dust.
+- Note portal coords both sides. Junk: throw into the portal to delete it.

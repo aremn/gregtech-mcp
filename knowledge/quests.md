@@ -1,15 +1,17 @@
-# Quest rewards that save work (quest_submit <id>; chains must be done in order; ids verified pair-5h-1, pair-10h-1)
+# Quest rewards that save work (quest_submit <id>; chains in order; ids verified pair-5h-1, pair-10h-1, pair-10h-2)
 - Welcome 25289F9E8AE01C29 (checkmark) -> The Beginning of it All 0EAF2C5B5EB755C5 (needed before Iron quest).
-- "Charcoal?" 36DD94945D5B4A80: HOLD 48 logs -> 16 COAL.
+- "Charcoal?" 36DD94945D5B4A80: HOLD 48 logs -> 16 COAL (both pair-10h-2 runs, ep1).
 - "Iron, Iron, Iron!" 1ECBA1CBFFB9F625: hold any raw iron ore -> 32 RAW MAGNETITE.
-- "STOP! Hammer time!" 7DEB73FD649BDFB6: hammer -> iron plate. "Important Tools" 2001CB4968D3E0A2: wrench + file + saw held.
-- "Onwards to the Age of Bronze!" 45969FFBF88F4FBB: hold 32 Cu OR Sn ingots -> choice 0 = 32 Cu, 1 = 32 Sn.
+- "STOP! Hammer time!" 7DEB73FD649BDFB6. "Important Tools" 2001CB4968D3E0A2: wrench + file + saw held.
+- "Onwards to the Age of Bronze!" 45969FFBF88F4FBB: hold 32 Cu OR Sn -> choice 0 = 32 Cu, 1 = 32 Sn (tin solved early in b).
 - "Bronze Age? No, Steam Age!" 315DBB3B23F95E0D: hold 24 bronze -> 32 clay balls.
-- "Steam Machine Behaviour" 03DBF1961AE21C76 -> 4 bronze dust. Steam alloy smelter quest gave 8 bronze plates (b).
-- "Steam Compressor" 07415D6305C3B1D2 -> BLOCK OF WROUGHT IRON (compressor must be IN INVENTORY: claim before placing it).
-- "Steam Macerator" 1C50A758A1DE25CB -> 32 clay dust.
-- PBF quest 40DE888E6025C646 wants 32 firebricks HELD (not consumed) -> 128 oak logs. Not worth delaying the PBF.
-- "Gettin' Shaded under a Rubber Tree" 5193DD03C0742548: 8 rubber saplings -> sticky resin. Sticky Resin (hold 32) -> 24 redstone.
-- "Journey to the Nether" 7CAD6FF241A827F7 -> "S is for Sulfur" 236C886D50A99785 (hold 16 sulfur; reward incl. fire resistance potions).
-- LV quests: Rubbering up 77EA56D16A9B3BFC (8 rubber sheets), Electronics #1-#4 (#4 = +1 circuit +1 hull), see lv-path.
-- General: claim quests whose item must be HELD before you place/consume that item. Rewards DROP on the ground if the inventory is full.
+- "Steam Machine Behaviour" 03DBF1961AE21C76 -> 4 bronze dust. Steam alloy smelter quest -> 8 bronze plates.
+- "Steam Compressor" 07415D6305C3B1D2 -> BLOCK OF WROUGHT IRON (claim while the compressor is in inventory, before placing).
+- "Steam Macerator" 1C50A758A1DE25CB -> 32 clay dust (claim before placing).
+- PBF quest 40DE888E6025C646: 32 firebricks HELD -> 128 oak logs; unlocks Nether + Malding chains.
+- "Early Investments" 62212F2B51AC779E: hold 64 redstone, 24 Ni/Pb/Ag, 8 diamonds (not consumed) -> 128 clay, 128 sand... too expensive early.
+- Sticky Resin (hold 32) -> 24 redstone. Rubber saplings quest 5193DD03C0742548.
+- "Journey to the Nether" 7CAD6FF241A827F7 (actually enter) -> "S is for Sulfur" 236C886D50A99785 (hold 16).
+- Malding 22997534983F6812 (3 molds, needs PBF quest) -> "Glass, at last!" 249374557D095913 -> Steam Extractor 1436DB89E21264F3 (HP extractor) -> Rubbering up 77EA56D16A9B3BFC. Electronics #1-#4 see lv-path.
+- The book's graphite-vein page: graphite vein = graphite + diamond + coal.
+- Claim held-item quests before placing/consuming. Rewards drop on the ground if inventory is full.
