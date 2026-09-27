@@ -6,7 +6,7 @@
     python -m arena pair --id <pair> ...  two parallel runs (slots 1 and 2)
     python -m arena stop <run-id|pair>  end a running run (or both runs of a pair) cleanly
     python -m arena game up|down|pause|resume|lock|unlock
-    python -m arena deploy              build the mod and install it into the instance
+    python -m arena deploy [--build-only]  build the mod and install it into the instances (no game running)
     python -m arena publish <run-id>    copy a finished run's public artifacts into runs/
     python -m arena retro <run-id|pair> the Player distils the run(s) into a knowledge-base draft
     python -m arena retro-apply <run-id>  copy the reviewed draft into knowledge/
@@ -60,7 +60,7 @@ def check_isolation(cfg, model: str) -> bool:
 PUBLISH_FILES = ["run.json", "summary.json", "protocol.jsonl", "orchestrator.log", "episodes/*.jsonl", "memory/*.md"]
 
 
-def deploy(cfg):
+def deploy(cfg, build_only: bool = False):
     mod = config_mod.ROOT / "mod"
     env = dict(os.environ)
     if cfg.java_home:
@@ -75,6 +75,13 @@ def deploy(cfg):
             args += [f"-D{scheme}.proxyHost={u.hostname}", f"-D{scheme}.proxyPort={u.port}"]
     subprocess.run(args, cwd=mod, env=env, check=True)
     jar = max((mod / "build" / "libs").glob("arena-*.jar"), key=lambda p: p.stat().st_mtime)
+    if build_only:
+        print(f"built {jar}")
+        return
+    from . import desktop
+    running = [s for s in config_mod.slots() if desktop.listener_pid(config_mod.load(s).api_port)]
+    if running:
+        raise SystemExit(f"built {jar.name}, not installed: a game is running in slot(s) {running} (a run?)")
     for slot in config_mod.slots():
         mods = config_mod.load(slot).game_dir / "mods"
         for old in mods.glob("arena-*.jar"):
@@ -180,7 +187,8 @@ def main():
     ra = sub.add_parser("retro-apply")
     ra.add_argument("run_id")
 
-    sub.add_parser("deploy")
+    dp = sub.add_parser("deploy")
+    dp.add_argument("--build-only", action="store_true", help="build the jar, do not install it")
     pb = sub.add_parser("publish")
     pb.add_argument("run_id")
 
@@ -222,7 +230,7 @@ def main():
         from .retro import apply
         apply(cfg, args.run_id)
     elif args.cmd == "deploy":
-        deploy(cfg)
+        deploy(cfg, args.build_only)
     elif args.cmd == "publish":
         publish(cfg, args.run_id)
     elif args.cmd == "game":
