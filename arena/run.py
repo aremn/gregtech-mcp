@@ -302,6 +302,7 @@ class Run:
                               transcript, should_stop, on_text=self.hud_intent, effort=self.opts.effort)
             self.game.pause()
             self.record_episode(episode, res)
+            self.restart_client_if_asked()
             if res.init.get("model") and "model_resolved" not in self.run_meta:
                 self.run_meta["model_resolved"] = res.init["model"]
                 self.run_meta["claude_code_version"] = res.init.get("claude_code_version")
@@ -366,6 +367,25 @@ class Run:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
         self.log(f"episode {n} ended after {res.seconds / 60:.1f} min, {res.tool_calls} tool calls, "
                  f"exit {res.exit_code}, stop {res.stopped_by}")
+
+    def restart_client_if_asked(self):
+        """`arena restart-client <run> [--install]`: between two episodes, a fresh client, optionally with the mod
+        built meanwhile (so a tool fix need not wait for the end of a long run). Not counted as active time."""
+        request = self.paths.root / "restart_client"
+        if not request.exists():
+            return
+        install = request.read_text(encoding="utf-8").strip() == "install"
+        request.unlink()
+        self.log("restarting the client on request" + (" with the newly built mod" if install else ""))
+        self.game.kill()
+        time.sleep(5)
+        if install:
+            from .__main__ import install_mod
+            self.log(install_mod(self.cfg))
+        self.game.ensure_running(on_window=self.recorder.start, env=self.recorder.launch_env())
+        self.game.load_world(self.world)
+        self.game.pause()
+        self.follow_window()
 
     def recover(self):
         self.log("game unreachable: restarting the client and reloading the world")

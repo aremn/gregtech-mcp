@@ -5,6 +5,7 @@
     python -m arena verify <protocol.jsonl>
     python -m arena pair --id <pair> ...  two parallel runs (slots 1 and 2)
     python -m arena stop <run-id|pair>  end a running run (or both runs of a pair) cleanly
+    python -m arena restart-client <run-id> [--install]  new client (and mod) between two episodes
     python -m arena game up|down|pause|resume|lock|unlock
     python -m arena deploy [--build-only]  build the mod and install it into the instances (no game running)
     python -m arena publish <run-id>    copy a finished run's public artifacts into runs/
@@ -74,7 +75,7 @@ def deploy(cfg, build_only: bool = False):
         for scheme in ("http", "https"):
             args += [f"-D{scheme}.proxyHost={u.hostname}", f"-D{scheme}.proxyPort={u.port}"]
     subprocess.run(args, cwd=mod, env=env, check=True)
-    jar = max((mod / "build" / "libs").glob("arena-*.jar"), key=lambda p: p.stat().st_mtime)
+    jar = built_jar()
     if build_only:
         print(f"built {jar}")
         return
@@ -83,11 +84,21 @@ def deploy(cfg, build_only: bool = False):
     if running:
         raise SystemExit(f"built {jar.name}, not installed: a game is running in slot(s) {running} (a run?)")
     for slot in config_mod.slots():
-        mods = config_mod.load(slot).game_dir / "mods"
-        for old in mods.glob("arena-*.jar"):
-            old.unlink()
-        shutil.copy2(jar, mods / jar.name)
-        print(f"installed {jar.name} into {mods} (restart the game to load it)")
+        print(install_mod(config_mod.load(slot), jar))
+
+
+def built_jar() -> Path:
+    return max((config_mod.ROOT / "mod" / "build" / "libs").glob("arena-*.jar"), key=lambda p: p.stat().st_mtime)
+
+
+def install_mod(cfg, jar: Path | None = None) -> str:
+    """Copies the built mod jar into one slot's instance; the game of that slot must not be running."""
+    jar = jar or built_jar()
+    mods = cfg.game_dir / "mods"
+    for old in mods.glob("arena-*.jar"):
+        old.unlink()
+    shutil.copy2(jar, mods / jar.name)
+    return f"installed {jar.name} into {mods} (restart the game to load it)"
 
 
 def pair(cfg, pair_id: str, rest: list[str]):
@@ -180,6 +191,9 @@ def main():
     v = sub.add_parser("verify")
     v.add_argument("protocol", type=Path)
 
+    rc = sub.add_parser("restart-client", help="restart a running run's game client between episodes")
+    rc.add_argument("run_id")
+    rc.add_argument("--install", action="store_true", help="install the mod built by `deploy --build-only` first")
     st = sub.add_parser("stop")
     st.add_argument("run_id")
 
@@ -216,6 +230,13 @@ def main():
         pair(cfg, args.id, rest)
     elif args.cmd == "check-isolation":
         sys.exit(0 if check_isolation(cfg, args.model) else 1)
+    elif args.cmd == "restart-client":
+        target = cfg.runs_root / args.run_id
+        if not target.exists():
+            raise SystemExit(f"no run {args.run_id} in {cfg.runs_root}")
+        (target / "restart_client").write_text("install" if args.install else "", encoding="utf-8")
+        print(f"after its current episode {args.run_id} restarts its client"
+              + (f" with {built_jar().name} from mod/build/libs" if args.install else ""))
     elif args.cmd == "stop":
         target = cfg.runs_root / args.run_id
         if not target.exists():
