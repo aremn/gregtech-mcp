@@ -160,6 +160,8 @@ def main():
                    help="reasoning effort of the Player's sessions (default: the CLI's)")
     r.add_argument("--seed", default="")
     r.add_argument("--difficulty", default="peaceful")
+    r.add_argument("--rules", choices=["pack", "strict"], default="pack",
+                   help="pack: the pack author's allowances (keepInventory, teleport to own marks); strict: neither")
     r.add_argument("--model", default="claude-opus-5-5")
     r.add_argument("--episode-actions", type=int, default=150)
     r.add_argument("--plan-min", type=int, default=30,

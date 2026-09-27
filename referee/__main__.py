@@ -110,7 +110,8 @@ def main():
     if protocol.seq == 0:
         protocol.write("run_start", run=run["id"], commit=run["commit"], dirty=run["dirty"],
                        category=run["category"], world=run["world"], seed=run["seed"],
-                       difficulty=run["difficulty"], budget_min=run["budget_min"], model=run["model"])
+                       difficulty=run["difficulty"], budget_min=run["budget_min"], model=run["model"],
+                       rules=run.get("rules", "strict"))
 
     while not stop_file.exists():
         snap = snapshot(args.port)
@@ -135,6 +136,19 @@ def main():
             problems.append("cheats enabled on the world")
         if snap["difficulty"] != run["difficulty"]:
             problems.append(f"difficulty is {snap['difficulty']}")
+        # The "pack" rules take the pack author's allowances: keepInventory and teleports to the player's own marks
+        # (the mod refuses any other target); under "strict" neither is allowed.
+        pack = run.get("rules", "strict") == "pack"
+        if snap.get("keepInventory", False) != pack:
+            problems.append(f"keepInventory is {snap.get('keepInventory')} under {run.get('rules', 'strict')} rules")
+        for entry in snap.get("teleports", []):
+            if entry["n"] <= state.get("teleports_seen", 0):
+                continue
+            state["teleports_seen"] = entry["n"]
+            if entry["type"] == "teleport" and not pack:
+                problems.append(f"teleport under strict rules: {entry['detail']}")
+            else:
+                protocol.write(entry["type"], detail=entry["detail"], game_time=snap["gameTime"])
         for cmd in snap["commands"][commands_seen:]:
             problems.append(f"command executed: {cmd}")
         commands_seen = len(snap["commands"])

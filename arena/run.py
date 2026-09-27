@@ -31,6 +31,15 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
+# What the Player is told about the ruleset (docs/RULES.md).
+RULES_NOTE = {
+    "pack": ("Rules: as the pack's author allows, keepInventory is on (you keep your items when you die) and you may "
+             "teleport to your own marks (`set_home`, `teleport`: home, death point, spawn, places you have been, "
+             "veins on your map)."),
+    "strict": "Rules: strict (no keepInventory, no teleport): when you die your items stay where you died.",
+}
+
+
 class Run:
     def __init__(self, cfg: Config, opts):
         self.cfg = cfg
@@ -65,7 +74,7 @@ class Run:
         if with_knowledge:
             shutil.copytree(ROOT / "knowledge", self.paths.knowledge, dirs_exist_ok=True)
         run = {
-            "id": self.id, "world": self.world, "category": self.opts.category,
+            "id": self.id, "world": self.world, "category": self.opts.category, "rules": self.opts.rules,
             "official": not dirty and not self.opts.dev,
             "commit": git("rev-parse", "HEAD"), "dirty": dirty,
             "knowledge_commit": git("log", "-1", "--format=%H", "--", "knowledge") if with_knowledge else None,
@@ -76,7 +85,7 @@ class Run:
             "started": datetime.now().astimezone().isoformat(timespec="seconds"),
         }
         (self.paths.root / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
-        write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, with_knowledge)
+        write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, with_knowledge, rules=self.opts.rules)
         self.with_knowledge = with_knowledge
         self.planned = False
         self.run_meta = run
@@ -91,7 +100,8 @@ class Run:
             time.sleep(5)
         self.game.ensure_running(on_window=self.recorder.start, env=self.recorder.launch_env())
         self.follow_window()
-        res = self.game.create_world(self.world, self.opts.seed, self.opts.difficulty)
+        res = self.game.create_world(self.world, self.opts.seed, self.opts.difficulty,
+                                     keep_inventory=self.opts.rules == "pack")
         self.run_meta["seed_value"] = res.get("seed")
         (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
         self.game.pause()
@@ -156,6 +166,7 @@ class Run:
             f"Episode {n}.",
             f"Active time used: {active_s / 60:.0f} of {self.opts.budget_min} minutes.",
             f"Milestones reached: {reached}.",
+            RULES_NOTE[self.opts.rules],
             start,
         ])
 
@@ -167,14 +178,16 @@ class Run:
             budget=self.opts.budget_min, plan_min=self.opts.plan_min,
             milestones="\n".join(f"- {m['id']}: {m['name']}" for m in milestones),
             knowledge=("A knowledge base written by earlier Players in this pack is available (`knowledge_list`, "
-                       "`knowledge_read`)." if self.with_knowledge else "There is no knowledge base in this category."))
+                       "`knowledge_read`)." if self.with_knowledge else "There is no knowledge base in this category.")
+            + " " + RULES_NOTE[self.opts.rules])
 
     def plan(self) -> float:
         """Episode 0: with the game paused, the Player reads the quest book (and the knowledge base) and writes
         a plan into its notes. Its time counts as active time. Returns the seconds used."""
         if self.opts.plan_min <= 0:
             return 0.0
-        write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, planning=True)
+        write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, planning=True,
+                         rules=self.opts.rules)
         self.write_status(0, 0.0)
         cap_s = self.opts.plan_min * 60
         started = time.monotonic()
@@ -195,7 +208,7 @@ class Run:
         res = run_episode(self.cfg, self.paths, self.opts.model, self.planning_prompt(), transcript, should_stop,
                           on_text=self.hud_intent, effort=self.opts.effort)
         self.record_episode(0, res)
-        write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge)
+        write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, rules=self.opts.rules)
         strategy = self.paths.notes / "strategy.md"
         if strategy.exists():
             # Kept for the retro: the plan as it was before the run met reality.

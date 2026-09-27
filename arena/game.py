@@ -117,9 +117,11 @@ class Game:
         s = self.api("GET", "/ping")
         return bool(s and s.get("inWorld"))
 
-    def create_world(self, world: str, seed: str, difficulty: str, timeout: float = 600) -> dict:
+    def create_world(self, world: str, seed: str, difficulty: str, timeout: float = 600,
+                     keep_inventory: bool = False) -> dict:
         self.wait("title screen", self.at_title, 180)
-        res = self.api("POST", "/world/create", {"world": world, "seed": seed, "difficulty": difficulty})
+        res = self.api("POST", "/world/create", {"world": world, "seed": seed, "difficulty": difficulty,
+                                                 "keepInventory": keep_inventory})
         if not res or not res.get("ok"):
             raise RuntimeError(f"world creation refused: {res}")
         self.wait("world to load", self.in_world, timeout, every=3)
