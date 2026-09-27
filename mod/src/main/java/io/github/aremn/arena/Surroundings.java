@@ -138,8 +138,13 @@ final class Surroundings {
     private static boolean seen(Minecraft mc, LocalPlayer p, Vec3 eye, BlockPos pos) {
         Vec3 target = Vec3.atCenterOf(pos);
         // Water and lava are seen at their surface: the ray must be able to stop on fluids for them.
-        boolean fluid = !mc.level.getBlockState(pos).getFluidState().isEmpty();
-        BlockHitResult hit = mc.level.clip(new ClipContext(eye, target, ClipContext.Block.VISUAL,
+        BlockState state = mc.level.getBlockState(pos);
+        boolean fluid = !state.getFluidState().isEmpty();
+        // Plants (sugar cane, flowers, saplings, crops) have no collision, so the visual ray went through them and
+        // they were never listed; for them the ray stops on their outline, as the eye does.
+        boolean plant = !fluid && state.getCollisionShape(mc.level, pos).isEmpty();
+        BlockHitResult hit = mc.level.clip(new ClipContext(eye, target,
+                plant ? ClipContext.Block.OUTLINE : ClipContext.Block.VISUAL,
                 fluid ? ClipContext.Fluid.ANY : ClipContext.Fluid.NONE, p));
         return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos);
     }

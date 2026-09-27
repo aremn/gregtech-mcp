@@ -79,6 +79,12 @@ final class ArenaServer {
                 String mode = body.has("mode") ? body.get("mode").getAsString() : "pickup";
                 return onClient(() -> ScreenControl.click(slot, button, mode));
             });
+            route(http, "/screen/transfer", true, body -> {
+                String item = body.has("item") ? body.get("item").getAsString() : "";
+                String direction = body.has("direction") ? body.get("direction").getAsString() : "in";
+                boolean hotbar = body.has("includeHotbar") && body.get("includeHotbar").getAsBoolean();
+                return onClient(() -> ScreenControl.transfer(item, direction, hotbar));
+            });
             route(http, "/screen/click_tank", true, body -> {
                 int tank = (int) num(body, "tank", 0);
                 int button = (int) num(body, "button", 0);
@@ -124,13 +130,22 @@ final class ArenaServer {
             });
             route(http, "/respawn", true, body -> onClient(ActionControl::respawn));
             // Travel the pack allows (/sethome, /back, minimap waypoint teleport), limited to the player's own marks.
-            route(http, "/home", true, body -> Teleports.setHome());
+            route(http, "/home", true, body -> Teleports.setMark("home", false));
+            route(http, "/mark", true, body -> Teleports.setMark(str(body, "name"),
+                    body.has("remove") && body.get("remove").getAsBoolean()));
+            route(http, "/marks", false, body -> Teleports.listMarks());
             route(http, "/teleport", true, body -> {
                 String to = str(body, "to");
                 Integer x = body.has("x") ? (int) num(body, "x", 0) : null;
                 Integer y = body.has("y") ? (int) num(body, "y", 0) : null;
                 Integer z = body.has("z") ? (int) num(body, "z", 0) : null;
                 return Teleports.teleport(to, x, y, z);
+            });
+            route(http, "/chunks", true, body -> {
+                String action = body.has("action") ? body.get("action").getAsString() : "list";
+                int radius = (int) num(body, "radius", 0);
+                requireMod("ftbchunks", () -> null);
+                return ChunkLoads.apply(action, radius);
             });
             route(http, "/trash", true, body -> {
                 int slot = (int) num(body, "slot", -1);
@@ -179,6 +194,10 @@ final class ArenaServer {
             route(http, "/veins", false, body -> {
                 int radius = (int) Math.max(16, Math.min(num(body, "radius", 512), 10000));
                 return onClient(requireMod("gtceu", () -> GtVeins.near(radius)));
+            });
+            route(http, "/map", false, body -> {
+                int radius = (int) num(body, "radius", 128);
+                return onClient(() -> SurfaceMap.render(radius));
             });
             route(http, "/item", false, body -> {
                 String id = str(body, "item");

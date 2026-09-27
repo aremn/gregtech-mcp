@@ -383,21 +383,35 @@ async def trash_item(slot: int, count: int | None = None) -> dict[str, Any]:
     return await _call("POST", "/trash", json=body)
 
 
+async def set_mark(name: str, remove: bool = False) -> dict[str, Any]:
+    """Name the place where you stand, like a map waypoint (e.g. "home", "clay pit"); `teleport` to that name brings you
+    back. `remove=True` deletes the mark. Up to 50 marks."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/mark", json={"name": name, "remove": remove})
+
+
 async def set_home() -> dict[str, Any]:
-    """Set your home where you stand (like /sethome); `teleport` to "home" brings you back."""
+    """Same as set_mark("home")."""
     if (refused := _gate()) is not None:
         return refused
     return await _call("POST", "/home")
 
 
+async def marks() -> dict[str, Any]:
+    """Your named marks and your last death point."""
+    return await _call("GET", "/marks")
+
+
 async def teleport(to: str, x: int | None = None, y: int | None = None, z: int | None = None) -> dict[str, Any]:
     """Teleport, as this pack allows (/home, /back, map waypoints), but only to your own marks:
-      "home"                 where you last used set_home
+      <mark name>            a place you named with set_mark (e.g. "home")
       "death"                where you last died
       "spawn"                the world spawn (on the surface)
       "visited", x y z       a place you have stood on before (within a few blocks)
       "vein", x z            a vein centre from `ore_map`; you land on the surface above it
-    Anywhere else is refused: new places are reached on foot. Baritone is stopped by the jump."""
+    Anywhere else is refused: new places are reached on foot. A spot with no floor or no room left is refused too.
+    Baritone is stopped by the jump."""
     if (refused := _gate()) is not None:
         return refused
     body: dict[str, Any] = {"to": to}
@@ -408,8 +422,47 @@ async def teleport(to: str, x: int | None = None, y: int | None = None, z: int |
 
 
 if RULES == "pack":
+    mcp.tool()(set_mark)
     mcp.tool()(set_home)
+    mcp.tool()(marks)
     mcp.tool()(teleport)
+
+
+@mcp.tool()
+async def chunk_load(action: str = "list", radius: int = 0) -> dict[str, Any]:
+    """Keep chunks loaded while you are away, as this pack's chunk map lets a player (FTB Chunks): machines, furnaces
+    and boilers in them keep running. action: "load" or "unload" the chunk you stand in plus `radius` (0-2) chunks
+    around it, or "list" them. The world allows a limited number (see `limit`)."""
+    if action != "list" and (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/chunks", json={"action": action, "radius": radius})
+
+
+@mcp.tool()
+async def transfer(item: str = "", direction: str = "in", include_hotbar: bool = False) -> dict[str, Any]:
+    """With a chest or machine open: move every stack of `item` (all items when empty) from your inventory into it
+    ("in") or out of it ("out"), like this pack's bulk shift-click. Your hotbar stays unless include_hotbar."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/screen/transfer",
+                       json={"item": item, "direction": direction, "includeHotbar": include_hotbar})
+
+
+_MAP_CALLS = 0
+MAP_CALLS_PER_EPISODE = 10
+
+
+@mcp.tool()
+async def surface_map(radius: int = 128) -> dict[str, Any]:
+    """Your world map, surface view, north up: the land you have been close enough to see within `radius` blocks
+    (32-256), one character per cell, with your marks and ore veins. At most 10 looks per episode."""
+    global _MAP_CALLS
+    if _MAP_CALLS >= MAP_CALLS_PER_EPISODE:
+        return {"ok": False, "error": f"the map was already opened {MAP_CALLS_PER_EPISODE} times this episode"}
+    _MAP_CALLS += 1
+    result = await _call("GET", "/map", params={"radius": radius})
+    result["mapLooksLeft"] = MAP_CALLS_PER_EPISODE - _MAP_CALLS
+    return result
 
 
 @mcp.tool()

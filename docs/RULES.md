@@ -11,7 +11,7 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
 - Rulesets (`--rules`, recorded in `run.json` and the protocol; results of different rulesets are not compared):
   - **pack** (default since short-24h-1): what the pack's author allows in the quest book ("Feel free to also use
     /keepInventory, /sethome, and abuse minimap teleport"), limited to the player's own marks: keepInventory is on;
-    `teleport` goes to home (`set_home`), the last death point, the world spawn, a place the player has stood on, or
+    `teleport` goes to a named mark (`set_mark`), the last death point, the world spawn, a place the player has stood on, or
     an ore vein on its map (landing on the surface). Arbitrary coordinates are refused, so new places are reached on
     foot. The Referee logs every teleport.
   - **strict** (all runs before short-24h-1): neither keepInventory nor teleport.
@@ -24,8 +24,10 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
   Commands that search blocks the Player has not seen (`find`, `goto <block>`) are refused, and the arena
   re-applies `legitMine` after every command. `mine` works only on targets in sight (about 10 blocks, line of
   sight); when there is none, the arena cancels Baritone's blind exploration: searching is the Player's job.
-- Look up recipes the way a human does in the pack's recipe viewer (including its trash slot: `trash_item`), read
-  the quest book and see the ore vein markers GregTech puts on the world map (`ore_map`).
+- Look up recipes the way a human does in the pack's recipe viewer (including its trash slot, `trash_item`), read the quest book, see the ore vein markers GregTech puts on the world map
+  (`ore_map`) and the map's surface view of land already seen (`surface_map`, at most 10 looks per episode), move
+  stacks in bulk (`transfer`, as the pack's Inventory Essentials) and keep chunks loaded with the pack's chunk map
+  (`chunk_load`, FTB Chunks, within the world's limit).
 - Keep its own notes and plans.
 
 ## Forbidden

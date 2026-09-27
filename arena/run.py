@@ -34,8 +34,8 @@ def git(*args: str) -> str:
 # What the Player is told about the ruleset (docs/RULES.md).
 RULES_NOTE = {
     "pack": ("Rules: as the pack's author allows, keepInventory is on (you keep your items when you die) and you may "
-             "teleport to your own marks (`set_home`, `teleport`: home, death point, spawn, places you have been, "
-             "veins on your map)."),
+             "teleport to your own marks (`set_mark`, `teleport`: your named marks, death point, spawn, places you "
+             "have been, veins on your map)."),
     "strict": "Rules: strict (no keepInventory, no teleport): when you die your items stay where you died.",
 }
 

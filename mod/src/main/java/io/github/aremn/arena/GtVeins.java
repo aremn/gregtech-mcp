@@ -68,6 +68,13 @@ final class GtVeins {
         return out;
     }
 
+    /** Centres (x, z) of the veins on the map within `radius` blocks, for the surface map. */
+    static java.util.List<int[]> centres(int radius) {
+        Minecraft mc = Minecraft.getInstance();
+        return GTClientCache.instance.getNearbyVeins(mc.level.dimension(), mc.player.blockPosition(), radius).stream()
+                .map(v -> new int[]{v.center().getX(), v.center().getZ()}).toList();
+    }
+
     /** A vein on the map whose centre is within 8 blocks (horizontally) of x z. */
     static boolean known(int x, int z) {
         Minecraft mc = Minecraft.getInstance();

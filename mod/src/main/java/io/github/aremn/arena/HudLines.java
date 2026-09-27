@@ -39,7 +39,14 @@ final class HudLines {
             case "/teleport" -> "teleport to " + s(req, "to") + (req.has("x") ? " " + s(req, "x")
                     + (req.has("y") ? " " + s(req, "y") : "") + " " + s(req, "z") : "")
                     + (res.has("pos") ? " -> " + s(res, "pos") : "");
-            case "/home" -> "set home" + (res.has("home") ? " at " + s(res, "home") : "");
+            case "/home" -> "set home" + (res.has("mark") ? " at " + s(res, "mark") : "");
+            case "/mark" -> (req.has("remove") && req.get("remove").getAsBoolean() ? "remove mark " : "set mark ")
+                    + s(req, "name");
+            case "/marks" -> "look at marks";
+            case "/chunks" -> "chunk loading: " + s(req, "action") + (req.has("radius") ? " radius " + s(req, "radius") : "");
+            case "/screen/transfer" -> "move " + (req.has("item") && !s(req, "item").isBlank() ? s(req, "item") : "everything")
+                    + (s(req, "direction").equals("out") ? " out of the container" : " into the container");
+            case "/map" -> "look at map";
             case "/trash" -> "trash " + (res.has("deleted") ? s(res, "deleted") : "slot " + s(req, "slot"));
             case "/veins" -> "look at map: ore veins"
                     + (res.has("veins") && res.get("veins").isJsonArray() ? " (" + res.getAsJsonArray("veins").size() + ")" : "");
