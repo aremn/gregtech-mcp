@@ -82,3 +82,4 @@ Human-written lines of code: 0.
 | 2026-09-27 | question | Load of one run 24/7 with the previous run's video processed in the background (a pipeline)? |
 | 2026-09-27 | decision | Build the video pipeline; storage policy ok (the human deletes all sources after uploading); then start one run with a 24-hour budget |
 | 2026-09-27 | direction | The Player mines surface indicator rocks instead of ore; ban Baritone `mine` or limit its sight to 10 blocks? -> legit mine already sees only 10 blocks; chosen: `mine` works only on targets in sight, the bridge cancels its blind exploration (runaway tunnelling); deploy after trial-24h-1 |
+| 2026-09-27 | question | Can the Player see where Baritone broke indicators, or get vein notifications / map markers? -> no; GregTech marks veins on the (hidden) world map; added ore_map (the same markers), deploy after trial-24h-1 |
