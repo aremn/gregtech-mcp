@@ -20,10 +20,11 @@ import java.util.Set;
 
 /**
  * EMI's recipe tree (bill of materials), which the player has in this pack: pick an item and an amount, get the whole
- * breakdown into raw materials. Built from the same recipes the viewer shows. Like EMI, each item uses one recipe:
- * by default the first one in the viewer's order that does not loop back into the tree; the player can choose
- * another (`prefer`) or stop the tree at an item it already has (`stop`). Tools used in crafting (hammer, file ...)
- * count once; fluids and items with no recipe are raw materials.
+ * breakdown into raw materials. Built from the same recipes the viewer shows. Like EMI, an item is expanded on its
+ * own when exactly one recipe makes it (not counting ones that loop back into the tree), or when exactly one of its
+ * recipes is hand crafting (else smelting); otherwise the tree stops there and lists it under `choose` until the
+ * player picks one (`prefer`). The item asked for always uses the viewer's first recipe unless `prefer` says otherwise. `stop` treats an item as already
+ * available. Tools used in crafting (hammer, file ...) count once; fluids and items with no recipe are raw.
  */
 final class RecipeTree {
     private RecipeTree() {
@@ -57,6 +58,7 @@ final class RecipeTree {
         final Map<String, Recipe<?>> chosen = new LinkedHashMap<>();
         final List<String> steps = new ArrayList<>();
         final Set<String> multiOption = new java.util.TreeSet<>();
+        final Map<String, Integer> choose = new java.util.TreeMap<>();
         boolean truncated;
 
         Plan(Map<String, String> prefer, Set<String> stop) {
@@ -97,12 +99,19 @@ final class RecipeTree {
             o.add("anyOf", a);
             o.addProperty("anyOfNote", "these inputs accept several items; the first option was counted");
         }
+        if (!plan.choose.isEmpty()) {
+            JsonObject c = new JsonObject();
+            plan.choose.forEach(c::addProperty);
+            o.add("choose", c);
+            o.addProperty("chooseNote", "these items have several recipes (count given) and were left as raw; pick one"
+                    + " with prefer {item: recipe id} (see `recipes`) to expand them");
+        }
         if (plan.truncated) {
             o.addProperty("note", "the tree is very deep; it was cut at " + MAX_DEPTH + " levels or " + MAX_STEPS
                     + " steps (use stop for intermediates you make separately)");
         }
-        o.addProperty("howTo", "change a recipe with prefer {item: recipe id from recipes/uses}; treat an item as"
-                + " already available with stop [item]");
+        o.addProperty("howTo", "prefer {item: recipe id} picks or changes an item's recipe; stop [item] treats an"
+                + " item as already available");
         return o;
     }
 
@@ -170,6 +179,7 @@ final class RecipeTree {
             }
             return r;
         }
+        List<Recipe<?>> usable = new ArrayList<>();
         for (Recipe<?> r : RecipeViewer.producersOf(item)) {
             List<Part> outs = parts(r, false, ra);
             if (outs.stream().noneMatch(p -> item.equals(p.item()))) {
@@ -178,8 +188,22 @@ final class RecipeTree {
             boolean loops = parts(r, true, ra).stream().anyMatch(p -> p.item() != null
                     && (item.equals(p.item()) || path.contains(p.id())));
             if (!loops) {
-                return r;
+                usable.add(r);
             }
+        }
+        if (usable.size() == 1 || (path.isEmpty() && !usable.isEmpty())) {
+            return usable.get(0);  // the only recipe, or the item asked for (the viewer's first recipe)
+        }
+        // With several, the one a player would use by hand in the steam age: a single crafting-table recipe, else a
+        // single furnace recipe. Otherwise the player picks.
+        for (String type : List.of("minecraft:crafting", "minecraft:smelting")) {
+            List<Recipe<?>> ofType = usable.stream().filter(r -> RecipeViewer.typeId(r).equals(type)).toList();
+            if (ofType.size() == 1) {
+                return ofType.get(0);
+            }
+        }
+        if (usable.size() > 1) {
+            plan.choose.put(id, usable.size());
         }
         return null;
     }

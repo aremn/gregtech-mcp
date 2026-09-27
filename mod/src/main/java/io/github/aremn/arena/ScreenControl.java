@@ -199,6 +199,13 @@ final class ScreenControl {
         o.add("moved", moved);
         if (clicks > 0 && moved.size() == 0) {
             o.addProperty("note", "nothing moved: the container is full or does not accept these items");
+        } else if (clicks == 0 && in && !includeHotbar) {
+            long inHotbar = java.util.stream.IntStream.range(0, 9).mapToObj(i -> p.getInventory().items.get(i))
+                    .filter(st -> !st.isEmpty() && (all || net.minecraft.core.registries.BuiltInRegistries.ITEM
+                            .getKey(st.getItem()).toString().equals(item))).count();
+            if (inHotbar > 0) {
+                o.addProperty("note", inHotbar + " matching stack(s) are in your hotbar: pass include_hotbar to move them");
+            }
         }
         return o;
     }

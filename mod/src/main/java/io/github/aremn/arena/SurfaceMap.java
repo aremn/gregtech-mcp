@@ -135,7 +135,8 @@ final class SurfaceMap {
                         continue;
                     }
                     var chunk = mc.level.getChunkSource().getChunk(pcx + dx, pcz + dz, ChunkStatus.FULL, false);
-                    if (chunk instanceof LevelChunk lc && !lc.isEmpty()) {
+                    if (chunk != null && !chunk.isEmpty()) {
+                        LevelChunk lc = chunk;
                         record(dim, lc);
                         done.add(key(pcx + dx, pcz + dz));
                         recorded++;
