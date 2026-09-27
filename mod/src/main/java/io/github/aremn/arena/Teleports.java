@@ -250,6 +250,26 @@ final class Teleports {
                     level.getChunk(((int) tx) >> 4, ((int) tz) >> 4);  // load or generate it first
                     ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) tx, (int) tz);
                 }
+                if (!t.surface()) {
+                    // A mark remembers a place, not what happened to it since: short-24h-1 dug a shaft under a spot
+                    // it had stood on, teleported there twice and fell to its death both times.
+                    level.getChunk(((int) tx) >> 4, ((int) tz) >> 4);
+                    BlockPos feet = BlockPos.containing(tx, ty, tz);
+                    if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                            || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+                        throw new IllegalStateException("that spot is filled with blocks now: pick another mark");
+                    }
+                    boolean floor = false;
+                    for (int d = 1; d <= 3 && !floor; d++) {
+                        BlockPos below = feet.below(d);
+                        floor = !level.getBlockState(below).getCollisionShape(level, below).isEmpty()
+                                || !level.getFluidState(below).isEmpty();
+                    }
+                    if (!floor) {
+                        throw new IllegalStateException("no floor under " + feet.getX() + " " + feet.getY() + " "
+                                + feet.getZ() + " any more (a hole or shaft below): pick another mark");
+                    }
+                }
                 String from = (int) Math.floor(sp.getX()) + " " + (int) Math.floor(sp.getY()) + " "
                         + (int) Math.floor(sp.getZ()) + " (" + sp.level().dimension().location() + ")";
                 sp.teleportTo(level, tx + 0.5, ty, tz + 0.5, sp.getYRot(), sp.getXRot());
