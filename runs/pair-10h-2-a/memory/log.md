@@ -1,0 +1,61 @@
+# LOG
+- ep0 (planning, ~15 min): read KB + quests + recipes; wrote strategy (target M2 by ~450-500).
+- ep1: M0 at 10 min. Charcoal? quest 16 coal, Iron quest 32 magnetite claimed. Ore run at -25 under camp1 (-733,732). Smelting in 4 furnaces at ~30 min.
+- ep1 56 min: M0.5 bronze (mortar dust + furnace). Wasted ~20 min on coal searches + near-drowning under ocean at (220,20,860). Moved to BASE2 at spawn jungle (-560,69,300) at 75 min; chest+table placed.
+- ep2 89.6 min: M1 (LP alloy smelter on LP boiler made bronze). Mallet-pause cycles needed (alloy bronze 16EU/t=32mB/t, boiler ~7mB/t: pause ~4 min to fill 15000mB then resume, one 400-tick recipe uses ~12800mB).
+- ep2 ~115 min: deep mine legitMine -38 with diamond/graphite/coal ids found vein within 2.5 min under -674,609: 55 raw diamond, 29 raw coal. Infinite water pool built. Next: redstone -> pistons -> steam macerator -> clay/terracotta -> PBF.
+- ep2 ~135 min: legitMine -30 redstone run -> 64 RAW REDSTONE (vein ~ -768 -41 185). Heading home from -310 -44 214 (under ocean!). Iron pick nearly broken.
+- ep2 end (~140 min): goto home from underground went through LAVA cave at ~-490 -45 350 (HP 20->13). Was still walking home (goto -560 69 300) at episode end, carrying 64 raw redstone, 30 coal, 10 iron. If not at base: `goto -560 69 300`. Smelt raw redstone, collect diamonds (-559 68 300 furnace) and 12 bronze from alloy smelter.
+- ep2 final: arrived safely at BASE2 -560 69 300 (HP ~13+). Next: smelt raw redstone, collect diamonds + bronze, build pistons -> steam macerator.
+
+- ep3 (141->~170 min): refilled boiler water, collected 28 diamonds + 20 bronze, built LP STEAM MACERATOR (claimed quest: 32 clay dust). Diamond pick/shovel. Lush cave under base (-620 -16 207) -> 256 clay balls + 18 chalcopyrite + 7 raw copper. DIED at base at night (items partly lost: tin, Cu, clay dust, saw, file). Macerator now on boiler top (vent up), furnaces smelting clay->bricks. Next: tin trip, compressor, fireclay, PBF.
+- ep4 (162 min start): furnaces refuelled, 20 bricks in macerator, 2 pistons + diamond sword crafted. Surface-rock run found CASSITERITE SAND vein at -905 57 1195 (dripstone cave w/ water, near surface) -> 102 raw cassiterite sand in ~8 min. Walking home.
+- ep4 end (~215 min?): home; tin solved (raw cassiterite sand 1->2 tin, 48 tin held). Mortar bronze dust -> 30 bronze -> LP STEAM COMPRESSOR built + quest claimed (WI block) + placed on boiler, compressing fireclay. 132 fireclay made. PBF controller parts ready (need 1 firebricks). Macerator/alloy smelter in chest1.
+
+- ep5 (194->~235 min): ore run legitMine -25 found Cu+iron vein at ~-740 -20 100: 123 chalco, 48 raw Cu, 54 raw iron, 42 pyrite. 8 furnaces smelting. PBF controller crafted, 18 firebricks blocks held (need 32; rest in compressor/furnaces). Compressor is steam-starved (~40 s/item). Logs do NOT smelt to charcoal. Boiler now fuelled with jungle logs (save coal for steel).
+
+- ep5 end (~265 min): boiler had been idle (logs not fuel) -> fixed with 2 coal + water. Firebricks: 18 blocks + 7 firebrick + 5 compressed held; furnaces B (9) and D (16) smelting firebrick; compressor 26 dust left. 85 iron ingots held. Coal 34. Diamond pick 174 dur. NEXT: finish firebricks -> PBF quest -> build PBF -> steel (M1.5).
+
+- ep5 final (~250 min): held 18 firebricks blocks + 16 firebrick (=4 more blocks, craft 2x2). Furnace B has 7 compressed fireclay smelting, D had 16 (check). Compressor ~24 dust left, boiler now on coal (runs properly). Held 85 iron, 34 coal, 71 logs, 64 planks. Standing at base -559 69 298.
+
+- ep5 very end (252 min): collected D's firebrick too (~32 firebrick loose + 18 blocks held -> craft firebricks 2x2 = ~26 blocks). Need 6 more blocks (24 firebrick) from compressor (~24 dust) + B furnace. First action next ep: craft firebricks, check boiler coal/water, move compressed fireclay to furnaces.
+
+- ep6 (252 min start): all firebricks done; PBF BUILT at -555..-553 69..72 303..305, controller -554 70 303 facing north (stand -554 69 301). Built with Baritone `sel 1/2` + `sel fill gtceu:firebricks` / `sel walls` (fast, 5 s!). Formed + running 9 WI + 17 coal at ~258 min.
+- ep6 258 min: M1.5 STEEL. 263: drowned on legitMine-20 coal hunt (tunnel under lukewarm ocean -682 9 46), lost everything carried. Rebuilt: diamond pick/axe/shovel, iron hammer+wrench, 4 iron plates. 120 sand from beach -532 60 258. Alloy smelter on boiler making coke oven bricks (63 sand+63 clay, 15 s each, ~16 min) at ~280 min. Boiler: last coal inserted ~280 (lasts to ~296). Logs/planks are NOT boiler fuel; CHARCOAL is (19200 t).
+- ep6 ~300 min: SURFACE-ROCK COAL RUN WORKED: legitMine 72 + `mine 2000 gtceu:coal_indicator gtceu:coal_ore gtceu:granite_coal_ore gtceu:diorite_coal_ore gtceu:andesite_coal_ore minecraft:coal_ore` -> walked N 920 blocks in 4 min, found coal vein -955 55 1220 -> 356 RAW COAL in ~8 min (more left). Walking home.
+- ep6 end (~310 min): home at -559 69 300 with ~290 raw coal; furnace B smelting 64 raw coal (fuel 25 planks). Logs removed from boiler fuel slot (boiler empty, needs coal). Next: smelt coal, fuel boiler + PBF, then IRON surface-rock run.
+
+- ep7 (303 start): bucket made (3 iron plates+hammer). Boiler dry at 159C (noWater) -> waited to cool before adding water (not yet added!). Camp1 vein trip: legitMine -26 at -735,732 -> vein at ~-908 -5 736 / -950 -20 775 (river above): 76 pyrite + 16 raw iron + 145 chalco in ~7 min. Then obsidian hunt legitMine -54.
+
+- ep7 ~340: tools made (file, saw, screwdriver, wire cutter, mortar, new diamond pick, flint&steel). PBF loaded 31 iron + 62 coal at ~350 (-> 31 steel by ~400).
+- ep7 ~370: DIED in lava at -992 -54 592 trying to cast obsidian from lava pool (broke a wall block next to lava, lava flowed in). LOST everything carried: both diamond picks, axe, shovel, all GT tools, flint&steel, 26 iron, 64 tin, 64 sand, 15 resin, 19 rubber logs, 4 diamonds. Respawn = -540 73 304. Could not get back in time (no pick -> Baritone couldn't path down).
+
+- ep7 end (~360 min): at base, empty inventory. 27 RAW DIAMONDS smelting in furnace D -558 69 299 (42 planks fuel) -> diamonds for picks. `mine jungle_log` at base gets stuck in canopy vines (0 logs, hand) -> instead break_block logs manually or goto a clearer forest. First ep8 actions: collect diamonds from D, get logs (break_block trunk near -562 70 310), craft table-less? (table at -561 69 300), sticks, diamond pick+axe. Then collect PBF steel (~31 by 400 min).
+
+- ep8 (357 start): 24 diamonds from furnace D -> 2 diamond picks, axe, shovel, sword; 12 diamonds left held. PBF had 12 steel (taken, 13 held) + 19 iron still queued. `mine 60 gtceu:rubber_log` (legit 72) walked N to forest ~-690 68 552 / -710 74 597: 35 rubber logs + 27 resin in ~4 min (rubber forest there!). Next: iron at camp1 vein.
+
+- ep8 ~375: iron trip legitMine -20 from camp1 surface (-735 64 732): 109 pyrite + 13 raw iron + 180 chalco in ~9 min (vein ~-775 -12 733 .. -785 -34 746; Baritone wandered E under OCEAN at -563 -12 633 -> stopped). goto home from there worked (underground ~4 min).
+- ep8 ~395: made iron hammer, file, saw, screwdriver, wire cutter, mortar, bucket. Block casting mold made (8 steel). 8 glass dust + block mold in LP alloy smelter (on boiler, 4000 mB water + 2 coal added ~395). 30 bronze dust smelting in furnace G. 24+ sand held, sand beach -532 60 258.
+- MISTAKE: double chest quick_move indices: invSlot n -> menu n+45 (hotbar k -> 81+k). Recheck screen before moving.
+
+- ep8 end (~410 min): 23 steel collected from PBF, PBF reloaded (27 iron + 33 coal). Ball casting mold made (8 steel). Episode hit 300-action limit while about to craft flint&steel. Next: flint&steel, obsidian, Nether sulfur; extractor after glass + bronze.
+
+- ep9 (386 start): flint&steel crafted (held). Stored 10 steel, 13 diamonds, 27 resin, 54 tin in double chest -560 69 300. `mine obsidian` legit -54 from -690,552 wandered to -832 -54 1049 (amethyst geode) 3x "Unable to find any path" (natural obsidian always touches fluid -> Baritone refuses). ~15 min wasted. Next: cast obsidian at known lava pool -994 -55 591 carefully (water from above).
+- ep9 ~410-437: two trips to lava pool -996 -56 588: made several obsidian by water-on-lava but EVERY mined one was lost (dropped into lava / lava flowed into the hole). 0 obsidian. PBF: took 17 steel (27 total in chest), reloaded 31 iron + 64 coal. Made 16 torches (resin+stick -> 3 torches; with coal present craft uses coal recipe first).
+- ep9 end (~445): home. Boiler refilled 4000 mB + coal (was dry, cooled to 0 first). 30 coal held. PBF running 31 iron. Next ep: read plan (obsidian option b: carry lava to base & cast in daylight).
+- ep9 final (~450): at crafting table (stand -562 69 301, table -561 69 300 top face). Made rubber planks for WOOD MALLET (6 planks + stick at table) but inventory FULL -> throw junk (andesite/cobble/granite/gravel) then craft gtceu:wood_mallet. Use: right-click alloy smelter with mallet to pause ~4 min (steam buffers to 16000), right-click again to resume -> glass.
+
+- ep10 (447 start): alloy smelter was blocked by 2 coke oven bricks in OUTPUT slot (not steam!) -> cleared, 4 glass made; ball mold now in with 3 glass dust (glass tubes). Took 17 steel from PBF (held). OBSIDIAN CASTING WORKS at -997 -54 589 (stand) with PIT -998 -55 589: bucket lava from pool (sources E/SE around -994..-995 -55/-56 590), use_item lava aimed at (-997.5,-55,589.5), water aimed at (-998,-53.7,589.5), immediately pick water back (aim -997.5,-53.6,589.5), break pit obsidian (194 ticks), goto -998 -55 589 to pick up. Needs 1 FREE INVENTORY SLOT. ~5 obsidian by ~480 min.
+
+- ep10 end (~500): 11 obsidian cast -> portal at base; Nether sulfur run 64 raw sulfur in 4 min; accidentally wrecked PBF top via Baritone sel fill (old selection). Found 30 bronze in furnace G -> LP steam extractor crafted (steel wrench too). Raw sulfur smelting in furnace G.
+- ep10 true end: active 486 min (not 500). Standing at crafting table -562 69 301, holding LP steam extractor. Episode ended by 300-action limit (Nether + casting cost many actions).
+
+- ep11 (486 start): boiler was DRY + hot 238C (cooling, no water added). Sugar cane hunt: `mine 30 minecraft:sugar_cane` legit 72 from beach -532,262 walked N 1200 blocks to -1012 72 1414 in 7.5 min: none seen yet. M2 needs paper (resistors) -> sugar cane is THE blocker.
+- ep11 ~545: extractor turned 21 resin -> 63 raw rubber dust (300 t each, fine once boiler hot). Now LP alloy smelter on boiler: 60 raw rubber dust + 63 sulfur -> rubber ingots (100 t each). Extractor broken -> lying on ground near boiler -561 70 299 (pick up!). 2 resin were inside it.
+- ep11 ~555: 16 rubber ingots made; plate casting mold crafted (used last 8 held steel). Alloy smelter now: 16 rubber ingots + plate mold -> 8 rubber plates (mallet-PAUSED to buffer steam; resume with mallet). Boiler ~5000 mB water + 2 coal. Held: 12 raw rubber dust, 47 sulfur dust, extractor.
+- ep11 ~560: 8 rubber plates (plate mold recipe takes ~2 s each with full steam). Took 54 tin from chest; hand-crafted 7 tin plates -> 7 tin single wire (wire cutter) -> 7 TIN SINGLE CABLES (wire + rubber plate). Held now: 7 tin cables, 1 rubber plate, 40 tin, 43 sulfur. Alloy smelter making 4 more rubber ingots.
+- ep11 end (~560 active min): 3 GLASS TUBES in alloy smelter output (-561 70 299, ball mold inside) - collect them. Held 7 tin cables, 5 rubber ingots, 1 rubber plate. Night at base; stay near base. M2 still blocked by paper + many parts; not reachable in the remaining ~40 min.
+
+- ep12 (564-600 min): M2 out of reach. Tried shipwreck -482 56 251 for paper: diving via tools fails (air gone after ~4 tool calls, underwater view ~3 blocks). Boiler 3083 mB water at 568 min. Spent rest on coast sugar-cane survey.
+- ep12 576 min: back at base (-561 69 301), boiler topped to ~4300 mB. North/east scouting = ocean, no cane. Run ends at M1.5.
+ep13 (576-600 min): night scout W for sugar cane. -700 380, -850 420 jungle: none. River w/ sand+clay+bamboo+rubber trees at -1000 62 350 (no cane seen in dark).

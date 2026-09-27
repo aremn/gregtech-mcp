@@ -1,0 +1,37 @@
+2026-09-26T18:27:37 run pair-10h-2-a prepared at C:\arena-runs\pair-10h-2-a (official=False)
+2026-09-26T18:27:41 launching game: python local/launch_arena.py
+2026-09-26T18:27:57 recording to E:\arena-recordings\pair-10h-2-a\pair-10h-2-a.mp4 (+ game sound pair-10h-2-a.wav)
+2026-09-26T18:29:04 world arena-pair-10h-2-a created, seed -2560932917234418802; paused until the Player starts
+2026-09-26T18:29:05 referee started (pid 23188)
+2026-09-26T18:29:05 planning episode starting (up to 30 min, game paused)
+2026-09-26T18:33:01 episode 0 ended after 3.9 min, 77 tool calls, exit 0, stop None
+2026-09-26T18:33:03 episode 1 starting (active 3.9 min)
+2026-09-26T19:44:34 episode 1 ended after 71.5 min, 413 tool calls, exit 0, stop None
+2026-09-26T19:44:35 episode 2 starting (active 75.4 min)
+2026-09-26T20:50:24 episode 2 ended after 65.8 min, 413 tool calls, exit 0, stop None
+2026-09-26T20:50:25 episode 3 starting (active 141.2 min)
+2026-09-26T21:11:24 episode 3 ended after 21.0 min, 383 tool calls, exit 0, stop None
+2026-09-26T21:11:25 episode 4 starting (active 162.2 min)
+2026-09-26T21:42:58 episode 4 ended after 31.5 min, 400 tool calls, exit 0, stop None
+2026-09-26T21:43:00 episode 5 starting (active 193.7 min)
+2026-09-26T22:41:43 episode 5 ended after 58.7 min, 387 tool calls, exit 0, stop None
+2026-09-26T22:41:44 episode 6 starting (active 252.5 min)
+2026-09-26T23:31:55 episode 6 ended after 50.2 min, 449 tool calls, exit 0, stop None
+2026-09-26T23:31:56 episode 7 starting (active 302.6 min)
+2026-09-27T00:26:15 episode 7 ended after 54.3 min, 411 tool calls, exit 0, stop None
+2026-09-27T00:26:16 episode 8 starting (active 356.9 min)
+2026-09-27T00:55:30 episode 8 ended after 29.2 min, 390 tool calls, exit 0, stop None
+2026-09-27T00:55:31 episode 9 starting (active 386.1 min)
+2026-09-27T01:56:46 episode 9 ended after 61.2 min, 389 tool calls, exit 0, stop None
+2026-09-27T01:56:47 episode 10 starting (active 447.4 min)
+2026-09-27T02:35:46 episode 10 ended after 39.0 min, 391 tool calls, exit 0, stop None
+2026-09-27T02:35:47 episode 11 starting (active 486.3 min)
+2026-09-27T03:53:22 episode 11 ended after 77.6 min, 367 tool calls, exit 0, stop None
+2026-09-27T03:53:23 episode 12 starting (active 563.9 min)
+2026-09-27T04:05:52 episode 12 ended after 12.5 min, 101 tool calls, exit 0, stop None
+2026-09-27T04:05:53 episode 13 starting (active 576.4 min)
+2026-09-27T04:13:30 episode 13: stop requested (partner_ended)
+2026-09-27T04:13:47 episode 13 ended after 7.9 min, 45 tool calls, exit 0, stop partner_ended
+2026-09-27T04:13:53 run finished: partner_ended; milestones ['T0', 'M0', 'M0.5', 'M1', 'M1.5']; violations 0
+2026-09-27T04:13:53 killing game pid 12476
+2026-09-27T06:44:10 game sound added to pair-10h-2-a.mp4 (sound shifted +25.1 s)
