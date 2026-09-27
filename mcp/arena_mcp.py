@@ -14,6 +14,8 @@ Environment, set by the orchestrator:
 """
 
 import asyncio
+import functools
+import inspect
 import json
 import os
 import re
@@ -102,9 +104,30 @@ async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
     return resp.json()
 
 
+def _hud_line(template: str):
+    """Shows the call in the HUD's action list, like the mod does for calls that reach the game: tools that only read
+    notes or wait never reach it. `template` is formatted with the call's arguments."""
+    def wrap(fn):
+        sig = inspect.signature(fn)
+
+        @functools.wraps(fn)
+        async def inner(*args, **kwargs):
+            bound = sig.bind(*args, **kwargs)
+            bound.apply_defaults()
+            try:
+                async with _game_lock:
+                    await _client.post("/hud/log", json={"line": template.format(**bound.arguments)}, timeout=2.0)
+            except Exception:  # noqa: BLE001 - the HUD is for viewers; never let it fail a tool
+                pass
+            return await fn(*args, **kwargs)
+        return inner
+    return wrap
+
+
 # ---------------------------------------------------------------- game
 
 @mcp.tool()
+@_hud_line('check state and inventory')
 async def state() -> dict[str, Any]:
     """Player position, health/food, time of day, full inventory, open screen and the block or entity under the crosshair.
 
@@ -146,6 +169,7 @@ async def baritone(command: str) -> dict[str, Any]:
 
 
 @mcp.tool()
+@_hud_line('check Baritone')
 async def baritone_status(since: int = 0) -> dict[str, Any]:
     """Current Baritone activity: active processes, whether it is pathing, goal, and messages with seq > `since`."""
     return await _call("GET", "/baritone/status", params={"since": since})
@@ -158,6 +182,7 @@ async def baritone_stop() -> dict[str, Any]:
 
 
 @mcp.tool()
+@_hud_line('wait for Baritone (up to {timeout_s:.0f} s)')
 async def wait_idle(timeout_s: float = 120.0) -> dict[str, Any]:
     """Block until Baritone has nothing left to do, or until `timeout_s` passes (max 600).
 
@@ -320,6 +345,7 @@ async def move(keys: str, seconds: float = 1.0) -> dict[str, Any]:
 
 
 @mcp.tool()
+@_hud_line('wait {seconds:.0f} s')
 async def wait(seconds: float = 30.0) -> dict[str, Any]:
     """Let time pass without doing anything (max 300 s): furnaces smelt, machines run, the boiler heats up.
     Returns early if an alert appears (drowning, lava, fire, low health, death). Counts as one action.
@@ -524,6 +550,7 @@ async def quest_submit(quest: str, choice: int | None = None) -> dict[str, Any]:
 # ---------------------------------------------------------------- run
 
 @mcp.tool()
+@_hud_line('check run info')
 async def run_info() -> dict[str, Any]:
     """Run status: episode number, active time used and left, milestones reached, actions left in this episode."""
     status = _status()
@@ -548,6 +575,7 @@ def _listing(base: Path | None) -> list[dict[str, Any]]:
 
 
 @mcp.tool()
+@_hud_line('list notes')
 async def notes_list() -> dict[str, Any]:
     """List your notes. They are the only thing that survives between episodes."""
     return {"ok": True, "notes": _listing(NOTES_DIR),
@@ -555,6 +583,7 @@ async def notes_list() -> dict[str, Any]:
 
 
 @mcp.tool()
+@_hud_line('read note {name}')
 async def notes_read(name: str) -> dict[str, Any]:
     """Read one note by name (without .md)."""
     if NOTES_DIR is None:
@@ -569,6 +598,7 @@ async def notes_read(name: str) -> dict[str, Any]:
 
 
 @mcp.tool()
+@_hud_line('{mode} note {name}')
 async def notes_write(name: str, content: str, mode: str = "replace") -> dict[str, Any]:
     """Write a note. mode: "replace" (default) or "append". An empty content with mode "replace" deletes the note.
 
@@ -599,12 +629,14 @@ async def notes_write(name: str, content: str, mode: str = "replace") -> dict[st
 
 
 @mcp.tool()
+@_hud_line('list knowledge base')
 async def knowledge_list() -> dict[str, Any]:
     """List the knowledge base: lessons from earlier runs (read-only; empty in the from-scratch category)."""
     return {"ok": True, "entries": _listing(KNOWLEDGE_DIR)}
 
 
 @mcp.tool()
+@_hud_line('read knowledge base: {name}')
 async def knowledge_read(name: str) -> dict[str, Any]:
     """Read one knowledge-base entry by name."""
     if KNOWLEDGE_DIR is None:

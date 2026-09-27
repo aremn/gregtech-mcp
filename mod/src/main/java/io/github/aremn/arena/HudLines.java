@@ -36,6 +36,16 @@ final class HudLines {
             case "/use_item" -> "use held item" + (req.has("x") ? " at " + xyz(req) : "");
             case "/respawn" -> "respawn";
             case "/move" -> "hold " + s(req, "keys") + " " + s(req, "seconds") + "s";
+            case "/teleport" -> "teleport to " + s(req, "to") + (req.has("x") ? " " + s(req, "x")
+                    + (req.has("y") ? " " + s(req, "y") : "") + " " + s(req, "z") : "")
+                    + (res.has("pos") ? " -> " + s(res, "pos") : "");
+            case "/home" -> "set home" + (res.has("home") ? " at " + s(res, "home") : "");
+            case "/trash" -> "trash " + (res.has("deleted") ? s(res, "deleted") : "slot " + s(req, "slot"));
+            case "/veins" -> "look at map: ore veins"
+                    + (res.has("veins") && res.get("veins").isJsonArray() ? " (" + res.getAsJsonArray("veins").size() + ")" : "");
+            case "/item" -> "item info " + s(req, "item");
+            case "/multiblock" -> "multiblock preview " + s(req, "item");
+            case "/screen" -> "look at screen";
             default -> null; // /state, polling and orchestrator endpoints are not actions
         };
         if (what == null) {

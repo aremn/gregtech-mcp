@@ -73,7 +73,22 @@ final class Hud {
         if (line == null) {
             return;
         }
-        line = (tick >= 0 ? "[" + tick + "] " : "") + line;
+        add((tick >= 0 ? "[" + tick + "] " : "") + line);
+    }
+
+    /** A Player action that does not reach the game (notes, waits, reading its state), logged by the MCP server. */
+    static JsonObject log(JsonObject body) {
+        String line = body.has("line") ? body.get("line").getAsString() : null;
+        if (active && line != null && !line.isBlank()) {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            add((level != null ? "[" + level.getGameTime() + "] " : "") + line);
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        return o;
+    }
+
+    private static void add(String line) {
         synchronized (ACTIONS) {
             ACTIONS.addLast(line);
             while (ACTIONS.size() > MAX_ACTIONS) {

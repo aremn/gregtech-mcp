@@ -241,6 +241,7 @@ final class ArenaServer {
                 return onClient(() -> WorldControl.load(world));
             });
             route(http, "/hud", true, Hud::update);
+            route(http, "/hud/log", true, Hud::log);
             route(http, "/game/pause", true, body -> onClient(WorldControl::pause));
             route(http, "/game/resume", true, body -> onClient(WorldControl::resume));
             // Waits on the server thread, so it must not run on the client thread.
@@ -349,7 +350,7 @@ final class ArenaServer {
     /** Everything except orchestrator, referee, developer and health-check endpoints. */
     private static boolean isPlayerEndpoint(String path) {
         return !(path.equals("/ping") || path.startsWith("/world") || path.startsWith("/game")
-                || path.startsWith("/referee") || path.startsWith("/dev") || path.equals("/hud"));
+                || path.startsWith("/referee") || path.startsWith("/dev") || path.startsWith("/hud"));
     }
 
     private static JsonObject readBody(HttpExchange exchange) throws IOException {
