@@ -7,12 +7,10 @@ import baritone.api.pathing.goals.Goal;
 import baritone.api.process.IBaritoneProcess;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import net.minecraft.network.chat.Component;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
-import java.util.function.Consumer;
 
 /**
  * Baritone as the agent's legs. Only loaded when Baritone is present, so nothing else may
@@ -38,11 +36,9 @@ final class BaritoneBridge {
         Settings s = BaritoneAPI.getSettings();
         enforce(s);
 
-        Consumer<Component> chat = s.logger.value;
-        s.logger.value = msg -> {
-            remember(msg.getString());
-            chat.accept(msg);
-        };
+        // Baritone's messages reach the Player through the API (baritone_status); on screen they only cluttered the
+        // chat for viewers.
+        s.logger.value = msg -> remember(msg.getString());
         initialised = true;
     }
 
@@ -57,6 +53,20 @@ final class BaritoneBridge {
         // Pathing must not dig through the player's furnaces, chests, machines and pipes (it did in trial-5h-3);
         // break_block still can.
         s.blocksToDisallowBreaking.value = new java.util.ArrayList<>(machinery());
+        // For viewers: the camera faces where Baritone walks and digs, turning smoothly instead of snapping, and
+        // without its random look jitter. Its path, goal and selection overlays are hidden: a player has none.
+        s.freeLook.value = false;
+        s.blockFreeLook.value = false;
+        s.smoothLook.value = true;
+        s.smoothLookTicks.value = 10;
+        s.randomLooking.value = 0.0;
+        s.randomLooking113.value = 0.0;
+        s.renderPath.value = false;
+        s.renderGoal.value = false;
+        s.renderSelection.value = false;
+        s.renderSelectionBoxes.value = false;
+        s.renderSelectionCorners.value = false;
+        s.renderCachedChunks.value = false;
     }
 
     private static java.util.List<net.minecraft.world.level.block.Block> machinery;
