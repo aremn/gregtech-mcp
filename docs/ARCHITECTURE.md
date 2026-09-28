@@ -34,7 +34,9 @@ a headless Claude Code process with:
 
 Everything the Player can do goes through `mcp/arena_mcp.py`, which forwards only the
 player endpoints of the mod. Those endpoints act like a player: slot clicks, use/attack,
-Baritone. They never mutate the world directly. World-creation, pause and referee
+Baritone. A few change server state directly because a player of this pack does them through a menu, not with
+hands: teleport to own marks (pack rules), deleting items (the recipe viewer's trash slot), a machine's programmed
+circuit, and FTB Chunks force-loading; the Referee logs teleports and deletions. World-creation, pause and referee
 endpoints exist in the same mod but are not reachable through MCP.
 
 A pre-run smoke test (`python -m arena check-isolation`) asks a Player session to list its

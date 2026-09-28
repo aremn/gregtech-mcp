@@ -147,7 +147,7 @@ final class SurfaceMap {
         if (recorded > 0) {
             dirty = true;
         }
-        if (dirty && tick % 6000 == 0) {
+        if (dirty && (tick - 1) % 6000 == 0) {  // tick was already advanced past the multiple of 10
             save();
         }
     }

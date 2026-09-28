@@ -170,7 +170,7 @@ final class Teleports {
                 dirty = true;
             }
         }
-        if (dirty && tick % 1200 == 0) {
+        if (dirty && (tick - 1) % 1200 == 0) {  // tick was already advanced past the multiple of 20
             save();
         }
     }
