@@ -365,6 +365,121 @@ final class ActionControl {
         }
     }
 
+    /** Turn the head: at a point, or to a compass direction / up / down / ahead (level). */
+    static JsonObject lookAt(Double x, Double y, Double z, String direction) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = ScreenControl.requirePlayer(mc);
+        if (x != null && y != null && z != null) {
+            look(p, new Vec3(x, y, z));
+        } else if (direction != null) {
+            switch (direction.toLowerCase(java.util.Locale.ROOT)) {
+                case "south" -> p.setYRot(0);
+                case "west" -> p.setYRot(90);
+                case "north" -> p.setYRot(180);
+                case "east" -> p.setYRot(-90);
+                case "up" -> p.setXRot(-90);
+                case "down" -> p.setXRot(90);
+                case "ahead", "level" -> p.setXRot(0);
+                default -> throw new IllegalArgumentException("direction: north, south, east, west, up, down or ahead");
+            }
+            if (!direction.equalsIgnoreCase("up") && !direction.equalsIgnoreCase("down")
+                    && !direction.equalsIgnoreCase("ahead") && !direction.equalsIgnoreCase("level")) {
+                p.setXRot(0);
+            }
+        } else {
+            throw new IllegalArgumentException("give x y z to look at, or a direction");
+        }
+        p.setYHeadRot(p.getYRot());
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        o.addProperty("yaw", Math.round(p.getYRot() * 10) / 10.0);
+        o.addProperty("pitch", Math.round(p.getXRot() * 10) / 10.0);
+        o.addProperty("facing", p.getDirection().getName());
+        return o;
+    }
+
+    /** Blocks whose right-click does something (a window, a door, a bed) instead of letting a block be placed. */
+    static boolean interactive(BlockPos pos) {
+        var level = Minecraft.getInstance().level;
+        var state = level.getBlockState(pos);
+        var b = state.getBlock();
+        return level.getBlockEntity(pos) != null || state.getMenuProvider(level, pos) != null
+                || b instanceof net.minecraft.world.level.block.CraftingTableBlock
+                || b instanceof net.minecraft.world.level.block.DoorBlock
+                || b instanceof net.minecraft.world.level.block.TrapDoorBlock
+                || b instanceof net.minecraft.world.level.block.ButtonBlock
+                || b instanceof net.minecraft.world.level.block.LeverBlock
+                || b instanceof net.minecraft.world.level.block.FenceGateBlock
+                || b instanceof net.minecraft.world.level.block.BedBlock
+                || b instanceof net.minecraft.world.level.block.NoteBlock
+                || b instanceof net.minecraft.world.level.block.RepeaterBlock
+                || b instanceof net.minecraft.world.level.block.ComparatorBlock
+                || b instanceof net.minecraft.world.level.block.CakeBlock;
+    }
+
+    /**
+     * Put the held block into the cell x y z: picks a visible face of a solid neighbour within reach (like
+     * use_block on that face). A neighbour that reacts to a right-click (chest, furnace, machine, door...) is only
+     * used with sneak, as a player sneaks to place against it; otherwise this stops and says so.
+     */
+    static JsonObject placeBlock(int x, int y, int z, boolean sneak) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = ScreenControl.requirePlayer(mc);
+        if (mc.screen != null) {
+            throw new IllegalStateException("close the open screen first");
+        }
+        if (!(p.getMainHandItem().getItem() instanceof net.minecraft.world.item.BlockItem)) {
+            throw new IllegalStateException("hold a block first (select_hotbar)");
+        }
+        BlockPos target = new BlockPos(x, y, z);
+        var here = mc.level.getBlockState(target);
+        if (!here.canBeReplaced()) {
+            throw new IllegalArgumentException(x + " " + y + " " + z + " is taken by "
+                    + BuiltInRegistries.BLOCK.getKey(here.getBlock()));
+        }
+        if (p.getBoundingBox().intersects(new net.minecraft.world.phys.AABB(target))) {
+            throw new IllegalArgumentException("you are standing in " + x + " " + y + " " + z);
+        }
+        BlockPos best = null;
+        Direction bestFace = null;
+        double bestDist = Double.MAX_VALUE;
+        java.util.List<String> interactiveOnly = new java.util.ArrayList<>();
+        for (Direction d : Direction.values()) {
+            BlockPos n = target.relative(d);
+            var ns = mc.level.getBlockState(n);
+            if (ns.isAir() || ns.canBeReplaced()) {
+                continue;
+            }
+            Direction face = d.getOpposite();
+            Vec3 hit = faceHit(mc, n, face);
+            double dist = p.getEyePosition().distanceTo(hit);
+            if (dist > p.getBlockReach() || blocker(mc, p, n, face, hit) != null) {
+                continue;
+            }
+            if (interactive(n) && !sneak) {
+                interactiveOnly.add(BuiltInRegistries.BLOCK.getKey(ns.getBlock()) + " (" + face.getName() + " face)");
+                continue;
+            }
+            if (dist < bestDist) {
+                best = n;
+                bestFace = face;
+                bestDist = dist;
+            }
+        }
+        if (best == null) {
+            if (!interactiveOnly.isEmpty()) {
+                throw new IllegalStateException("the only neighbours to place against are " + interactiveOnly
+                        + ": a right-click would use them; pass sneak=true to place against them");
+            }
+            throw new IllegalArgumentException("no solid neighbour of " + x + " " + y + " " + z
+                    + " has a face in reach and in sight");
+        }
+        JsonObject o = useBlock(best.getX(), best.getY(), best.getZ(), bestFace.getName(), sneak);
+        o.addProperty("against", BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(best).getBlock()) + " at "
+                + best.getX() + " " + best.getY() + " " + best.getZ() + " (" + bestFace.getName() + " face)");
+        return o;
+    }
+
     private static void look(LocalPlayer p, Vec3 target) {
         Vec3 d = target.subtract(p.getEyePosition());
         double horiz = Math.sqrt(d.x * d.x + d.z * d.z);

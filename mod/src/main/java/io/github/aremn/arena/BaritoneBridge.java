@@ -106,6 +106,15 @@ final class BaritoneBridge {
         return BaritoneAPI.getProvider().getPrimaryBaritone();
     }
 
+    /** Whether Baritone is moving the player (pathing or running a process). */
+    static boolean busy() {
+        if (!initialised) {
+            return false;
+        }
+        IBaritone b = BaritoneAPI.getProvider().getPrimaryBaritone();
+        return b.getPathingBehavior().isPathing() || b.getPathingControlManager().mostRecentInControl().isPresent();
+    }
+
     private static long runAwaySince;
 
     /**

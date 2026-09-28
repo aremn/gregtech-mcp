@@ -356,6 +356,74 @@ async def move(keys: str, seconds: float = 1.0) -> dict[str, Any]:
 
 
 @mcp.tool()
+async def look(x: float | None = None, y: float | None = None, z: float | None = None,
+               direction: str = "") -> dict[str, Any]:
+    """Turn your head: at the point x y z, or to a direction (north, south, east, west, up, down, ahead).
+    `move` then walks the way you face."""
+    if (refused := _gate()) is not None:
+        return refused
+    body: dict[str, Any] = {"direction": direction} if direction else {"x": x, "y": y, "z": z}
+    return await _call("POST", "/look", json=body)
+
+
+@mcp.tool()
+async def walk_to(x: float, z: float, y: float | None = None, within: float = 0.5) -> dict[str, Any]:
+    """Walk straight to x z (up to 16 blocks), like holding forward: turns there, jumps up single steps, no
+    pathfinding. It stops and says why at a drop deeper than 3 blocks, at lava or fire ahead, or when blocked.
+    For longer or winding ways use Baritone goto."""
+    if (refused := _gate()) is not None:
+        return refused
+    body: dict[str, Any] = {"x": x, "z": z, "within": within}
+    if y is not None:
+        body["y"] = y
+    return await _call("POST", "/walk", json=body, timeout=30.0)
+
+
+@mcp.tool()
+async def pickup(radius: int = 8) -> dict[str, Any]:
+    """Walk over the dropped items lying within `radius` blocks (up to 16), nearest first, to pick them up.
+    Straight walks only (like walk_to); items it cannot walk to are left and listed."""
+    if (refused := _gate()) is not None:
+        return refused
+    listing = await _call("GET", "/items_nearby", params={"radius": radius})
+    if not listing.get("ok"):
+        return listing
+    before = await _call("GET", "/state")
+    left: list[str] = []
+    for item in listing.get("items", [])[:12]:
+        walk = await _call("POST", "/walk", json={"x": item["x"], "y": item["y"], "z": item["z"], "within": 0.6},
+                           timeout=30.0)
+        if not walk.get("ok"):
+            left.append(f"{item['count']}x {item['item']} at {item['x']} {item['y']} {item['z']}: {walk.get('result') or walk.get('error')}")
+        await asyncio.sleep(0.3)
+    after = await _call("GET", "/state")
+
+    def counts(state: dict[str, Any]) -> dict[str, int]:
+        c: dict[str, int] = {}
+        for s in state.get("inventory", []) or []:
+            c[s["id"]] = c.get(s["id"], 0) + s["count"]
+        return c
+    b, a = counts(before), counts(after)
+    got = {k: a[k] - b.get(k, 0) for k in a if a[k] > b.get(k, 0)}
+    result: dict[str, Any] = {"ok": True, "picked": got, "itemsSeen": len(listing.get("items", []))}
+    if left:
+        result["left"] = left
+    if after.get("alerts"):
+        result["alerts"] = after["alerts"]
+    return result
+
+
+@mcp.tool()
+async def place_block(x: int, y: int, z: int, sneak: bool = False) -> dict[str, Any]:
+    """Put the held block into the cell x y z: it picks a visible face of a solid neighbour in reach (as use_block
+    on that face). A neighbour that reacts to a right-click (chest, furnace, machine, door...) is only used with
+    sneak=True; without it the call stops and says so. If a window opens anyway, it is closed and nothing is placed."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/place_block", json={"x": x, "y": y, "z": z, "sneak": sneak})
+
+
+@mcp.tool()
 @_hud_line('wait {seconds:.0f} s')
 async def wait(seconds: float = 30.0) -> dict[str, Any]:
     """Let time pass without doing anything (max 300 s): furnaces smelt, machines run, the boiler heats up.

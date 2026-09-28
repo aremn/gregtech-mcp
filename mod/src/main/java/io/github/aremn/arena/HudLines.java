@@ -37,6 +37,9 @@ final class HudLines {
             case "/use_item" -> "use held item" + (req.has("x") ? " at " + xyz(req) : "");
             case "/respawn" -> "respawn";
             case "/move" -> "hold " + s(req, "keys") + " " + s(req, "seconds") + "s";
+            case "/walk" -> "walk to " + s(req, "x") + " " + s(req, "z") + (res.has("result") ? " (" + s(res, "result") + ")" : "");
+            case "/look" -> "look " + (req.has("direction") ? s(req, "direction") : "at " + xyz(req));
+            case "/place_block" -> "place block at " + xyz(req) + (req.has("sneak") && req.get("sneak").getAsBoolean() ? " (sneaking)" : "");
             case "/teleport" -> "teleport to " + s(req, "to") + (req.has("x") ? " " + s(req, "x")
                     + (req.has("y") ? " " + s(req, "y") : "") + " " + s(req, "z") : "")
                     + (res.has("pos") ? " -> " + s(res, "pos") : "");

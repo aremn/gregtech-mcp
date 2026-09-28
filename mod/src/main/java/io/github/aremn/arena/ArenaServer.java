@@ -159,6 +159,84 @@ final class ArenaServer {
                         .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 return Movement.await(future);
             });
+            route(http, "/walk", true, body -> {
+                double x = body.get("x").getAsDouble(), z = body.get("z").getAsDouble();
+                double y = body.has("y") ? body.get("y").getAsDouble() : 0;
+                double within = body.has("within") ? body.get("within").getAsDouble() : 0.5;
+                var future = Minecraft.getInstance().submit(() -> Movement.walkTo(x, y, z, within))
+                        .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                return Movement.await(future);
+            });
+            route(http, "/look", true, body -> {
+                Double x = body.has("x") ? body.get("x").getAsDouble() : null;
+                Double y = body.has("y") ? body.get("y").getAsDouble() : null;
+                Double z = body.has("z") ? body.get("z").getAsDouble() : null;
+                String dir = body.has("direction") ? body.get("direction").getAsString() : null;
+                return onClient(() -> ActionControl.lookAt(x, y, z, dir));
+            });
+            route(http, "/place_block", true, body -> {
+                int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
+                boolean sneak = body.has("sneak") && body.get("sneak").getAsBoolean();
+                JsonObject result = onClient(() -> ActionControl.placeBlock(x, y, z, sneak));
+                // A window opens a few ticks after the click, when the server answers: then nothing was placed.
+                for (int i = 0; i < 10; i++) {
+                    Thread.sleep(50);
+                    JsonObject seen = onClient(() -> {
+                        JsonObject s = new JsonObject();
+                        var mc = Minecraft.getInstance();
+                        if (mc.screen != null) {
+                            s.addProperty("screen", mc.screen.getClass().getSimpleName());
+                            mc.player.closeContainer();
+                            mc.setScreen(null);
+                        }
+                        return s;
+                    });
+                    if (seen.has("screen")) {
+                        JsonObject o = new JsonObject();
+                        o.addProperty("ok", false);
+                        o.addProperty("error", "the click opened " + seen.get("screen").getAsString()
+                                + " instead of placing (closed it); try sneak=true");
+                        return o;
+                    }
+                }
+                JsonObject check = onClient(() -> {
+                    JsonObject s = new JsonObject();
+                    s.addProperty("placed", !Minecraft.getInstance().level.getBlockState(
+                            new net.minecraft.core.BlockPos(x, y, z)).canBeReplaced());
+                    return s;
+                });
+                boolean placed = check.get("placed").getAsBoolean();
+                result.addProperty("ok", placed);
+                if (!placed) {
+                    result.addProperty("error", "nothing was placed at " + x + " " + y + " " + z);
+                }
+                return result;
+            });
+            route(http, "/items_nearby", false, body -> {
+                int radius = (int) Math.max(1, Math.min(num(body, "radius", 8), 16));
+                return onClient(() -> {
+                    var mc = Minecraft.getInstance();
+                    var p = ScreenControl.requirePlayer(mc);
+                    var items = new java.util.ArrayList<>(mc.level.getEntitiesOfClass(
+                            net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(radius)));
+                    items.sort(java.util.Comparator.comparingDouble(e -> e.distanceTo(p)));
+                    com.google.gson.JsonArray a = new com.google.gson.JsonArray();
+                    for (var it : items) {
+                        JsonObject o = new JsonObject();
+                        o.addProperty("item", net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                .getKey(it.getItem().getItem()).toString());
+                        o.addProperty("count", it.getItem().getCount());
+                        o.addProperty("x", Math.round(it.getX() * 10) / 10.0);
+                        o.addProperty("y", Math.round(it.getY() * 10) / 10.0);
+                        o.addProperty("z", Math.round(it.getZ() * 10) / 10.0);
+                        a.add(o);
+                    }
+                    JsonObject out = new JsonObject();
+                    out.addProperty("ok", true);
+                    out.add("items", a);
+                    return out;
+                });
+            });
             route(http, "/break", true, body -> {
                 int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
                 // Started on the client thread, awaited here: breaking takes many ticks.

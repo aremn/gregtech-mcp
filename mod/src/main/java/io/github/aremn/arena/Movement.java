@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -56,8 +57,137 @@ final class Movement {
         return holding.done();
     }
 
+    // ------------------------------------------------------------ walk_to: a short straight walk, no pathfinding
+
+    static final double MAX_WALK = 16;
+    private static Walk walking;
+
+    private static final class Walk {
+        final net.minecraft.world.phys.Vec3 target;
+        final double within;
+        final CompletableFuture<JsonObject> done = new CompletableFuture<>();
+        final net.minecraft.world.phys.Vec3 start;
+        int ticksLeft;
+        int stillTicks;
+        net.minecraft.world.phys.Vec3 lastPos;
+
+        Walk(net.minecraft.world.phys.Vec3 target, double within, net.minecraft.world.phys.Vec3 start, int ticks) {
+            this.target = target;
+            this.within = within;
+            this.start = start;
+            this.ticksLeft = ticks;
+            this.lastPos = start;
+        }
+    }
+
+    /**
+     * Turn towards x z and walk there in a straight line, jumping up single steps, like a player holding forward.
+     * Up to 16 blocks. Stops at a drop deeper than 3 blocks, at lava or fire ahead, and when something blocks the way.
+     */
+    static CompletableFuture<JsonObject> walkTo(double x, double y, double z, double within) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = ScreenControl.requirePlayer(mc);
+        if (mc.screen != null) {
+            throw new IllegalStateException("close the open screen first");
+        }
+        if (holding != null || walking != null) {
+            throw new IllegalStateException("already moving");
+        }
+        if (ArenaServer.baritoneLoaded() && BaritoneBridge.busy()) {
+            throw new IllegalStateException("Baritone is moving you: baritone_stop first");
+        }
+        var target = new net.minecraft.world.phys.Vec3(x, y, z);
+        double dist = Math.hypot(x - p.getX(), z - p.getZ());
+        if (dist > MAX_WALK) {
+            throw new IllegalArgumentException(String.format(Locale.ROOT, "%.0f blocks away; walk_to goes up to %.0f"
+                    + " (use Baritone goto for longer ways)", dist, MAX_WALK));
+        }
+        walking = new Walk(target, Math.max(0.3, within), p.position(), (int) (dist * 8) + 60);
+        return walking.done;
+    }
+
+    private static void stopWalk(LocalPlayer p, boolean ok, String why) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.options.keyUp.setDown(false);
+        mc.options.keyJump.setDown(false);
+        Walk w = walking;
+        walking = null;
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", ok);
+        o.addProperty("result", why);
+        if (p != null) {
+            var pos = p.position();
+            o.addProperty("pos", String.format(Locale.ROOT, "%.1f %.1f %.1f", pos.x, pos.y, pos.z));
+            o.addProperty("walked", Math.round(pos.distanceTo(w.start) * 10) / 10.0);
+            o.addProperty("left", Math.round(Math.hypot(w.target.x - pos.x, w.target.z - pos.z) * 10) / 10.0);
+        }
+        w.done.complete(o);
+    }
+
+    private static void tickWalk(Minecraft mc, LocalPlayer p) {
+        Walk w = walking;
+        if (p == null || p.isDeadOrDying() || mc.screen != null) {
+            stopWalk(p, false, "interrupted");
+            return;
+        }
+        var pos = p.position();
+        double dx = w.target.x - pos.x, dz = w.target.z - pos.z;
+        double left = Math.hypot(dx, dz);
+        if (left <= w.within) {
+            stopWalk(p, true, "arrived");
+            return;
+        }
+        if (--w.ticksLeft <= 0) {
+            stopWalk(p, false, "took too long");
+            return;
+        }
+        p.setYRot((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
+        p.setYHeadRot(p.getYRot());
+        double sx = pos.x + dx / left * 0.9, sz = pos.z + dz / left * 0.9;
+        var ahead = net.minecraft.core.BlockPos.containing(sx, pos.y, sz);
+        var level = mc.level;
+        for (int dy = -1; dy <= 1; dy++) {
+            var st = level.getBlockState(ahead.above(dy));
+            if (st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA) || st.is(net.minecraft.tags.BlockTags.FIRE)) {
+                stopWalk(p, false, "lava or fire ahead at " + ahead.getX() + " " + (ahead.getY() + dy) + " " + ahead.getZ());
+                return;
+            }
+        }
+        if (p.onGround()) {
+            int drop = 0;
+            while (drop <= 4 && level.getBlockState(ahead.below(drop + 1)).getCollisionShape(level, ahead.below(drop + 1)).isEmpty()
+                    && level.getFluidState(ahead.below(drop + 1)).isEmpty()) {
+                drop++;
+            }
+            if (drop > 3) {
+                stopWalk(p, false, "a drop of more than 3 blocks ahead at " + ahead.getX() + " " + ahead.getZ());
+                return;
+            }
+        }
+        if (Math.hypot(pos.x - w.lastPos.x, pos.z - w.lastPos.z) < 0.03) {  // jumping in place is not moving
+            if (++w.stillTicks > 30) {
+                var head = level.getBlockState(ahead.above());
+                var feet = level.getBlockState(ahead);
+                String what = !head.getCollisionShape(level, ahead.above()).isEmpty()
+                        ? BuiltInRegistries.BLOCK.getKey(head.getBlock()) + " at head height"
+                        : BuiltInRegistries.BLOCK.getKey(feet.getBlock()) + " (more than a step up)";
+                stopWalk(p, false, "blocked by " + what + " at " + ahead.getX() + " " + ahead.getY() + " " + ahead.getZ());
+                return;
+            }
+        } else {
+            w.stillTicks = 0;
+        }
+        w.lastPos = pos;
+        mc.options.keyUp.setDown(true);
+        mc.options.keyJump.setDown(p.horizontalCollision && p.onGround());
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && walking != null) {
+            tickWalk(Minecraft.getInstance(), Minecraft.getInstance().player);
+            return;
+        }
         if (event.phase != TickEvent.Phase.END || holding == null) {
             return;
         }
@@ -84,6 +214,6 @@ final class Movement {
     }
 
     static JsonObject await(CompletableFuture<JsonObject> f) throws Exception {
-        return f.get(15, java.util.concurrent.TimeUnit.SECONDS);
+        return f.get(25, java.util.concurrent.TimeUnit.SECONDS);
     }
 }

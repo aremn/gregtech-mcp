@@ -1,19 +1,18 @@
 # Costliest mistakes (most recent first) — read before playing
-## short-24h-1 (reached M2; lost the rest of the run)
-- ENDED EPISODES EARLY when M3 looked blocked (ep24 130 calls unused, ep26/27 ended at once) -> run killed by player_idle at 794/1440 min. The next episode had a new tool that removed the blocker. Never idle: stock materials, build power, re-check tools each episode.
-- ~60 actions over 6 episodes re-testing GUI clicks on the programmed circuit (click tools cannot change it; since the end of short-24h-1 `set_circuit` does). Once a mechanic is proven impossible with current tools, write it down and move on.
-- Sugar cane search ~150+ min of exploring (1500 blocks, many biomes) found 4 canes. The quest route (enchanted book -> paper -> "Greg has struck again" 32 cane) was the real solution.
-- Boilers left with fuel ran DRY + HOT 5 times -> reset each time. Fill water and limit fuel before leaving.
-- Lost an LP extractor: broke a machine standing next to water, drop vanished. Cane planted beside a dug water hole vanished.
-- Died twice teleporting onto own open shaft; once opening a wall next to lava.
-- Trashed 64 redstone (slot numbers shifted). Check state before trash_item.
-- Pickaxe not in hotbar -> Baritone mined nothing for 9 min.
-- Running a heavy recipe (alloy bronze) on one LP boiler: resets forever; use mallet pause or HP boiler.
+## short-24h-1 (M2 at ~398 min; then ~900 min without M3; ended "stalled" at 1315/1440)
+- IDLING ENDS THE RUN. ep21-27 were ended early / idled (programmed circuit blocker) -> ~0 progress for ~400 min. The last episode "safe idle" with long waits -> run ended as STALLED at 1315 min. Never idle; always do world work (the run already ended once for player_idle at 794 before being resumed).
+- Post-M2 work was unplanned: parts were built one blocker at a time (sulfur, copper, rubber, power, cables...). By 1250 min the EBF still lacked controller circuits, buses/hatches, invar casings, tin alloy fluid and power. Do the full BOM + power math for M3 right after M2 (see mv-path) and stock raw materials in bulk.
+- Died 3x in the Nether sulfur lava sea (sel fill/cleararea tricks let lava back in). Get sulfur from pyrite/chalcopyrite (macerator byproduct, electrolyzer) instead.
+- Boilers ran DRY + HOT ~8 times (HP boilers burn water even with a full steam tank). Each reset cost ~10-20 actions; one LP boiler drop was lost in water. Refill at every episode start and end; feed 1 charcoal at a time.
+- Broke GT machines holding fluid (lost ~860 mB rubber) and next to water (lost an LP boiler and an LP extractor). Drain first; stand on dry ground.
+- ~60 actions testing GUI clicks on programmed circuits before `set_circuit` existed. Once proven impossible, write it down and move on.
+- Sugar cane search ~150 min for 4 canes; the quest route (enchanted book -> paper -> "Greg has struck again" 32 cane) was the fix.
+- Died twice teleporting onto own open shaft; once opening a wall beside lava. Trashed 64 redstone (slot numbers shifted). Pickaxe outside hotbar -> Baritone mined nothing 9 min. Deleted a plate mold by mistake.
+- Episodes hit the ~300-call limit unnoticed: parallel calls each count. Write notes by ~200 calls.
 ## pair-10h-2 (6 deaths; items then lost on death)
-- Drowned in runaway tunnels under ocean; lava next to a pool while casting obsidian; boiled in a steam vent; drowned pouring a bucket into own head cell.
-- BASE WITHOUT WATER (under a mountain) -> PBF never finished. Base = surface + real water.
+- Drowned in runaway tunnels; lava beside a casting pool; boiled in a steam vent; drowned pouring a bucket into own cell.
+- BASE WITHOUT WATER -> PBF never finished. Base = surface + real water.
 - Stale Baritone `sel` selections wrecked base/PBF. `sel clear` first.
-- Clay ~150 min wandering; obsidian ~90 min; coal ~40 min; paper never found.
-- Boilers fed logs/planks/raw coal = idle. Coal/charcoal only.
-## pair-10h-1 / older
-- Lava deaths on dark-cave gotos; ended 8 episodes early "M2 unreachable"; placed hull before claiming Electronics #4; 22 blind tin probes; no diamonds -> no macerator; wrench right-click froze PBF; machines idle when far away.
+- Clay ~150 min wandering; obsidian ~90 min; coal ~40 min; paper never found. Boilers fed logs/raw coal = idle.
+## older
+- Lava deaths on dark-cave gotos; ended episodes early "M2 unreachable"; placed hull before claiming Electronics #4; 22 blind tin probes; no diamonds -> no macerator; wrench right-click froze PBF.

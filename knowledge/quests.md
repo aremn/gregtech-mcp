@@ -1,5 +1,5 @@
 # Quest rewards that save work (quest_submit <id>; ids verified pair-5h-1..short-24h-1)
-- Held-item quests need items HELD at once; claim before placing/consuming. Rewards drop on the ground if inventory is full (clear slots first). Some quests: submit, then submit again to claim.
+- Held-item quests need items HELD at once; claim before placing/consuming. Rewards drop on the ground if inventory is full. Some quests: submit, then submit again to claim.
 - Welcome 25289F9E8AE01C29 -> The Beginning of it All 0EAF2C5B5EB755C5.
 - "Charcoal?" 36DD94945D5B4A80: hold 48 logs -> 16 COAL.
 - "Iron, Iron, Iron!" 1ECBA1CBFFB9F625: hold any raw iron -> 32 raw magnetite.
@@ -14,6 +14,5 @@
 - "Greg has struck again" 76B70EF552B35779: HOLD 4 PAPER -> 32 SUGAR CANE.
 - Minor Test -> 128 sand. High Pressure (HP boiler) -> 12 iron/WI/steel.
 - Electronics #1 391E853DCE86BFD0, #2 4ED5A9AEF7B928BA, #3 3CF550B81716B8B9, Red Alloy 54AF8696674766B4, #4 4B979482EF026BFF (hold 2 circuits + hull -> +1 each).
-- First of Many Motors (hold 6 LV motors -> steel block) -> Basic Wiremill + checkbox quests; Basic Electrolyzer (+2 motors); Sapphire (CHECKBOX -> 12 green sapphire ore); Aluminium Dust (+7 Al dust).
-- No quest rewards voltage coils, energy hatches or coils (checked short-24h-1). Tips&Tricks/Ore Gen: nothing useful.
-- "Early Investments" 62212F2B51AC779E: too expensive early.
+- LV chain: First of Many Motors (hold 6 motors -> steel block); LV Piston -> 4 gears; Robot Arm -> 1 circuit; Conveyor; LV Assembler (hold it) -> 4 circuits + LV hull; Basic Electrolyzer -> +2 motors; Sapphire (CHECKBOX -> 12 green sapphire ore); Aluminium Dust (+7 Al dust, submit twice).
+- No quest rewards Al ingots, voltage coils, energy hatches or coils (checked short-24h-1). Tips&Tricks/Ore Gen: nothing useful. "Early Investments" 62212F2B51AC779E: too expensive early.
