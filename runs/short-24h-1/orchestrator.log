@@ -1,0 +1,98 @@
+2026-09-27T15:57:22 run short-24h-1 prepared at C:\arena-runs\short-24h-1 (official=False)
+2026-09-27T15:57:26 launching game: python local/launch_arena.py
+2026-09-27T15:57:38 recording to E:\arena-recordings\short-24h-1\short-24h-1.mp4 (+ game sound short-24h-1.wav)
+2026-09-27T15:58:52 world arena-short-24h-1 created, seed 8014044828243871067; paused until the Player starts
+2026-09-27T15:58:52 referee started (pid 1604)
+2026-09-27T15:58:52 planning episode starting (up to 30 min, game paused)
+2026-09-27T16:02:06 episode 0 ended after 3.2 min, 67 tool calls, exit 0, stop None
+2026-09-27T16:02:07 episode 1 starting (active 3.2 min)
+2026-09-27T16:32:18 episode 1: stop requested (game_down)
+2026-09-27T16:33:10 warning: could not confirm game pause
+2026-09-27T16:33:10 episode 1 ended after 30.6 min, 262 tool calls, exit 0, stop game_down
+2026-09-27T16:33:10 game unreachable: restarting the client and reloading the world
+2026-09-27T16:33:17 launching game: python local/launch_arena.py
+2026-09-27T16:33:30 recording to E:\arena-recordings\short-24h-1\short-24h-1-part2.mp4 (+ game sound short-24h-1-part2.wav)
+2026-09-27T16:34:17 episode 2 starting (active 33.9 min)
+2026-09-27T16:53:45 game sound added to short-24h-1.mp4 (sound shifted +26.9 s)
+2026-09-27T17:02:06 referee exited with 1; restarting it
+2026-09-27T17:02:06 referee started (pid 21464)
+2026-09-27T17:02:36 episode 2: stop requested (game_down)
+2026-09-27T17:03:16 warning: could not confirm game pause
+2026-09-27T17:03:16 episode 2 ended after 28.6 min, 275 tool calls, exit 0, stop game_down
+2026-09-27T17:03:16 game unreachable: restarting the client and reloading the world
+2026-09-27T17:03:23 launching game: python local/launch_arena.py
+2026-09-27T17:03:36 recording to E:\arena-recordings\short-24h-1\short-24h-1-part3.mp4 (+ game sound short-24h-1-part3.wav)
+2026-09-27T17:04:26 episode 3 starting (active 62.4 min)
+2026-09-27T17:04:27 referee exited with 1; restarting it
+2026-09-27T17:04:27 referee started (pid 25016)
+2026-09-27T17:05:07 referee exited with 1; restarting it
+2026-09-27T17:05:07 referee started (pid 2012)
+2026-09-27T17:11:28 game sound added to short-24h-1-part2.mp4 (sound shifted +25.4 s)
+2026-09-27T17:36:02 episode 3 ended after 31.6 min, 419 tool calls, exit 0, stop None
+2026-09-27T17:36:03 episode 4 starting (active 94.0 min)
+2026-09-27T18:12:58 episode 4 ended after 36.9 min, 385 tool calls, exit 0, stop None
+2026-09-27T18:12:59 episode 5 starting (active 130.9 min)
+2026-09-27T18:38:15 episode 5 ended after 25.2 min, 413 tool calls, exit 0, stop None
+2026-09-27T18:38:16 episode 6 starting (active 156.2 min)
+2026-09-27T19:14:49 episode 6 ended after 36.5 min, 408 tool calls, exit 0, stop None
+2026-09-27T19:14:50 episode 7 starting (active 192.7 min)
+2026-09-27T19:39:12 episode 7 ended after 24.3 min, 417 tool calls, exit 0, stop None
+2026-09-27T19:39:13 episode 8 starting (active 217.1 min)
+2026-09-27T20:06:03 episode 8 ended after 26.8 min, 435 tool calls, exit 0, stop None
+2026-09-27T20:06:04 episode 9 starting (active 243.9 min)
+2026-09-27T20:34:42 episode 9 ended after 28.6 min, 429 tool calls, exit 0, stop None
+2026-09-27T20:34:43 episode 10 starting (active 272.5 min)
+2026-09-27T21:19:14 episode 10 ended after 44.5 min, 413 tool calls, exit 0, stop None
+2026-09-27T21:19:15 episode 11 starting (active 317.0 min)
+2026-09-27T21:47:31 episode 11 ended after 28.3 min, 404 tool calls, exit 0, stop None
+2026-09-27T21:47:32 episode 12 starting (active 345.2 min)
+2026-09-27T22:11:14 episode 12 ended after 23.7 min, 395 tool calls, exit 0, stop None
+2026-09-27T22:11:15 episode 13 starting (active 368.9 min)
+2026-09-27T22:57:34 episode 13 ended after 46.3 min, 379 tool calls, exit 0, stop None
+2026-09-27T22:57:35 episode 14 starting (active 415.2 min)
+2026-09-27T23:30:00 episode 14 ended after 32.4 min, 440 tool calls, exit 0, stop None
+2026-09-27T23:30:01 episode 15 starting (active 447.6 min)
+2026-09-28T00:01:18 episode 15: stop requested (game_down)
+2026-09-28T00:02:06 warning: could not confirm game pause
+2026-09-28T00:02:06 episode 15 ended after 31.7 min, 238 tool calls, exit 0, stop game_down
+2026-09-28T00:02:06 game unreachable: restarting the client and reloading the world
+2026-09-28T00:02:13 launching game: python local/launch_arena.py
+2026-09-28T00:02:26 recording to E:\arena-recordings\short-24h-1\short-24h-1-part4.mp4 (+ game sound short-24h-1-part4.wav)
+2026-09-28T00:03:08 episode 16 starting (active 479.3 min)
+2026-09-28T01:08:35 episode 16 ended after 65.4 min, 400 tool calls, exit 0, stop None
+2026-09-28T01:08:36 episode 17 starting (active 544.7 min)
+2026-09-28T01:48:03 episode 17 ended after 39.4 min, 428 tool calls, exit 0, stop None
+2026-09-28T01:48:04 episode 18 starting (active 584.1 min)
+2026-09-28T02:10:52 episode 18 ended after 22.8 min, 410 tool calls, exit 0, stop None
+2026-09-28T02:10:53 episode 19 starting (active 606.9 min)
+2026-09-28T02:16:48 game sound added to short-24h-1-part3.mp4 (sound shifted +26.3 s)
+2026-09-28T02:35:14 episode 19 ended after 24.3 min, 396 tool calls, exit 0, stop None
+2026-09-28T02:35:15 episode 20 starting (active 631.2 min)
+2026-09-28T02:58:42 episode 20 ended after 23.4 min, 374 tool calls, exit 0, stop None
+2026-09-28T02:58:43 episode 21 starting (active 654.7 min)
+2026-09-28T03:22:29 episode 21 ended after 23.8 min, 407 tool calls, exit 0, stop None
+2026-09-28T03:22:31 episode 22 starting (active 678.4 min)
+2026-09-28T03:47:27 episode 22 ended after 24.9 min, 367 tool calls, exit 0, stop None
+2026-09-28T03:47:28 episode 23 starting (active 703.4 min)
+2026-09-28T04:19:37 episode 23 ended after 32.1 min, 404 tool calls, exit 0, stop None
+2026-09-28T04:19:39 episode 24 starting (active 735.5 min)
+2026-09-28T05:02:55 episode 24 ended after 43.3 min, 231 tool calls, exit 0, stop None
+2026-09-28T05:02:56 episode 25 starting (active 778.7 min)
+2026-09-28T05:09:34 episode 25 ended after 6.6 min, 63 tool calls, exit 0, stop None
+2026-09-28T05:09:35 episode 26 starting (active 785.4 min)
+2026-09-28T05:13:21 episode 26 ended after 3.8 min, 35 tool calls, exit 0, stop None
+2026-09-28T05:13:22 episode 27 starting (active 789.1 min)
+2026-09-28T05:14:32 episode 27 ended after 1.1 min, 9 tool calls, exit 0, stop None
+2026-09-28T05:14:33 episode 28 starting (active 790.3 min)
+2026-09-28T05:17:17 episode 28: stop requested (game_down)
+2026-09-28T05:18:26 warning: could not confirm game pause
+2026-09-28T05:18:26 episode 28 ended after 3.5 min, 28 tool calls, exit 0, stop game_down
+2026-09-28T05:18:26 game unreachable: restarting the client and reloading the world
+2026-09-28T05:18:33 launching game: python local/launch_arena.py
+2026-09-28T05:18:43 recording to E:\arena-recordings\short-24h-1\short-24h-1-part5.mp4 (+ game sound short-24h-1-part5.wav)
+2026-09-28T05:19:27 3 near-empty episodes in a row without progress; ending the run
+2026-09-28T05:19:29 run finished: player_idle; milestones ['T0', 'M0', 'M0.5', 'M1', 'M1.5', 'M2']; violations 1
+2026-09-28T05:19:29 killing game pid 13196
+2026-09-28T05:19:33 game sound added to short-24h-1-part5.mp4 (sound shifted +22.7 s)
+2026-09-28T05:53:15 game sound added to short-24h-1-part4.mp4 (sound shifted +22.4 s)
+2026-09-28T05:53:37 post-run started: python local/video_pipeline.py short-24h-1
