@@ -1,26 +1,28 @@
-# LV (M2) — never reached in 4 ten-hour runs; furthest: pair-10h-1-a (2 circuits + hull), pair-10h-2-a (rubber plates, tin cables, glass tubes; no paper)
+# LV (M2) — reached in short-24h-1 at ~398 min
 ## What counts
-- Crafting/placing LV parts, a hull or an empty battery buffer gave NO M2. Needs an LV machine RUNNING with EU. Cheapest: LV steam turbine (steam from a boiler) with its output face touching an LV electric furnace. Turbine alone counting: unverified.
-## THE BLOCKER: PAPER (pair-10h-2-a)
-- Resistors need paper. Paper = soft mallet + 3 paper dust + water bucket -> 2 paper. Paper dust = 3 sugar cane + mortar -> 2, or macerate books/bookshelves/paper. Chemical bath wood-dust route is LV-only. Vanilla paper recipe: unverified (assume removed).
-- Need ~4 paper (2 circuits) = 6 paper dust = 9 sugar cane. Get sugar cane in the FIRST hour while on the surface (rivers/lakes/swamps inland; a found none on ocean coasts or jungle rivers). Plant some at the base water. Villages (bookshelves, maybe cane farms) are an alternative. Surface `mine` at legitMine 72/64 tunnels through hills and never finds cane; walk river banks with `goto x z` + `scan filter sugar`.
-- Shipwreck chests: underwater looting not feasible with these tools (air lasts ~4 tool calls).
-## Recipes (verified in play or viewer)
-- lv_electric_furnace = 2 basic circuits + 4 Cu double wire + hull + 2 tin cables.
-- lv_steam_turbine = 2 bronze NORMAL pipes + circuit + 2 tin rotors + hull + 2 LV motors + tin cable.
-- LV hull = 2 wrought iron plates + steel plate + 2 tin cables + LV casing (8 steel plates + wrench).
-- LV motor = 2 tin cables + 4 Cu wire + 2 iron rods + magnetic iron rod (iron rod + 4 redstone). Tin rotor = 4 tin plates + tin screw + tin ring + hammer + file + screwdriver.
-- Basic circuit = 2 resistors + steel plate + 2 vacuum tubes + printed board + 3 red alloy cables.
+- An LV STEAM TURBINE placed on top of a working boiler, filling its 2048 EU buffer, counted as M2 (short-24h-1). Hulls/parts alone never counted.
+- Turbine recipe: 2 bronze NORMAL pipes + basic circuit + 2 tin rotors + LV hull + 2 LV motors + tin cable. So M2 costs 1 circuit + 1 hull + 2 motors.
+- Turbine front: sneak+wrench on a face sets front; set it UP and place an LV machine on top -> it gets power. Boilers do NOT output steam through their front face.
+## Paper (historic blocker)
+- Paper = wood (soft) mallet + 3 paper dust + WATER BUCKET (table) -> 2 paper; the bucket comes back EMPTY. Paper dust = 3 sugar cane + mortar -> 2; macerator: book 3, bookshelf 9, enchanted book 3.
+- Sources that worked: "Journey to the Nether" quest reward enchanted book (-> 3 dust -> 2 paper -> 2 resistors -> 1 circuit). Hold 4 paper -> quest "Greg has struck again" 76B70EF552B35779 -> 32 sugar cane -> 12 paper. Wild cane found only after ~1500+ blocks of exploring (one 4-cane patch on a river bank).
+- Cane farming: plant on dirt/grass/sand at water level beside water (use_block face up). Cane next to a small dug water hole vanished; river-bank dirt worked. Harvest drops float away in water. Grows only while you are near.
+- LV chemical bath makes paper from wood dust (LV-only, unverified in play).
+## Recipes (verified)
+- Basic circuit = 2 resistors + steel plate + 2 vacuum tubes + resin printed board + 3 red alloy cables.
   - Resistor x2 = 2 resin + 2 paper + 2 Cu wire + coal/charcoal dust.
-  - Vacuum tube = 2 steel bolts + glass tube + 3 Cu wire.
-  - Board = wood plate + 2 resin (2x2); printed = + 8 Cu wire. Wood plate ONLY compressor(wood dust); wood dust ONLY macerator (planks) -> diamonds mandatory.
-  - Red alloy ingot: alloy smelter 1 Cu + 4 redstone. Cable = wire + rubber plate (2x2).
-- Wire: plate + wire cutter (1:1). Plate = hammer + 2 ingots. Double wire = 2 singles.
-- GLASS (a verified): glass dust = quartz sand dust (sand + mortar) + tiny flint dust (flint -> mortar -> dust -> tiny); alloy smelter glass dust + block mold -> glass, + ball mold -> glass tube. Glass needs mallet-pause on 1 LP boiler.
-- RUBBER (a verified): LP extractor resin -> 3 raw rubber dust (300 t); alloy smelter 3 raw rubber dust + 1 sulfur -> rubber ingot (200 t); 2 rubber ingots + plate mold -> rubber plate. Tin cable chain by hand: tin plate -> wire (cutter) -> + rubber plate = cable.
-## Bill of materials (a's planning): Cu ~230 (wires ~48 = 96 Cu), tin ~80, iron ~110, redstone ~60-70, coal ~180, steel ~70, resin ~45, sulfur ~20, rubber plates 15 (-8 from quest), glass tubes 4, paper 4, 2 diamonds, sand ~6, flint 1-2.
-## Quest shortcuts
-- "Rubbering up" 77EA56D16A9B3BFC -> 8 rubber sheets (requires Steam Extractor quest = HP extractor, and S is for Sulfur). Chain is long (Glass, at last! needs Malding needs PBF quest + 3 molds); a judged it not worth it.
-- "Electronics #4" 4B979482EF026BFF: HOLD 2 circuits + 1 hull -> +1 circuit +1 hull. Needs #1 391E853DCE86BFD0, #2 4ED5A9AEF7B928BA, #3 3CF550B81716B8B9, Red Alloy 54AF8696674766B4 first. Claim before placing anything.
-- Sticky Resin (hold 32) -> 24 redstone.
-## Schedule reality (a, pair-10h-2): steel 258 -> rubber/glass/extractor done ~560 because obsidian+Nether cost ~90 min and paper was never found. Start sulfur/obsidian/resin/sand/cane prep right after the PBF is running, not after steel stock is built.
+  - Vacuum tube = 2 steel bolts + glass tube + 3 Cu wire. Glass tube = alloy smelter glass dust + ball mold.
+  - Glass dust = hammer + glass block (2x2), or 8 quartz sand dust (sand+mortar) + 1 flint dust (table), or macerate glass panes (16 panes -> 5 dust). Sand does NOT smelt to glass. Glass block = glass dust + block mold (alloy smelter 240 t).
+  - Printed board = resin board (wood plate + 2 resin) + 8 Cu wire. Wood plate = compressor(wood dust); wood dust = macerator(planks).
+  - Red alloy = alloy smelter 1 Cu + 4 redstone. Cable = wire + rubber plate.
+- Rubber plate = alloy smelter 2 rubber ingots + plate mold. Rubber ingot = 3 raw rubber dust + 1 sulfur (200 t). Raw rubber = extractor(resin) x3.
+- LV hull = 2 WI plates + steel plate + 2 tin cables + LV casing (8 steel plates + wrench) -> ~18 steel.
+- LV motor = 2 tin cables + 4 Cu wire + 2 iron rods + magnetic iron rod (iron rod + 4 redstone). Tin rotor = 4 tin plates + screw + ring + hammer + file + screwdriver.
+- lv_electric_furnace = 2 circuits + 4 Cu double wire + hull + 2 tin cables. LV electrolyzer, LV wiremill also crafted (wiremill via quest chain below).
+- Hand wire: 2 ingots -> plate (hammer) -> wire (cutter). Double wire = 2 singles. Durability: hammer 2/plate, cutter 4/wire, file 4/rod.
+## Quests on this path
+- Electronics #1-#4 (#4 4B979482EF026BFF: HOLD 2 circuits + LV hull -> +1 circuit +1 hull; claim before placing).
+- Steam Extractor 1436DB89E21264F3 (HP extractor = LP extractor + 5 tin alloy small pipes + steel plate + 2 WI plates) -> +64 resin; Rubbering up 77EA56D16A9B3BFC -> 8 rubber sheets. Worth it (short-24h-1).
+- "First of Many Motors": HOLD 6 LV motors -> steel block; unlocks Basic Wiremill + checkbox quests. Basic Electrolyzer -> +2 LV motors. Sapphire quest has a CHECKBOX -> 12 green sapphire ore (Al source, see mv-path).
+## Schedule reality
+- short-24h-1: steel 206 -> coke oven 240 -> portal/sulfur 330 -> first circuit+hull+turbine 398. Start sulfur/obsidian/resin/glass/paper prep right after the PBF runs.
