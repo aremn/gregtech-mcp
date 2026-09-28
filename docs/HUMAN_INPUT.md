@@ -91,3 +91,5 @@ Human-written lines of code: 0.
 | 2026-09-27 | decision | Drop recipe_tree: GregTech has too many ways to make the same item and one automatic breakdown would mislead the Player (the MV circuit tree 'made' steel plates by demagnetising magnetic steel) |
 | 2026-09-28 | decision | Stop the video export of short-24h-1; continue the run in the same world with the updated tools and see how far it gets |
 | 2026-09-28 | process | From now on campaign continuations and hot tool swaps only with the human's approval; by default new tools go in only after a run ends |
+| 2026-09-28 | question | What does working through Baritone cost the Player, and does it have alternatives for every Baritone action? |
+| 2026-09-28 | decision | After the run add look (turn the view), walk_to (short range, no pathfinding), pickup (collect nearby drops) and place_block (a target cell; it stops when the neighbour would open a GUI, optional sneak like use_block) |
