@@ -105,3 +105,4 @@ Human-written lines of code: 0.
 | 2026-09-28 | request | OBS installed and linked to YouTube: connect the game to it; switch scenes automatically (game while an episode runs, a card during pauses); keep the card texts, make them nicer |
 | 2026-09-28 | decision | OBS could not start a recording next to the stream (output failure, NVENC); park it: for now either record or stream. Stream first: the game sound goes to the broadcast, the local recording is video only |
 | 2026-09-28 | request | For viewers: while Baritone moves the camera faces where it goes, turning slower (it snapped instantly); hide Baritone's paths and selections; YouTube vertical live was switched on in the Studio |
+| 2026-09-28 | request | The Player must say what it is doing at least once a minute; Baritone's camera must be smoother still (other tools may keep turning at once); then a title and description for short-24h-1-4. The open live chat has no moderator: to be decided later |

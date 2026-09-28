@@ -52,8 +52,8 @@ mcp = MCPServer(
 # trust_env=False: the game API is on loopback and must never go through a proxy from the environment.
 _client = httpx.AsyncClient(base_url=BASE, timeout=15.0, trust_env=False)
 _actions = 0
-QUIET_NUDGE_MIN = 5  # no line of text for this long: the next game call carries a reminder
-_nudged_at = -100
+QUIET_NUDGE_MIN = 1.0  # no line of text for this long: the next game call carries a reminder (at most once a minute)
+_nudged_t = 0.0
 _nudge: str | None = None
 
 
@@ -81,12 +81,12 @@ def _gate() -> dict[str, Any] | None:
         return {"ok": False, "error": f"episode action limit reached ({ACTION_CAP}). Update your notes with "
                                       "notes_write, then stop (reply without calling tools)."}
     _actions += 1
-    global _nudge, _nudged_at
+    global _nudge, _nudged_t
     quiet = _status().get("quiet_min", 0)
-    if quiet >= QUIET_NUDGE_MIN and _actions - _nudged_at >= 15:
-        _nudged_at = _actions
+    if quiet >= QUIET_NUDGE_MIN and time.monotonic() - _nudged_t >= 60:
+        _nudged_t = time.monotonic()
         _nudge = (f"You have written no line of text for {quiet:.0f} min, and viewers see only your text lines. "
-                  "Before your next task, write one short line: what you are doing and why.")
+                  "Now write one short line: what you are doing and why (at least one a minute).")
     return None
 
 

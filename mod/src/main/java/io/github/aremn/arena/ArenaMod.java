@@ -30,6 +30,7 @@ public final class ArenaMod {
         }
         if (ArenaServer.baritoneLoaded()) {
             MinecraftForge.EVENT_BUS.register(BaritoneWatch.class);
+            MinecraftForge.EVENT_BUS.register(SmoothCamera.class);
         }
         ArenaServer.start();
     }
