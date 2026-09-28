@@ -1,6 +1,7 @@
 """GregTech Arena command line.
 
     python -m arena run [--budget-min 120] [--stall-min 90] [--category scratch|experience] [--dev] ...
+    python -m arena run --id <run> --resume [--budget-min N]   a new session of an ended run
     python -m arena check-isolation     verify the Player sees nothing but the arena tools
     python -m arena verify <protocol.jsonl>
     python -m arena pair --id <pair> ...  two parallel runs (slots 1 and 2)
@@ -165,7 +166,11 @@ def main():
     r = sub.add_parser("run", help="start a full run")
     r.add_argument("--id")
     r.add_argument("--category", choices=["scratch", "experience"], default="scratch")
-    r.add_argument("--budget-min", type=int, default=120)
+    r.add_argument("--budget-min", type=int, default=None,
+                   help="active minutes (default 120); with --resume the run's total over all sessions")
+    r.add_argument("--no-post-run", action="store_true", help="do not start the post_run command (test runs)")
+    r.add_argument("--resume", action="store_true",
+                   help="continue an ended run (same world, notes and protocol) as a new session; needs --id")
     r.add_argument("--stall-min", type=int, default=90)
     r.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"],
                    help="reasoning effort of the Player's sessions (default: the CLI's)")

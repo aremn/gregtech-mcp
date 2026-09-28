@@ -31,6 +31,8 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
+DEFAULT_BUDGET_MIN = 120
+
 # What the Player is told about the ruleset (docs/RULES.md).
 RULES_NOTE = {
     "pack": ("Rules: as the pack's author allows, keepInventory is on (you keep your items when you die) and you may "
@@ -46,7 +48,10 @@ class Run:
         self.opts = opts
         self.id = opts.id or datetime.now().strftime("%Y%m%d-%H%M%S")
         self.paths = RunPaths(cfg.runs_root / self.id)
-        if self.paths.root.exists():
+        self.resumed = bool(getattr(opts, "resume", False))
+        if self.resumed and not (self.paths.root / "summary.json").exists():
+            raise SystemExit(f"run {self.id} has not ended (no summary.json at {self.paths.root}); nothing to resume")
+        if self.paths.root.exists() and not self.resumed:
             raise SystemExit(f"run {self.id} already exists at {self.paths.root}")
         self.paths.make()
         self.log_file = open(self.paths.root / "orchestrator.log", "a", encoding="utf-8")
@@ -90,6 +95,62 @@ class Run:
         self.planned = False
         self.run_meta = run
         self.log(f"run {self.id} prepared at {self.paths.root} (official={run['official']})")
+
+    def prepare_resume(self) -> tuple[float, int]:
+        """A new session of an ended run (a campaign day): same world, notes and protocol; the knowledge base is
+        refreshed (the retro of the last session). Returns the active seconds and the episode number to go on from."""
+        run = json.loads((self.paths.root / "run.json").read_text(encoding="utf-8"))
+        ended = json.loads((self.paths.root / "summary.json").read_text(encoding="utf-8"))
+        cap = self.cfg.max_budget_min
+        if self.opts.budget_min is not None and cap is not None and self.opts.budget_min > cap:
+            raise SystemExit(f"budget {self.opts.budget_min} min exceeds max_budget_min {cap} in arena.local.json")
+        sessions = run.setdefault("sessions", [])
+        n = len(sessions) + 2
+        (self.paths.root / "summary.json").rename(self.paths.root / f"summary-session{n - 1}.json")
+        for leftover in ("referee.stop", "stop"):
+            (self.paths.root / leftover).unlink(missing_ok=True)
+        # The run's own settings; only the budget (total active minutes over all sessions) may be raised.
+        for key in ("category", "rules", "episode_actions", "effort", "model", "stall_min", "difficulty"):
+            setattr(self.opts, key, run.get(key, getattr(self.opts, key)))
+        if self.opts.budget_min is None:
+            self.opts.budget_min = run["budget_min"]
+        run["budget_min"] = self.opts.budget_min
+        with_knowledge = self.opts.category == "experience"
+        if with_knowledge:
+            shutil.rmtree(self.paths.knowledge, ignore_errors=True)
+            shutil.copytree(ROOT / "knowledge", self.paths.knowledge)
+        sessions.append({
+            "session": n, "started": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain")),
+            "knowledge_commit": git("log", "-1", "--format=%H", "--", "knowledge") if with_knowledge else None,
+            "active_minutes_before": ended.get("active_minutes"), "previous_end": ended.get("end_reason"),
+        })
+        (self.paths.root / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
+        write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, with_knowledge, rules=self.opts.rules)
+        self.with_knowledge = with_knowledge
+        self.planned = True
+        self.run_meta = run
+        self.world = run["world"]
+        log_text = (self.paths.root / "orchestrator.log").read_text(encoding="utf-8")
+        self.recorder.part = log_text.count("recording to ")  # the next segment continues the numbering
+        numbers = [int(f.name[3:6]) for f in self.paths.episodes.glob("ep-*.jsonl")]
+        episodes = max(numbers, default=0) + 1
+        self.first_resumed_episode = episodes
+        active_s = float(ended.get("active_minutes", 0)) * 60
+        self.log(f"resuming run {self.id}: session {n} from {active_s / 60:.1f} active min, episode {episodes}, "
+                 f"budget {self.opts.budget_min} min (previous session ended: {ended.get('end_reason')})")
+        return active_s, episodes
+
+    def resume_world(self):
+        if self.game.api("GET", "/ping") is not None:
+            self.game.kill()
+            time.sleep(5)
+        self.game.ensure_running(on_window=self.recorder.start, env=self.recorder.launch_env())
+        self.follow_window()
+        self.game.load_world(self.world)
+        self.game.pause()
+        self.log(f"world {self.world} loaded; paused until the Player starts")
+        self.follow_window()
 
     def start_world(self):
         # Always a fresh client, recorded from its first window: the video then shows the title screen,
@@ -155,7 +216,11 @@ class Run:
     def episode_prompt(self, n: int, active_s: float) -> str:
         ref = self.referee_state()
         reached = ", ".join(f"{k} ({v['name']})" for k, v in ref.get("milestones", {}).items()) or "none yet"
-        if n > 1:
+        if self.resumed and n == getattr(self, "first_resumed_episode", -1):
+            start = ("A new session of this run: the world and your notes are as you left them. The knowledge base "
+                     "was updated after the last session and your tools may have changed (check the tool list). "
+                     "Start by reading your notes.")
+        elif n > 1:
             start = "Start by reading your notes: they are all you remember."
         elif self.planned:
             start = ("This is a brand-new world. Before the run you read the quest book and wrote a plan: "
@@ -220,13 +285,13 @@ class Run:
 
     # ------------------------------------------------------------ main loop
 
-    def play(self):
+    def play(self, resume_from: tuple[float, int] | None = None):
         budget_s = self.opts.budget_min * 60
         stall_s = self.opts.stall_min * 60
-        active_s = self.plan()
+        active_s = resume_from[0] if resume_from else self.plan()
         progress_seen = self.referee_state().get("progress_events", 0)
-        last_progress_active = 0.0
-        episode = 1
+        last_progress_active = active_s
+        episode = resume_from[1] if resume_from else 1
         failures = 0
         idle_streak = 0
         idle_mark = progress_seen
@@ -463,7 +528,7 @@ class Run:
     def post_run(self):
         """Starts the machine-local "post_run" command (e.g. video processing) with the run id, detached: it outlives
         the orchestrator and must not slow the next run's start."""
-        if not self.cfg.post_run:
+        if not self.cfg.post_run or getattr(self.opts, "no_post_run", False):
             return
         flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         out = open(self.cfg.runs_root / f"{self.id}.post_run.log", "a", encoding="utf-8")  # outside the published run dir
@@ -503,13 +568,17 @@ class Run:
 
 def start(cfg: Config, opts):
     run = Run(cfg, opts)
-    run.prepare()
+    resume_from = run.prepare_resume() if run.resumed else None
+    if not run.resumed:
+        if opts.budget_min is None:
+            opts.budget_min = DEFAULT_BUDGET_MIN
+        run.prepare()
     # From launch to the end of the run the person at the computer cannot touch the game window.
     run.game.locked = True
     try:
-        run.start_world()
+        run.resume_world() if run.resumed else run.start_world()
         run.start_referee()
-        run.play()
+        run.play(resume_from)
     except BaseException:
         run.stop_partner("crashed")
         raise

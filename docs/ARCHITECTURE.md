@@ -74,6 +74,11 @@ knowledge base and different random seeds. Each ends on its own (budget, idle Pl
 or a crash of one run also stops the other, in a way that still lets its Player write its final notes. One retro then reads both runs' notes (prefixed with the run id)
 and is told they were parallel, so it can compare them and keep the best of each.
 
+**Sessions.** `arena run --id <run> --resume [--budget-min N]` continues an ended run as a new session: the same
+world, notes and protocol (the Referee writes `session_start` and the hash chain goes on), active time and episode
+numbers carry on, and the knowledge base is refreshed, so a retro between sessions reaches the Player (the
+campaign idea). `run.json` records each session's commit and knowledge-base commit; the video gets a new segment.
+
 After a run, a **retro** episode may propose updates to the knowledge base; the Operator
 commits them, and the next run records which knowledge-base commit it started from.
 

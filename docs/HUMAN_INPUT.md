@@ -89,3 +89,5 @@ Human-written lines of code: 0.
 | 2026-09-27 | decision | After short-24h-1 add: chunk force-loading (FTB Chunks), EMI's recipe tree, named marks for teleport, bulk transfer (Inventory Essentials). No screenshot tool (vision is unreliable). A map tool only as the surface view (not the cave mode), at most 10 calls per episode |
 | 2026-09-27 | request | Add plants to scan (the Player could not find sugar cane with it) |
 | 2026-09-27 | decision | Drop recipe_tree: GregTech has too many ways to make the same item and one automatic breakdown would mislead the Player (the MV circuit tree 'made' steel plates by demagnetising magnetic steel) |
+| 2026-09-28 | decision | Stop the video export of short-24h-1; continue the run in the same world with the updated tools and see how far it gets |
+| 2026-09-28 | process | From now on campaign continuations and hot tool swaps only with the human's approval; by default new tools go in only after a run ends |

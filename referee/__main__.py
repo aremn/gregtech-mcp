@@ -33,10 +33,11 @@ class Protocol:
         self.path = path
         self.prev = "0" * 64
         self.seq = 0
+        self.last_kind = None
         if path.exists():  # resume after a referee restart
             for line in path.read_text(encoding="utf-8").splitlines():
                 entry = json.loads(line)
-                self.prev, self.seq = entry["hash"], entry["seq"]
+                self.prev, self.seq, self.last_kind = entry["hash"], entry["seq"], entry["type"]
 
     def write(self, kind: str, **data):
         self.seq += 1
@@ -116,6 +117,12 @@ def main():
                        category=run["category"], world=run["world"], seed=run["seed"],
                        difficulty=run["difficulty"], budget_min=run["budget_min"], model=run["model"],
                        rules=run.get("rules", "strict"))
+    elif protocol.last_kind == "run_end":
+        # A new session of an ended run (arena run --resume): the chain goes on, marked by the session record.
+        session = (run.get("sessions") or [{}])[-1]
+        protocol.write("session_start", session=session.get("session"), commit=session.get("commit"),
+                       dirty=session.get("dirty"), knowledge_commit=session.get("knowledge_commit"),
+                       budget_min=run["budget_min"])
 
     while not stop_file.exists():
         snap = snapshot(args.port)
