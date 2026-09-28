@@ -25,6 +25,9 @@ public final class ArenaMod {
         MinecraftForge.EVENT_BUS.register(Alerts.class);
         MinecraftForge.EVENT_BUS.register(Teleports.class);
         MinecraftForge.EVENT_BUS.register(SurfaceMap.class);
+        if (ArenaServer.gtLoaded()) {
+            MinecraftForge.EVENT_BUS.register(MachineWatch.class);
+        }
         if (ArenaServer.baritoneLoaded()) {
             MinecraftForge.EVENT_BUS.register(BaritoneWatch.class);
         }

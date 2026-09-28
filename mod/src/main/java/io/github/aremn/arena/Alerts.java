@@ -124,6 +124,9 @@ final class Alerts {
             a.add("DROWNING: air " + Math.max(0, p.getAirSupply()) + "/" + p.getMaxAirSupply()
                     + " (about " + Math.max(0, p.getAirSupply()) / 20 + " s left) - get your head above water now");
         }
+        if (ArenaServer.gtLoaded()) {
+            MachineWatch.recent().forEach(a::add);
+        }
         if (p.isInWall()) {
             // A player sees the block's texture fill the screen; trial-24h-1 saw only LOW HEALTH and died under gravel.
             var head = net.minecraft.core.BlockPos.containing(p.getEyePosition());

@@ -1,0 +1,105 @@
+package io.github.aremn.arena;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.ChunkStatus;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * What a player sees and hears when something blows up: an explosion nearby, and whether it took one of its
+ * GregTech machines with it (machines and boilers explode when overloaded, e.g. a higher voltage than they take,
+ * whatever the pack's weather settings). Reported as a short-lived alert. Only registered when GregTech is present.
+ */
+final class MachineWatch {
+    private MachineWatch() {
+    }
+
+    private static final int SCAN_CHUNKS = 6;
+    private static final double HEAR_BLOCKS = 16;
+    private static final long ALERT_MS = 120_000;
+    private static final Map<Long, String> MACHINES = new HashMap<>();   // pos -> block id, loaded area only
+    private static final Deque<Object[]> RECENT = new ArrayDeque<>();     // {text, time}
+    private static long tick;
+
+    /** Every 5 s: which GregTech machines stand in the loaded chunks around the player. */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase != TickEvent.Phase.END || mc.player == null || mc.level == null || tick++ % 100 != 0) {
+            return;
+        }
+        Map<Long, String> seen = new HashMap<>();
+        int pcx = mc.player.chunkPosition().x, pcz = mc.player.chunkPosition().z;
+        for (int dx = -SCAN_CHUNKS; dx <= SCAN_CHUNKS; dx++) {
+            for (int dz = -SCAN_CHUNKS; dz <= SCAN_CHUNKS; dz++) {
+                var chunk = mc.level.getChunkSource().getChunk(pcx + dx, pcz + dz, ChunkStatus.FULL, false);
+                if (chunk == null) {
+                    continue;
+                }
+                for (BlockEntity be : chunk.getBlockEntities().values()) {
+                    var id = BuiltInRegistries.BLOCK.getKey(be.getBlockState().getBlock());
+                    if (id.getNamespace().equals("gtceu")) {
+                        seen.put(be.getBlockPos().asLong(), id.toString());
+                    }
+                }
+            }
+        }
+        synchronized (MACHINES) {
+            MACHINES.clear();
+            MACHINES.putAll(seen);
+        }
+    }
+
+    /** Server side: an explosion starts. Machines have already removed themselves by then, hence the cache. */
+    @SubscribeEvent
+    public static void onExplosion(ExplosionEvent.Start event) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || event.getLevel().isClientSide()) {
+            return;
+        }
+        var c = event.getExplosion().getPosition();
+        BlockPos at = BlockPos.containing(c);
+        String machine = null;
+        synchronized (MACHINES) {
+            for (int dx = -1; dx <= 1 && machine == null; dx++) {
+                for (int dy = -1; dy <= 1 && machine == null; dy++) {
+                    for (int dz = -1; dz <= 1 && machine == null; dz++) {
+                        machine = MACHINES.remove(at.offset(dx, dy, dz).asLong());
+                    }
+                }
+            }
+        }
+        String where = at.getX() + " " + at.getY() + " " + at.getZ();
+        String text;
+        if (machine != null) {
+            text = "MACHINE EXPLODED: " + machine + " at " + where;
+        } else if (player.position().distanceTo(c) <= HEAR_BLOCKS) {
+            text = "EXPLOSION NEARBY at " + where;
+        } else {
+            return;
+        }
+        synchronized (RECENT) {
+            RECENT.addLast(new Object[]{text, System.currentTimeMillis()});
+        }
+        ArenaMod.LOG.info("alert: {}", text);
+    }
+
+    /** Alerts still fresh (two minutes), oldest first. */
+    static List<String> recent() {
+        long now = System.currentTimeMillis();
+        synchronized (RECENT) {
+            RECENT.removeIf(e -> now - (long) e[1] > ALERT_MS);
+            return RECENT.stream().map(e -> (String) e[0]).toList();
+        }
+    }
+}

@@ -93,3 +93,4 @@ Human-written lines of code: 0.
 | 2026-09-28 | process | From now on campaign continuations and hot tool swaps only with the human's approval; by default new tools go in only after a run ends |
 | 2026-09-28 | question | What does working through Baritone cost the Player, and does it have alternatives for every Baritone action? |
 | 2026-09-28 | decision | After the run add look (turn the view), walk_to (short range, no pathfinding), pickup (collect nearby drops) and place_block (a target cell; it stops when the neighbour would open a GUI, optional sneak like use_block) |
+| 2026-09-28 | request | Does rain destroy machines in this pack? Either way the Player must learn when a machine is destroyed (rain, overvoltage...), like the lava and suffocation alerts -> rain explosions are off in the pack; overload explosions stay: MACHINE EXPLODED / EXPLOSION NEARBY alerts, deploy after the run |
