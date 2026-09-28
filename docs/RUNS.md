@@ -9,13 +9,19 @@
 | `trial` | A short test run under 24 hours, never continued. |
 | `pair` | Two parallel runs, `-a` and `-b` (later also for comparing approaches on a set seed). |
 | `short` | A legitimate run from scratch to the furthest milestone: one session in its own world (a sprint). |
-| `long` | A campaign: every run continues the world and notes where the previous one stopped (`--continue-from`), numbered by session (`long-24h-1-1`, `long-24h-1-2`, ...). |
+| `long` | A campaign: every run continues the world and notes where the previous one stopped (`--continue-from`). A long run always carries its session number, from the first (`long-24h-1-1`, `long-24h-1-2`, ...). |
 
 Throwaway runs (smoke tests, pipeline checks) start with `test-` or `dev-` and are not listed. The orchestrator
 refuses a name outside this scheme, and a name already used on this machine or published.
 
 **Videos** of a run are cut into parts of at most 8 hours and at least 1 hour; a tail under an hour joins the
-previous part (8 + 8 + 8.5, not 8 + 8 + 8 + 0.5). Parts are numbered `<run>-1`, `<run>-2`, ...
+previous part (8 + 8 + 8.5, not 8 + 8 + 8 + 0.5). Parts are numbered `<run>-1`, `<run>-2`, ... (`long-24h-1-1-1` is part 1
+of session 1). The one exception is `short-24h-1`, whose second campaign session is `short-24h-1-2`: its parts are
+`short-24h-1-p1`, `short-24h-1-p2`, ...
+
+**Campaign sessions.** The budget of a long run is each session's budget: a session starts at zero active time with
+its own planning episode (the game paused), in which the Player reviews its notes, inventory and marks, sees what
+earlier sessions reached, and writes the plan for this session.
 
 **Knowledge.** The knowledge base (`knowledge/`) is universal: no coordinates or anything specific to one world. A
 campaign's own memory (coordinates, base layout, where things are) lives in its runs' notes, which a continuing

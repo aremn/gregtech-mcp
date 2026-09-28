@@ -26,6 +26,7 @@ NETWORK_WAIT_MAX_S = 12 * 3600  # an outage longer than this ends the run
 NETWORK_CHECK_S = 60  # how often a running episode checks that the Claude API is reachable
 GAME_BUSY_MAX_S = 300  # a client whose process is alive may not answer for this long before it is restarted
 PLANNING_PROMPT = ROOT / "player" / "PLANNING.md"
+SESSION_PLANNING_PROMPT = ROOT / "player" / "PLANNING-SESSION.md"  # before each later session of a campaign
 
 
 def git(*args: str) -> str:
@@ -34,15 +35,16 @@ def git(*args: str) -> str:
 
 DEFAULT_BUDGET_MIN = 120
 
-# Run names (docs/RUNS.md): <code>-<budget hours>h-<number>[-<session>|-<letter>]; test runs start with test- or dev-.
-RUN_ID = re.compile(r"^(trial|pair|short|long)-\d+h-\d+(-\d+|-[a-z])?$|^(test|dev)-[a-z0-9-]+$")
+# Run names (docs/RUNS.md): <code>-<budget hours>h-<number>[-<session>|-<letter>]; a long run always carries its
+# session number, from 1, so a video part (<run>-<k>) never looks like a session; test runs start with test- or dev-.
+RUN_ID = re.compile(r"^(trial|pair|short)-\d+h-\d+(-\d+|-[a-z])?$|^long-\d+h-\d+-\d+$|^(test|dev)-[a-z0-9-]+$")
 
 
 def check_run_id(cfg: Config, run_id: str):
     """A run name follows the taxonomy and is never reused: not by a run on this machine, not by a published one."""
     if not RUN_ID.match(run_id):
         raise SystemExit(f"run id {run_id!r} does not follow docs/RUNS.md: <code>-<hours>h-<number>[-<session>|-<letter>]"
-                         " with code trial, pair, short or long (or test-/dev- for throwaway runs)")
+                         " with code trial, pair, short or long (long always with its session, from 1; test-/dev- for throwaway runs)")
     if (ROOT / "runs" / run_id).exists():
         raise SystemExit(f"run id {run_id} is already taken by a published run (runs/{run_id})")
     from .registry import listed_ids
@@ -192,11 +194,28 @@ class Run:
                           "end_reason": prev_summary.get("end_reason")},
         })
         (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
-        self.planned = True
+        # The session starts with its own planning episode (play() runs it) and its own budget from zero.
         self.continued = True
         self.first_resumed_episode = 1
         self.log(f"run {self.id} continues {prev_id} in world {self.world} (it ended {prev_summary.get('end_reason')} "
                  f"at {prev_summary.get('active_minutes')} active min); budget {self.opts.budget_min} min")
+
+    def campaign(self) -> list[dict]:
+        """The earlier sessions of this campaign, oldest first: run, active minutes, end, milestones reached in it."""
+        chain, run_id = [], (self.run_meta.get("continues") or {}).get("run")
+        while run_id:
+            d = self.cfg.runs_root / run_id
+            run = json.loads((d / "run.json").read_text(encoding="utf-8"))
+            summary = json.loads((d / "summary.json").read_text(encoding="utf-8"))
+            chain.append({"run": run_id, "active_minutes": summary.get("active_minutes"),
+                          "end_reason": summary.get("end_reason"), "milestones": summary.get("milestones") or {}})
+            run_id = (run.get("continues") or {}).get("run")
+        chain.reverse()
+        seen: set[str] = set()
+        for s in chain:  # a later session's record includes what earlier ones reached
+            s["new"] = [f"{k} ({v['name']})" for k, v in s["milestones"].items() if k not in seen]
+            seen.update(s["milestones"])
+        return chain
 
     def resume_world(self):
         if self.game.api("GET", "/ping") is not None:
@@ -273,8 +292,15 @@ class Run:
     def episode_prompt(self, n: int, active_s: float) -> str:
         ref = self.referee_state()
         reached = ", ".join(f"{k} ({v['name']})" for k, v in ref.get("milestones", {}).items()) or "none yet"
-        if (self.resumed or getattr(self, "continued", False)) and n == getattr(self, "first_resumed_episode", -1):
-            start = ("A new session of this campaign: the world and your notes are as you left them. The knowledge base "
+        continued = getattr(self, "continued", False)
+        if continued and n == 1:
+            start = ("A new session of this campaign: the world is as you left it. Before it you took stock and wrote "
+                     "this session's plan: start by reading your notes." if self.planned else
+                     "A new session of this campaign: the world and your notes are as you left them. The knowledge "
+                     "base was updated after the last session and your tools may have changed (check the tool list). "
+                     "Start by reading your notes.")
+        elif self.resumed and n == getattr(self, "first_resumed_episode", -1):
+            start = ("A new session of this run: the world and your notes are as you left them. The knowledge base "
                      "was updated after the last session and your tools may have changed (check the tool list). "
                      "Start by reading your notes.")
         elif n > 1:
@@ -286,7 +312,10 @@ class Run:
             start = "This is a brand-new world and your notes are empty."
         return "\n".join([
             f"Episode {n}.",
-            f"Active time used: {active_s / 60:.0f} of {self.opts.budget_min} minutes.",
+            f"Active time used: {active_s / 60:.0f} of {self.opts.budget_min} minutes"
+            + (f" (session {len(self.campaign()) + 1} of a campaign: this budget is the session's, and the world and "
+               "your notes carry over to the next one; build to last, but the time every milestone takes is measured)."
+               if continued else "."),
             f"Milestones reached: {reached}.",
             RULES_NOTE[self.opts.rules],
             start,
@@ -296,8 +325,15 @@ class Run:
 
     def planning_prompt(self) -> str:
         milestones = json.loads((ROOT / "referee" / "milestones.json").read_text(encoding="utf-8"))
-        return PLANNING_PROMPT.read_text(encoding="utf-8").format(
-            budget=self.opts.budget_min, plan_min=self.opts.plan_min,
+        extra = {}
+        if getattr(self, "continued", False):
+            chain = self.campaign()
+            extra = {"session": len(chain) + 1, "history": "\n".join(
+                f"- session {i}: {s['active_minutes']} active minutes, ended by {s['end_reason']}; "
+                f"milestones reached: {', '.join(s['new']) or 'none'}" for i, s in enumerate(chain, 1))}
+        template = SESSION_PLANNING_PROMPT if extra else PLANNING_PROMPT
+        return template.read_text(encoding="utf-8").format(
+            budget=self.opts.budget_min, plan_min=self.opts.plan_min, **extra,
             milestones="\n".join(f"- {m['id']}: {m['name']}" for m in milestones),
             knowledge=("A knowledge base written by earlier Players in this pack is available (`knowledge_list`, "
                        "`knowledge_read`)." if self.with_knowledge else "There is no knowledge base in this category.")
@@ -324,6 +360,8 @@ class Run:
             self.game.guard_window()
             return reason
 
+        strategy = self.paths.notes / "strategy.md"
+        before = strategy.stat().st_mtime if strategy.exists() else None  # a campaign session inherits one
         self.log(f"planning episode starting (up to {self.opts.plan_min} min, game paused)")
         self.game.api("POST", "/hud", {"status": "Planning: reading the quest book (game paused)"}, timeout=3)
         transcript = self.paths.episodes / f"ep-000-plan-{datetime.now():%H%M%S}.jsonl"
@@ -331,8 +369,7 @@ class Run:
                           on_text=self.hud_intent, effort=self.opts.effort)
         self.record_episode(0, res)
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, rules=self.opts.rules)
-        strategy = self.paths.notes / "strategy.md"
-        if strategy.exists():
+        if strategy.exists() and strategy.stat().st_mtime != before:
             # Kept for the retro: the plan as it was before the run met reality.
             shutil.copy2(strategy, self.paths.root / "strategy-initial.md")
             self.planned = True
@@ -629,7 +666,6 @@ def start(cfg: Config, opts):
     continued = bool(getattr(opts, "continue_from", None))
     if continued:
         run.prepare_continue(opts.continue_from)
-        resume_from = (0.0, 1)
     elif not run.resumed:
         if opts.budget_min is None:
             opts.budget_min = DEFAULT_BUDGET_MIN

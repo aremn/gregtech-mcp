@@ -68,7 +68,8 @@ def _gate() -> dict[str, Any] | None:
     global _actions
     if PLANNING:
         return {"ok": False, "error": "planning phase: the game is paused and cannot be played yet. Read (quests, "
-                                      "recipes, uses, search_items, multiblock, item_info, ore_map, knowledge base) and write your plan "
+                                      "recipes, uses, search_items, multiblock, item_info, ore_map, state, marks, surface_map, knowledge base) "
+                                      "and write your plan "
                                       "into notes; the run starts after this session."}
     if _status().get("wrap_up"):
         return {"ok": False, "error": "episode is ending: update your notes with notes_write, then stop "
@@ -144,7 +145,7 @@ async def state() -> dict[str, Any]:
 
     Inventory slots: 0-8 hotbar, 9-35 main, 36-39 armor (feet..head), 40 offhand.
     """
-    if (refused := _gate()) is not None:
+    if not PLANNING and (refused := _gate()) is not None:  # it only reads, so it also works while planning
         return refused
     return await _call("GET", "/state")
 

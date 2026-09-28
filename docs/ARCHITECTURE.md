@@ -83,7 +83,9 @@ campaign idea). `run.json` records each session's commit and knowledge-base comm
 This is for repairs (a crash, a stop to fix a tool). A campaign session is a new run instead:
 `arena run --id <run>-<n> --continue-from <previous run>` plays on in the previous run's world with a copy of its notes
 and of the Referee's record (milestones are not awarded twice); the new protocol opens with `run_start` naming the
-previous run, its last hash and its active time, so the chain across sessions can be followed. Names and the registry of
+previous run, its last hash and its active time, so the chain across sessions can be followed. Each session has its
+own budget from zero and opens with a planning episode (`player/PLANNING-SESSION.md`): the Player sees what earlier
+sessions reached, reviews its notes, inventory and marks with the game paused, and plans this session. Names and the registry of
 runs: [RUNS.md](RUNS.md).
 
 **Video.** The orchestrator only records: one file per client launch plus the game sound, listed in
