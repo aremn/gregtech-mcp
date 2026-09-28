@@ -490,6 +490,16 @@ async def break_block(x: int, y: int, z: int, force: bool = False) -> dict[str, 
 
 
 @mcp.tool()
+async def set_circuit(x: int, y: int, z: int, circuit: int) -> dict[str, Any]:
+    """Set a GregTech machine's programmed circuit: the ghost circuit slot in its GUI, which a player clicks to pick the
+    number (no item is used). Recipes that list "programmed circuit N" run only with it set to N; 0 clears it.
+    The machine must be within reach and in sight; `machine` shows the current setting."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/machine/circuit", json={"x": x, "y": y, "z": z, "circuit": circuit})
+
+
+@mcp.tool()
 async def machine(x: int, y: int, z: int) -> dict[str, Any]:
     """Look at a GregTech machine (within reach and in sight), like hovering over it and opening its screen.
 

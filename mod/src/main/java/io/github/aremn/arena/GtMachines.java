@@ -30,6 +30,29 @@ final class GtMachines {
     private GtMachines() {
     }
 
+    /**
+     * The machine GUI's programmed circuit slot (a ghost slot: clicking it in the GUI picks the number, no item is
+     * used). Recipes that list "programmed circuit N" need it set to N. 0 clears it.
+     */
+    static JsonObject setCircuit(ServerLevel level, BlockPos pos, int config) {
+        MetaMachine m = MetaMachine.getMachine(level, pos);
+        if (!(m instanceof com.gregtechceu.gtceu.api.machine.feature.IHasCircuitSlot cs) || !cs.isCircuitSlotEnabled()) {
+            throw new IllegalArgumentException("no GregTech machine with a circuit slot at " + pos.getX() + " "
+                    + pos.getY() + " " + pos.getZ());
+        }
+        int max = com.gregtechceu.gtceu.common.item.IntCircuitBehaviour.CIRCUIT_MAX;
+        if (config < 0 || config > max) {
+            throw new IllegalArgumentException("circuit number must be 0 (none) to " + max);
+        }
+        cs.getCircuitInventory().setStackInSlot(0, config == 0 ? net.minecraft.world.item.ItemStack.EMPTY
+                : com.gregtechceu.gtceu.common.item.IntCircuitBehaviour.stack(config));
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        o.addProperty("machine", BuiltInRegistries.BLOCK.getKey(m.getBlockState().getBlock()).toString());
+        o.addProperty("circuit", config == 0 ? "none" : String.valueOf(config));
+        return o;
+    }
+
     static JsonObject inspect(ServerLevel level, BlockPos pos) {
         MetaMachine m = MetaMachine.getMachine(level, pos);
         if (m == null) {
@@ -47,6 +70,11 @@ final class GtMachines {
         }
         if (m instanceof IMultiController mc) {
             o.addProperty("formed", mc.isFormed());
+        }
+        if (m instanceof com.gregtechceu.gtceu.api.machine.feature.IHasCircuitSlot cs && cs.isCircuitSlotEnabled()) {
+            var st = cs.getCircuitInventory().getStackInSlot(0);
+            o.addProperty("circuit", st.isEmpty() ? "none"
+                    : String.valueOf(com.gregtechceu.gtceu.common.item.IntCircuitBehaviour.getCircuitConfiguration(st)));
         }
         if (m instanceof IRecipeLogicMachine rlm) {
             RecipeLogic logic = rlm.getRecipeLogic();

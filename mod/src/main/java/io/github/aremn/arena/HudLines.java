@@ -33,6 +33,7 @@ final class HudLines {
             case "/quests/quest" -> "read quest \"" + (res.has("title") ? s(res, "title") : s(req, "id")) + "\"";
             case "/quests/submit" -> "submit quest \"" + (res.has("title") ? s(res, "title") : s(req, "id")) + "\"";
             case "/machine" -> "inspect machine " + xyz(req);
+            case "/machine/circuit" -> "set circuit " + s(req, "circuit") + " on machine " + xyz(req);
             case "/use_item" -> "use held item" + (req.has("x") ? " at " + xyz(req) : "");
             case "/respawn" -> "respawn";
             case "/move" -> "hold " + s(req, "keys") + " " + s(req, "seconds") + "s";

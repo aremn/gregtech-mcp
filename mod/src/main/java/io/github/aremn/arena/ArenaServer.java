@@ -242,6 +242,22 @@ final class ArenaServer {
                         .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
             });
 
+            route(http, "/machine/circuit", true, body -> {
+                int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
+                int config = (int) num(body, "circuit", 0);
+                if (!ModList.get().isLoaded("gtceu")) {
+                    throw new IllegalStateException("gtceu is not installed");
+                }
+                onClient(() -> {
+                    ActionControl.requireInSight(x, y, z);  // within reach, as with opening its GUI
+                    return new JsonObject();
+                });
+                var server = Minecraft.getInstance().getSingleplayerServer();
+                var pos = new net.minecraft.core.BlockPos(x, y, z);
+                return server.submit(() -> GtMachines.setCircuit(server.getLevel(Minecraft.getInstance().level.dimension()),
+                        pos, config)).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            });
+
             // Orchestrator and Referee only. The MCP server never forwards these.
             route(http, "/world/create", true, body -> {
                 String world = str(body, "world");
