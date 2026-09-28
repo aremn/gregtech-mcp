@@ -1,6 +1,7 @@
 """A full run: fresh world, Referee, and Player episodes until the budget or a stop condition."""
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -274,6 +275,8 @@ class Run:
             "active_minutes_used": round(active_s / 60, 1), "active_minutes_budget": self.opts.budget_min,
             "milestones_reached": [f"{k}: {v['name']}" for k, v in ref.get("milestones", {}).items()],
             "wrap_up": wrap_up,
+            # Minutes since the Player last wrote a line of text; the MCP server reminds it past a few minutes.
+            "quiet_min": round((time.monotonic() - self.last_text) / 60, 1) if getattr(self, "last_text", None) else 0,
         }
         self.paths.status.write_text(json.dumps(status, indent=2), encoding="utf-8")
 
@@ -286,6 +289,7 @@ class Run:
 
     def hud_intent(self, text: str):
         # First line only: the Player's short statement of what it is doing and why.
+        self.last_text = time.monotonic()
         line = text.splitlines()[0].strip()
         self.game.api("POST", "/hud", {"intent": line[:400]}, timeout=3)  # the HUD wraps it to up to 8 lines
 
@@ -457,6 +461,7 @@ class Run:
             # Baritone keeps selections for the whole session. A Player that does not remember an old selection ran
             # `sel cleararea` on it and wrecked its own base (pair-10h-2-a and -b), so each episode starts with none.
             self.game.api("POST", "/baritone", {"command": "sel clear"}, timeout=5)
+            self.last_text = time.monotonic()
             res = run_episode(self.cfg, self.paths, self.opts.model, self.episode_prompt(episode, active_s),
                               transcript, should_stop, on_text=self.hud_intent, effort=self.opts.effort)
             self.game.pause()
@@ -658,6 +663,60 @@ class Run:
         self.log(f"run finished: {reason}; milestones {list(summary['milestones'])}; "
                  f"violations {len(summary['violations'])}")
         self.stop_partner(reason)
+
+
+def close_crashed(cfg: Config, run_id: str):
+    """Ends a run whose orchestrator died (a crash, a killed terminal) so that it can be continued: the world is saved
+    and the client closed, the unfinished video segment goes into the manifest, and summary.json says "crashed".
+    The protocol has no run_end: the Referee died with the orchestrator, and the next session's run_start names
+    this protocol's last hash."""
+    root = cfg.runs_root / run_id
+    if (root / "summary.json").exists():
+        raise SystemExit(f"run {run_id} has already ended")
+    status_file = root / "status.json"
+    if not status_file.exists():
+        raise SystemExit(f"no status.json in {root}: nothing to close")
+    if time.time() - status_file.stat().st_mtime < 120:
+        raise SystemExit(f"{run_id} updated its status less than 2 minutes ago: its orchestrator seems alive")
+    run = json.loads((root / "run.json").read_text(encoding="utf-8"))
+    status = json.loads(status_file.read_text(encoding="utf-8"))
+    game = Game(cfg)
+    if game.api("GET", "/ping") is not None:
+        game.pause()  # saves the world
+        game.set_locked(False)
+        game.kill()
+        time.sleep(5)  # the client's sound file is complete once it has closed
+    (root / "referee.stop").touch()
+    orch = root / "orchestrator.log"
+    log_text = orch.read_text(encoding="utf-8")
+    recorder = Recorder(cfg.recording, run_id, log=print)
+    files = []
+    if recorder.enabled:
+        known = json.loads(recorder.manifest.read_text(encoding="utf-8")) if recorder.manifest.exists() else []
+        seen = {s["video"] for s in known}
+        for m in re.finditer(r"recording to (.+?\.mp4)(?: \(\+ game sound (\S+)\))?$", log_text, re.M):
+            video = Path(m.group(1))
+            files.append(video.name)
+            if str(video) in seen or not video.exists():
+                continue
+            # ffmpeg creates the file right after it starts: the segment's start, as Recorder.start() records it.
+            recorder.video, recorder.video_started = video, os.path.getctime(video)
+            recorder.wav = recorder.tmp_dir / m.group(2) if m.group(2) else None
+            recorder.part = int(re.search(r"-part(\d+)\.mp4$", video.name).group(1)) if "-part" in video.name else 1
+            recorder._record_segment()
+    ref = json.loads((root / "referee_state.json").read_text(encoding="utf-8"))
+    numbers = [int(f.name[3:6]) for f in (root / "episodes").glob("ep-*.jsonl")]
+    summary = {
+        "run": run_id, "end_reason": "crashed", "episodes": max(numbers, default=0),
+        "active_minutes": status.get("active_minutes_used"), "budget_minutes": run.get("budget_min"),
+        "milestones": ref.get("milestones", {}), "violations": ref.get("violations", []),
+        "official": run.get("official"), "recordings": files,
+    }
+    (root / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    with open(orch, "a", encoding="utf-8") as f:
+        f.write(f"{datetime.now().isoformat(timespec='seconds')} run closed after its orchestrator died: "
+                f"{summary['active_minutes']} active min, episode {summary['episodes']} unfinished\n")
+    print(f"{run_id} closed as crashed at {summary['active_minutes']} active min; it can be continued")
 
 
 def start(cfg: Config, opts):
