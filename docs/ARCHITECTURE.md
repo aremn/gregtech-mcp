@@ -80,6 +80,16 @@ and is told they were parallel, so it can compare them and keep the best of each
 world, notes and protocol (the Referee writes `session_start` and the hash chain goes on), active time and episode
 numbers carry on, and the knowledge base is refreshed, so a retro between sessions reaches the Player (the
 campaign idea). `run.json` records each session's commit and knowledge-base commit; the video gets a new segment.
+This is for repairs (a crash, a stop to fix a tool). A campaign session is a new run instead:
+`arena run --id <run>-<n> --continue-from <previous run>` plays on in the previous run's world with a copy of its notes
+and of the Referee's record (milestones are not awarded twice); the new protocol opens with `run_start` naming the
+previous run, its last hash and its active time, so the chain across sessions can be followed. Names and the registry of
+runs: [RUNS.md](RUNS.md).
+
+**Video.** The orchestrator only records: one file per client launch plus the game sound, listed in
+`<run>.segments.json` next to the videos. Adding the sound, joining the segments, voice-over, subtitles and cutting
+into parts (at most 8 hours, at least 1) happen in a separate pipeline started after the run
+(`post_run` in `arena.local.json`), so it never holds up the next session.
 
 After a run, a **retro** episode may propose updates to the knowledge base; the Operator
 commits them, and the next run records which knowledge-base commit it started from.

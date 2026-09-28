@@ -15,7 +15,7 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
     an ore vein on its map (landing on the surface). Arbitrary coordinates are refused, so new places are reached on
     foot. The Referee logs every teleport.
   - **strict** (all runs before short-24h-1): neither keepInventory nor teleport.
-- Run names: `short-*` is one full run in a single session; multi-session campaigns will get their own prefix.
+- Run names and the registry of every run so far: [RUNS.md](RUNS.md).
 
 ## The Player may
 

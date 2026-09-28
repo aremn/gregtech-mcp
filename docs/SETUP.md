@@ -37,7 +37,8 @@ not comparable.
      Game traffic on 127.0.0.1 never goes through a proxy.
    - `recording` (optional): an ffmpeg 8+ build with Windows Graphics Capture (`gfxcapture`) and a folder for
      videos. The orchestrator records the game window for the whole run (other windows on top do not
-     show up) and closes the file cleanly at the end.
+     show up) and closes the file cleanly at the end. It leaves the game sound as a separate file per segment;
+     `arena.recorder.mux_sound` adds it to the video, which a post-run pipeline is expected to call.
 6. MCP server dependencies:
    ```bash
    cd mcp && python -m venv .venv && .venv/Scripts/python -m pip install "mcp[cli]" httpx
