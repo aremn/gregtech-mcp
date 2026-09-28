@@ -1,6 +1,7 @@
 """A full run: fresh world, Referee, and Player episodes until the budget or a stop condition."""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,21 @@ def git(*args: str) -> str:
 
 DEFAULT_BUDGET_MIN = 120
 
+# Run names (docs/RUNS.md): <code>-<budget hours>h-<number>[-<session>|-<letter>]; test runs start with test- or dev-.
+RUN_ID = re.compile(r"^(trial|pair|short|long)-\d+h-\d+(-\d+|-[a-z])?$|^(test|dev)-[a-z0-9-]+$")
+
+
+def check_run_id(cfg: Config, run_id: str):
+    """A run name follows the taxonomy and is never reused: not by a run on this machine, not by a published one."""
+    if not RUN_ID.match(run_id):
+        raise SystemExit(f"run id {run_id!r} does not follow docs/RUNS.md: <code>-<hours>h-<number>[-<session>|-<letter>]"
+                         " with code trial, pair, short or long (or test-/dev- for throwaway runs)")
+    if (ROOT / "runs" / run_id).exists():
+        raise SystemExit(f"run id {run_id} is already taken by a published run (runs/{run_id})")
+    from .registry import listed_ids
+    if run_id in listed_ids():
+        raise SystemExit(f"run id {run_id} is already in the registry (docs/RUNS.md)")
+
 # What the Player is told about the ruleset (docs/RULES.md).
 RULES_NOTE = {
     "pack": ("Rules: as the pack's author allows, keepInventory is on (you keep your items when you die) and you may "
@@ -53,6 +69,8 @@ class Run:
             raise SystemExit(f"run {self.id} has not ended (no summary.json at {self.paths.root}); nothing to resume")
         if self.paths.root.exists() and not self.resumed:
             raise SystemExit(f"run {self.id} already exists at {self.paths.root}")
+        if not self.resumed:
+            check_run_id(cfg, self.id)
         self.paths.make()
         self.log_file = open(self.paths.root / "orchestrator.log", "a", encoding="utf-8")
         self.game = Game(cfg, log=self.log)
@@ -141,6 +159,45 @@ class Run:
                  f"budget {self.opts.budget_min} min (previous session ended: {ended.get('end_reason')})")
         return active_s, episodes
 
+    def prepare_continue(self, prev_id: str):
+        """A campaign session: a new run that goes on in the world of an ended run, with its notes and the Referee's
+        record of what was reached; the new protocol's first entry names the previous run and its last hash."""
+        prev = self.cfg.runs_root / prev_id
+        if not (prev / "summary.json").exists():
+            raise SystemExit(f"run {prev_id} has not ended (no summary.json at {prev}); nothing to continue")
+        prev_run = json.loads((prev / "run.json").read_text(encoding="utf-8"))
+        prev_summary = json.loads((prev / "summary.json").read_text(encoding="utf-8"))
+        if prev_run.get("slot", 1) != self.cfg.slot:
+            raise SystemExit(f"{prev_id} was played in slot {prev_run.get('slot', 1)}; its world is there")
+        for key in ("category", "rules", "episode_actions", "effort", "model", "stall_min", "difficulty"):
+            if key in prev_run:
+                setattr(self.opts, key, prev_run[key])
+        if self.opts.budget_min is None:
+            self.opts.budget_min = prev_run["budget_min"]
+        last_hash = None
+        for line in (prev / "protocol.jsonl").read_text(encoding="utf-8").splitlines():
+            last_hash = json.loads(line)["hash"]
+        self.prepare()
+        # Same world, the notes as they were, and what the Referee already saw (milestones are not awarded twice).
+        self.world = prev_run["world"]
+        shutil.copytree(prev / "memory", self.paths.notes, dirs_exist_ok=True)
+        if (prev / "referee_state.json").exists():
+            state = json.loads((prev / "referee_state.json").read_text(encoding="utf-8"))
+            state["violations"] = []  # a new protocol; teleports_seen stays, or old teleports would be logged again
+            (self.paths.root / "referee_state.json").write_text(json.dumps(state, indent=1), encoding="utf-8")
+        self.run_meta.update({
+            "world": self.world, "seed_value": prev_run.get("seed_value"),
+            "continues": {"run": prev_id, "protocol_last_hash": last_hash,
+                          "active_minutes": prev_summary.get("active_minutes"),
+                          "end_reason": prev_summary.get("end_reason")},
+        })
+        (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
+        self.planned = True
+        self.continued = True
+        self.first_resumed_episode = 1
+        self.log(f"run {self.id} continues {prev_id} in world {self.world} (it ended {prev_summary.get('end_reason')} "
+                 f"at {prev_summary.get('active_minutes')} active min); budget {self.opts.budget_min} min")
+
     def resume_world(self):
         if self.game.api("GET", "/ping") is not None:
             self.game.kill()
@@ -216,8 +273,8 @@ class Run:
     def episode_prompt(self, n: int, active_s: float) -> str:
         ref = self.referee_state()
         reached = ", ".join(f"{k} ({v['name']})" for k, v in ref.get("milestones", {}).items()) or "none yet"
-        if self.resumed and n == getattr(self, "first_resumed_episode", -1):
-            start = ("A new session of this run: the world and your notes are as you left them. The knowledge base "
+        if (self.resumed or getattr(self, "continued", False)) and n == getattr(self, "first_resumed_episode", -1):
+            start = ("A new session of this campaign: the world and your notes are as you left them. The knowledge base "
                      "was updated after the last session and your tools may have changed (check the tool list). "
                      "Start by reading your notes.")
         elif n > 1:
@@ -569,14 +626,18 @@ class Run:
 def start(cfg: Config, opts):
     run = Run(cfg, opts)
     resume_from = run.prepare_resume() if run.resumed else None
-    if not run.resumed:
+    continued = bool(getattr(opts, "continue_from", None))
+    if continued:
+        run.prepare_continue(opts.continue_from)
+        resume_from = (0.0, 1)
+    elif not run.resumed:
         if opts.budget_min is None:
             opts.budget_min = DEFAULT_BUDGET_MIN
         run.prepare()
     # From launch to the end of the run the person at the computer cannot touch the game window.
     run.game.locked = True
     try:
-        run.resume_world() if run.resumed else run.start_world()
+        run.resume_world() if run.resumed or continued else run.start_world()
         run.start_referee()
         run.play(resume_from)
     except BaseException:
@@ -587,6 +648,6 @@ def start(cfg: Config, opts):
         # Close the client: it would keep writing its sound file, and every run starts a fresh one anyway.
         run.game.kill()
         time.sleep(3)
-        run.recorder.stop()
+        run.recorder.stop(final=True)
         run.post_run()
     return run

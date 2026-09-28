@@ -169,6 +169,8 @@ def main():
     r.add_argument("--budget-min", type=int, default=None,
                    help="active minutes (default 120); with --resume the run's total over all sessions")
     r.add_argument("--no-post-run", action="store_true", help="do not start the post_run command (test runs)")
+    r.add_argument("--continue-from", metavar="RUN",
+                   help="a new campaign session in the world of an ended run, with its notes (docs/RUNS.md)")
     r.add_argument("--resume", action="store_true",
                    help="continue an ended run (same world, notes and protocol) as a new session; needs --id")
     r.add_argument("--stall-min", type=int, default=90)
@@ -212,6 +214,8 @@ def main():
     dp.add_argument("--build-only", action="store_true", help="build the jar, do not install it")
     pb = sub.add_parser("publish")
     pb.add_argument("run_id")
+
+    sub.add_parser("registry", help="rewrite the run registry in docs/RUNS.md")
 
     g = sub.add_parser("game")
     g.add_argument("action", choices=["up", "down", "pause", "resume", "lock", "unlock"])
@@ -259,6 +263,9 @@ def main():
         apply(cfg, args.run_id)
     elif args.cmd == "deploy":
         deploy(cfg, args.build_only)
+    elif args.cmd == "registry":
+        from .registry import rewrite
+        rewrite(cfg)
     elif args.cmd == "publish":
         publish(cfg, args.run_id)
     elif args.cmd == "game":

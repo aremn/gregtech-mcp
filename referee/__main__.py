@@ -116,7 +116,7 @@ def main():
         protocol.write("run_start", run=run["id"], commit=run["commit"], dirty=run["dirty"],
                        category=run["category"], world=run["world"], seed=run["seed"],
                        difficulty=run["difficulty"], budget_min=run["budget_min"], model=run["model"],
-                       rules=run.get("rules", "strict"))
+                       rules=run.get("rules", "strict"), continues=run.get("continues"))
     elif protocol.last_kind == "run_end":
         # A new session of an ended run (arena run --resume): the chain goes on, marked by the session record.
         session = (run.get("sessions") or [{}])[-1]
