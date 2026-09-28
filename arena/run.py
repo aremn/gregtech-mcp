@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -12,6 +13,7 @@ from pathlib import Path
 
 from . import desktop
 from .config import ROOT, Config
+from .config import load as load_config
 from .game import Game
 from .player import EpisodeResult, RunPaths, run_episode, write_mcp_config
 from .recorder import Recorder
@@ -69,7 +71,7 @@ class Run:
         self.paths = RunPaths(cfg.runs_root / self.id)
         self.resumed = bool(getattr(opts, "resume", False))
         if self.resumed and not (self.paths.root / "summary.json").exists():
-            raise SystemExit(f"run {self.id} has not ended (no summary.json at {self.paths.root}); nothing to resume")
+            close_crashed(cfg, self.id)  # its orchestrator was killed outright
         if self.paths.root.exists() and not self.resumed:
             raise SystemExit(f"run {self.id} already exists at {self.paths.root}")
         if not self.resumed:
@@ -167,7 +169,9 @@ class Run:
         record of what was reached; the new protocol's first entry names the previous run and its last hash."""
         prev = self.cfg.runs_root / prev_id
         if not (prev / "summary.json").exists():
-            raise SystemExit(f"run {prev_id} has not ended (no summary.json at {prev}); nothing to continue")
+            # Its orchestrator was killed outright (no chance to end the run): close it now.
+            self.log(f"{prev_id} has no summary; closing it as crashed")
+            close_crashed(self.cfg, prev_id)
         prev_run = json.loads((prev / "run.json").read_text(encoding="utf-8"))
         prev_summary = json.loads((prev / "summary.json").read_text(encoding="utf-8"))
         if prev_run.get("slot", 1) != self.cfg.slot:
@@ -279,6 +283,7 @@ class Run:
             "quiet_min": round((time.monotonic() - self.last_text) / 60, 1) if getattr(self, "last_text", None) else 0,
         }
         self.paths.status.write_text(json.dumps(status, indent=2), encoding="utf-8")
+        self.last_status = (episode, active_s)
 
     def hud_status(self, episode: int, active_s: float):
         ref = self.referee_state().get("milestones", {})
@@ -395,6 +400,18 @@ class Run:
         idle_mark = progress_seen
         end_reason = None
 
+        try:
+            end_reason, active_s, episode = self._play(budget_s, stall_s, active_s, progress_seen, last_progress_active,
+                                                       episode, failures, idle_streak, idle_mark, end_reason)
+        except KeyboardInterrupt:
+            # Ctrl+C, Ctrl+Break, a closed console: end the run the normal way, with the time counted so far.
+            episode, active_s = getattr(self, "last_status", (episode, active_s))
+            self.log(f"interrupted in episode {episode}; ending the run")
+            end_reason = "interrupted"
+        self.finish(end_reason or "budget", active_s, episode)
+
+    def _play(self, budget_s, stall_s, active_s, progress_seen, last_progress_active, episode, failures, idle_streak,
+              idle_mark, end_reason):
         while active_s < budget_s:
             if self.stop_requested():
                 end_reason = self.stop_reason()
@@ -519,8 +536,7 @@ class Run:
                 idle_streak = 0
                 idle_mark = self.referee_state().get("progress_events", 0)
             episode += 1
-
-        self.finish(end_reason or "budget", active_s, episode)
+        return end_reason, active_s, episode
 
     def record_episode(self, n: int, res: EpisodeResult):
         entry = {"episode": n, "seconds": round(res.seconds, 1), "exit": res.exit_code,
@@ -676,10 +692,21 @@ def close_crashed(cfg: Config, run_id: str):
     status_file = root / "status.json"
     if not status_file.exists():
         raise SystemExit(f"no status.json in {root}: nothing to close")
-    if time.time() - status_file.stat().st_mtime < 120:
-        raise SystemExit(f"{run_id} updated its status less than 2 minutes ago: its orchestrator seems alive")
-    run = json.loads((root / "run.json").read_text(encoding="utf-8"))
-    status = json.loads(status_file.read_text(encoding="utf-8"))
+    alive = subprocess.run(["powershell", "-NoProfile", "-Command",
+                            "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'python*' -and $_.CommandLine -like "
+                            "'*arena run*--id " + run_id + "*' } | Select-Object -ExpandProperty ProcessId"],
+                           capture_output=True, text=True, timeout=60,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
+    if alive:
+        raise SystemExit(f"the orchestrator of {run_id} is running (pid {', '.join(alive)}): stop it with `arena stop`")
+    slot = json.loads((root / "run.json").read_text(encoding="utf-8")).get("slot", 1)
+    if slot != cfg.slot:
+        cfg = load_config(slot)  # the run's own game
+    # A Player session outlives a killed orchestrator when it was not in its process tree: stop it first.
+    subprocess.run(["powershell", "-NoProfile", "-Command",
+                    "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*" + str(root / "mcp.json")
+                    + "*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"],
+                   capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     game = Game(cfg)
     if game.api("GET", "/ping") is not None:
         game.pause()  # saves the world
@@ -704,22 +731,37 @@ def close_crashed(cfg: Config, run_id: str):
             recorder.wav = recorder.tmp_dir / m.group(2) if m.group(2) else None
             recorder.part = int(re.search(r"-part(\d+)\.mp4$", video.name).group(1)) if "-part" in video.name else 1
             recorder._record_segment()
-    ref = json.loads((root / "referee_state.json").read_text(encoding="utf-8"))
-    numbers = [int(f.name[3:6]) for f in (root / "episodes").glob("ep-*.jsonl")]
-    summary = {
-        "run": run_id, "end_reason": "crashed", "episodes": max(numbers, default=0),
-        "active_minutes": status.get("active_minutes_used"), "budget_minutes": run.get("budget_min"),
-        "milestones": ref.get("milestones", {}), "violations": ref.get("violations", []),
-        "official": run.get("official"), "recordings": files,
-    }
-    (root / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    summary = crash_summary(root, files)
     with open(orch, "a", encoding="utf-8") as f:
         f.write(f"{datetime.now().isoformat(timespec='seconds')} run closed after its orchestrator died: "
                 f"{summary['active_minutes']} active min, episode {summary['episodes']} unfinished\n")
     print(f"{run_id} closed as crashed at {summary['active_minutes']} active min; it can be continued")
 
 
+def crash_summary(root: Path, recordings: list[str]) -> dict:
+    """summary.json of a run that did not end the normal way, from its last status."""
+    run = json.loads((root / "run.json").read_text(encoding="utf-8"))
+    status = json.loads((root / "status.json").read_text(encoding="utf-8")) if (root / "status.json").exists() else {}
+    ref = json.loads((root / "referee_state.json").read_text(encoding="utf-8")) \
+        if (root / "referee_state.json").exists() else {}
+    numbers = [int(f.name[3:6]) for f in (root / "episodes").glob("ep-*.jsonl")]
+    summary = {
+        "run": root.name, "end_reason": "crashed", "episodes": max(numbers, default=0),
+        "active_minutes": status.get("active_minutes_used", 0), "budget_minutes": run.get("budget_min"),
+        "milestones": ref.get("milestones", {}), "violations": ref.get("violations", []),
+        "official": run.get("official"), "recordings": recordings,
+    }
+    (root / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    return summary
+
+
+def _interrupt(signum, frame):
+    raise KeyboardInterrupt
+
+
 def start(cfg: Config, opts):
+    if hasattr(signal, "SIGBREAK"):
+        signal.signal(signal.SIGBREAK, _interrupt)
     run = Run(cfg, opts)
     resume_from = run.prepare_resume() if run.resumed else None
     continued = bool(getattr(opts, "continue_from", None))
@@ -735,8 +777,12 @@ def start(cfg: Config, opts):
         run.resume_world() if run.resumed or continued else run.start_world()
         run.start_referee()
         run.play(resume_from)
-    except BaseException:
+    except BaseException as e:
         run.stop_partner("crashed")
+        if run.paths.root.exists() and not (run.paths.root / "summary.json").exists():
+            (run.paths.root / "referee.stop").touch()
+            crash_summary(run.paths.root, [Path(f).name for f in run.recorder.files])
+            run.log(f"run ended by a crash ({type(e).__name__}: {e}); summary written, it can be continued")
         raise
     finally:
         run.game.set_locked(False)

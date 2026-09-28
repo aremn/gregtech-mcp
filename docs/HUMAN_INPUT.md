@@ -101,3 +101,4 @@ Human-written lines of code: 0.
 | 2026-09-28 | question | Can OBS stream the run window 24/7 with a placeholder during pauses; how would the game sound get to OBS; does NVENC streaming cost performance; can it be tried without pausing the run |
 | 2026-09-28 | request | The Player writes its yellow intent line much less often -> ep 1 of short-24h-1-2 had 0 text lines in 295 calls; the MCP server now reminds it after 5 silent minutes |
 | 2026-09-28 | decision | short-24h-1-2 died with the session that started it (a rewind in Claude Code); do not redo it: close it as crashed and continue with the next session short-24h-1-3, and try the stream with it |
+| 2026-09-28 | decision | Console windows kept popping up (the detached orchestrator had no console): stop the run and all of it. Revert the detached launch; the human will not rewind during a run. Instead the orchestrator must end a run properly rather than just dying |

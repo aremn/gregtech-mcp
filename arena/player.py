@@ -167,6 +167,19 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
 
     threading.Thread(target=watchdog, daemon=True).start()
 
+    try:
+        _read(proc, transcript, result, on_text)
+    except BaseException:
+        # The orchestrator is being interrupted: the Player's CLI has a console of its own and would play on.
+        _kill_tree(proc)
+        raise
+    result.exit_code = proc.wait()
+    result.seconds = time.monotonic() - started
+    result.stopped_by = stop_reason[0] if stop_reason else None
+    return result
+
+
+def _read(proc: subprocess.Popen, transcript: Path, result: EpisodeResult, on_text):
     with open(transcript, "w", encoding="utf-8") as out:
         for raw in proc.stdout:
             line = raw.decode("utf-8", errors="replace").rstrip("\n")
@@ -183,10 +196,6 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
                 for block in event.get("message", {}).get("content", []):
                     if block.get("type") == "text" and block.get("text", "").strip():
                         on_text(block["text"].strip())
-    result.exit_code = proc.wait()
-    result.seconds = time.monotonic() - started
-    result.stopped_by = stop_reason[0] if stop_reason else None
-    return result
 
 
 # Tools that only look, read or wait. A Player that does nothing else has stopped playing.

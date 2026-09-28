@@ -158,22 +158,6 @@ def publish(cfg, run_id: str):
     print(f"published {len(staged)} files to {dst}")
 
 
-def detach(cfg, run_id: str, argv: list[str]):
-    """Starts `arena <argv>` as a process of its own: not in the starting console's process group or job, so a closed
-    terminal or an ended Claude Code session does not take the run with it (short-24h-1-2 died that way)."""
-    out = open(cfg.runs_root / f"{run_id}.console.log", "a", encoding="utf-8")
-    flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-    for extra in (0x01000000, 0):  # CREATE_BREAKAWAY_FROM_JOB when the job allows it
-        try:
-            p = subprocess.Popen([sys.executable, "-m", "arena", *argv], cwd=Path(__file__).resolve().parent.parent,
-                                 stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=flags | extra)
-            print(f"orchestrator started (pid {p.pid}{', out of the job' if extra else ''}); output in {out.name}")
-            return
-        except OSError as e:
-            err = e
-    raise SystemExit(f"could not start the orchestrator: {err}")
-
-
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to a legacy code page
     ap = argparse.ArgumentParser(prog="arena")
@@ -185,9 +169,6 @@ def main():
     r.add_argument("--budget-min", type=int, default=None,
                    help="active minutes (default 120); with --resume the run's total over all sessions")
     r.add_argument("--no-post-run", action="store_true", help="do not start the post_run command (test runs)")
-    r.add_argument("--detach", action="store_true",
-                   help="run the orchestrator as its own process (output in <runs_root>/<id>.console.log), so that "
-                        "closing the terminal or the session that started it does not kill the run")
     r.add_argument("--continue-from", metavar="RUN",
                    help="a new campaign session in the world of an ended run, with its notes (docs/RUNS.md)")
     r.add_argument("--resume", action="store_true",
@@ -251,11 +232,6 @@ def main():
         print(msg)
         sys.exit(0 if ok else 1)
 
-    if args.cmd == "run" and args.detach:
-        if not args.id:
-            ap.error("--detach needs --id")
-        detach(config_mod.load(args.slot), args.id, [a for a in sys.argv[1:] if a != "--detach"])
-        return
     if args.cmd == "run":
         from .run import start
         start(config_mod.load(args.slot), args)

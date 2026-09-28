@@ -86,10 +86,10 @@ and of the Referee's record (milestones are not awarded twice); the new protocol
 previous run, its last hash and its active time, so the chain across sessions can be followed. Each session has its
 own budget from zero and opens with a planning episode (`player/PLANNING-SESSION.md`): the Player sees what earlier
 sessions reached, reviews its notes, inventory and marks with the game paused, and plans this session.
-A run whose orchestrator died (a crash, a closed terminal) is ended with `arena close <run>`: the world is saved,
-the client closed, the unfinished video segment listed, and `summary.json` says `crashed`; the next session then
-continues from it. `arena run ... --detach` starts the orchestrator as a process of its own, so that closing the
-terminal or session that started it does not end the run. Names and the registry of
+An interrupted orchestrator (Ctrl+C, Ctrl+Break, a closing console) ends the run the normal way (`interrupted`),
+and one that crashes writes a `crashed` summary. One killed outright cannot write anything: `arena close <run>`
+stops what is left of it (the Player session, the client), lists the unfinished video segment and writes the
+`crashed` summary, and `--continue-from` or `--resume` of such a run does this by itself. Names and the registry of
 runs: [RUNS.md](RUNS.md).
 
 **Video.** The orchestrator only records: one file per client launch plus the game sound, listed in
