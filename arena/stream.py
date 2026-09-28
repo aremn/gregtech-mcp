@@ -1,9 +1,14 @@
-"""The broadcast: OBS scenes that show only the game window, and a pause screen between episodes.
+"""The broadcast: OBS scenes that show only the game window, and a pause card between episodes.
 
-    python -m arena stream setup     create or refresh the arena's scenes in the local OBS
-    python -m arena stream game      show the game
-    python -m arena stream pause     show the pause screen
+    python -m arena stream setup          create or refresh the arena's scenes in the local OBS
+    python -m arena stream game|pause     switch by hand
+    python -m arena stream watch [RUN]    follow a run's orchestrator log (default: the newest run) and switch the
+                                          scenes by themselves: the game while an episode runs, the card otherwise
 """
+
+import re
+import time
+from pathlib import Path
 
 from .config import Config
 from .obs import Obs, ObsError
@@ -14,8 +19,26 @@ WINDOW = "Arena · game window"
 # obs-websocket's window string is title:class:executable, with ':' in a part written as #3A.
 WINDOW_MATCH = "GregTech Community Pack Modern:GLFW30:java.exe"
 WIDTH, HEIGHT, FPS = 1280, 720, 30  # the game window's own size: no scaling anywhere
-BG = 0xFF1E1A16  # ABGR
-TEXT_FONT = {"face": "Segoe UI", "size": 44, "style": "Regular", "flags": 0}
+
+# Colours are ABGR.
+BG = 0xFF1D1816
+ACCENT = 0xFF3DA3E8  # amber
+TITLE_COLOUR, TEXT_COLOUR, DIM_COLOUR = 0xFFF2F2F2, 0xFFCFCFCF, 0xFF8A8A8A
+FONT = "Segoe UI"
+
+# The last matching line of the orchestrator log decides what is on air. (pattern, scene, card text)
+STATES = [
+    (r"episode \d+ starting|network back; game resumed", "game", None),
+    (r"launching game|restarting the client|game unreachable", "game", None),  # no window: the game card shows
+    (r"paused until the Player starts", "pause", "Loading the world…"),
+    (r"planning episode starting", "pause", "The Player is planning this session\n(game paused while it reads its "
+                                            "notes, the quest book and the recipes)"),
+    (r"episode \d+ ended", "pause", "Between episodes\n(the Player starts each episode anew from its notes)"),
+    (r"the Claude API is unreachable", "pause", "Waiting for the network\n(game paused; this time is not counted)"),
+    (r"rate limited; game paused, waiting (\d+) min", "pause", "Usage limit reached\n(game paused, back in about "
+                                                               "{0} min; this time is not counted)"),
+    (r"run finished|run closed after", "pause", "This session is over\n(the next one continues the same world)"),
+]
 
 
 def _obs(cfg: Config) -> Obs:
@@ -30,8 +53,7 @@ def _ensure_scene(obs: Obs, name: str):
 
 
 def _ensure_input(obs: Obs, scene: str, name: str, kind: str, settings: dict) -> int:
-    existing = {i["inputName"] for i in obs.call("GetInputList")["inputs"]}
-    if name in existing:
+    if name in {i["inputName"] for i in obs.call("GetInputList")["inputs"]}:
         obs.call("SetInputSettings", inputName=name, inputSettings=settings, overlay=True)
         items = {i["sourceName"]: i["sceneItemId"] for i in obs.call("GetSceneItemList", sceneName=scene)["sceneItems"]}
         if name in items:
@@ -40,25 +62,36 @@ def _ensure_input(obs: Obs, scene: str, name: str, kind: str, settings: dict) ->
     return obs.call("CreateInput", sceneName=scene, inputName=name, inputKind=kind, inputSettings=settings)["sceneItemId"]
 
 
-def _fill(obs: Obs, scene: str, item: int):
+def _place(obs: Obs, scene: str, item: int, x: float, y: float, **extra):
     obs.call("SetSceneItemTransform", sceneName=scene, sceneItemId=item, sceneItemTransform={
-        "positionX": 0, "positionY": 0, "boundsType": "OBS_BOUNDS_SCALE_INNER", "boundsAlignment": 0,
-        "boundsWidth": WIDTH, "boundsHeight": HEIGHT, "alignment": 5})
+        "positionX": x, "positionY": y, "alignment": 5, "boundsType": "OBS_BOUNDS_NONE", **extra})
 
 
-def _centre_text(obs: Obs, scene: str, name: str, text: str):
-    item = _ensure_input(obs, scene, name, "text_gdiplus_v3",
-                         {"text": text, "font": TEXT_FONT, "color": 0xFFE8E8E8, "align": "center",
-                          "valign": "center", "extents": True, "extents_cx": WIDTH - 160, "extents_cy": HEIGHT - 160,
-                          "extents_wrap": True})
-    obs.call("SetSceneItemTransform", sceneName=scene, sceneItemId=item, sceneItemTransform={
-        "positionX": 80, "positionY": 80, "alignment": 5, "boundsType": "OBS_BOUNDS_NONE"})
+def _text(obs: Obs, scene: str, name: str, text: str, size: int, colour: int, y: int, height: int, bold=False):
+    item = _ensure_input(obs, scene, name, "text_gdiplus_v3", {
+        "text": text, "font": {"face": FONT, "size": size, "style": "Bold" if bold else "Regular", "flags": int(bold)},
+        "color": colour, "align": "center", "valign": "center", "extents": True, "extents_cx": WIDTH - 160,
+        "extents_cy": height, "extents_wrap": True})
+    _place(obs, scene, item, 80, y)
+
+
+def _card(obs: Obs, scene: str, prefix: str, status: str):
+    """Background, title, an accent rule, a status line and a footer."""
+    bg = _ensure_input(obs, scene, f"{prefix} · background", "color_source_v3",
+                       {"color": BG, "width": WIDTH, "height": HEIGHT})
+    _place(obs, scene, bg, 0, 0)
+    _text(obs, scene, f"{prefix} · title", "GregTech Arena", 78, TITLE_COLOUR, 170, 110, bold=True)
+    rule = _ensure_input(obs, scene, f"{prefix} · rule", "color_source_v3", {"color": ACCENT, "width": 140, "height": 5})
+    _place(obs, scene, rule, (WIDTH - 140) / 2, 300)
+    _text(obs, scene, f"{prefix} · status", status, 34, TEXT_COLOUR, 330, 170)
+    _text(obs, scene, f"{prefix} · footer", "An AI plays GregTech CEu Modern from scratch", 22, DIM_COLOUR,
+          HEIGHT - 80, 40)
 
 
 def _order(obs: Obs, scene: str, names: list[str]):
-    """Bottom to top."""
+    """Bottom to top; items not named keep their place above."""
     items = {i["sourceName"]: i["sceneItemId"] for i in obs.call("GetSceneItemList", sceneName=scene)["sceneItems"]}
-    for index, name in enumerate(names):
+    for index, name in enumerate(n for n in names if n in items):
         obs.call("SetSceneItemIndex", sceneName=scene, sceneItemId=items[name], sceneItemIndex=index)
 
 
@@ -73,25 +106,75 @@ def setup(cfg: Config):
                 obs.call("SetInputMute", inputName=i["inputName"], inputMuted=True)
         for scene in (GAME_SCENE, PAUSE_SCENE):
             _ensure_scene(obs, scene)
-            _fill(obs, scene, _ensure_input(obs, scene, f"{scene} · background", "color_source_v3",
-                                            {"color": BG, "width": WIDTH, "height": HEIGHT}))
         # Under the window: seen only while there is no game window (a client restart, between sessions).
-        _centre_text(obs, GAME_SCENE, "Arena · no window", "GregTech Arena\n\nThe game is restarting…")
-        _fill(obs, GAME_SCENE, _ensure_input(obs, GAME_SCENE, WINDOW, "window_capture",
-                                             {"window": WINDOW_MATCH, "method": 2, "priority": 2, "cursor": False,
-                                              "client_area": True, "compatibility": False}))
-        _order(obs, GAME_SCENE, [f"{GAME_SCENE} · background", "Arena · no window", WINDOW])
-        _centre_text(obs, PAUSE_SCENE, "Arena · pause text",
-                     "GregTech Arena\n\nPause: the Player is between episodes\n(reading its notes, planning, or waiting "
-                     "for the network)")
-        _order(obs, PAUSE_SCENE, [f"{PAUSE_SCENE} · background", "Arena · pause text"])
+        _card(obs, GAME_SCENE, "Arena · game card", "The game is starting…")
+        window = _ensure_input(obs, GAME_SCENE, WINDOW, "window_capture",
+                               {"window": WINDOW_MATCH, "method": 2, "priority": 2, "cursor": False,
+                                "client_area": True, "compatibility": False})
+        obs.call("SetSceneItemTransform", sceneName=GAME_SCENE, sceneItemId=window, sceneItemTransform={
+            "positionX": 0, "positionY": 0, "alignment": 5, "boundsType": "OBS_BOUNDS_SCALE_INNER",
+            "boundsAlignment": 0, "boundsWidth": WIDTH, "boundsHeight": HEIGHT})
+        card = [f"Arena · game card · {p}" for p in ("background", "rule", "title", "status", "footer")]
+        _order(obs, GAME_SCENE, card + [WINDOW])
+        _card(obs, PAUSE_SCENE, "Arena · pause card", "Pause")
+        # Items of the first version of these scenes.
+        for old in ("Arena · Game · background", "Arena · Pause · background", "Arena · no window", "Arena · pause text"):
+            if old in {i["inputName"] for i in obs.call("GetInputList")["inputs"]}:
+                obs.call("RemoveInput", inputName=old)
         obs.call("SetCurrentProgramScene", sceneName=GAME_SCENE)
     print(f"OBS scenes ready: {GAME_SCENE}, {PAUSE_SCENE}; desktop sound and microphone muted")
 
 
-def show(cfg: Config, what: str):
+def show(cfg: Config, what: str, status: str | None = None):
     with _obs(cfg) as obs:
-        obs.call("SetCurrentProgramScene", sceneName=GAME_SCENE if what == "game" else PAUSE_SCENE)
+        _show(obs, what, status)
 
 
-__all__ = ["setup", "show", "ObsError"]
+def _show(obs: Obs, what: str, status: str | None):
+    if status is not None:
+        obs.call("SetInputSettings", inputName="Arena · pause card · status", inputSettings={"text": status},
+                 overlay=True)
+    obs.call("SetCurrentProgramScene", sceneName=GAME_SCENE if what == "game" else PAUSE_SCENE)
+
+
+def state_of(log_text: str) -> tuple[str, str | None]:
+    """What the broadcast shows for an orchestrator log: the state of its last line that means something."""
+    for line in reversed(log_text.splitlines()):
+        for pattern, scene, card in STATES:
+            m = re.search(pattern, line)
+            if m:
+                return scene, card.format(*m.groups()) if card else None
+    return "pause", "Starting…"
+
+
+def _newest_log(cfg: Config) -> Path | None:
+    logs = list(cfg.runs_root.glob("*/orchestrator.log"))
+    return max(logs, key=lambda p: p.stat().st_mtime) if logs else None
+
+
+def watch(cfg: Config, run_id: str | None = None, poll_s: float = 2.0):
+    """Runs until stopped. Survives OBS being closed or restarted, and a new session starting (without a run id it
+    follows whichever run's log was written last)."""
+    shown = None
+    obs = None
+    while True:
+        log = cfg.runs_root / run_id / "orchestrator.log" if run_id else _newest_log(cfg)
+        if log is not None and log.exists():
+            wanted = state_of(log.read_text(encoding="utf-8", errors="replace"))
+            if (log, wanted) != shown:
+                try:
+                    obs = obs or _obs(cfg)
+                    _show(obs, *wanted)
+                    shown = (log, wanted)
+                    print(f"{time.strftime('%H:%M:%S')} {log.parent.name}: {wanted[0]}"
+                          + (f" ({wanted[1].splitlines()[0]})" if wanted[1] else ""), flush=True)
+                except (ObsError, OSError, TimeoutError) as e:
+                    print(f"{time.strftime('%H:%M:%S')} OBS not reachable ({e}); retrying", flush=True)
+                    obs = None
+                    time.sleep(10)
+                except Exception as e:  # noqa: BLE001 - a dropped websocket; reconnect on the next change
+                    print(f"{time.strftime('%H:%M:%S')} OBS connection lost ({type(e).__name__}); reconnecting",
+                          flush=True)
+                    obs = None
+                    time.sleep(10)
+        time.sleep(poll_s)

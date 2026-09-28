@@ -217,7 +217,8 @@ def main():
 
     sub.add_parser("registry", help="rewrite the run registry in docs/RUNS.md")
     sm = sub.add_parser("stream", help="the broadcast scenes in the local OBS")
-    sm.add_argument("action", choices=["setup", "game", "pause"])
+    sm.add_argument("action", choices=["setup", "game", "pause", "watch"])
+    sm.add_argument("run_id", nargs="?", help="watch: the run to follow (default: the newest)")
     cl = sub.add_parser("close", help="end a run whose orchestrator died, so that it can be continued")
     cl.add_argument("run_id")
 
@@ -272,7 +273,12 @@ def main():
         close_crashed(cfg, args.run_id)
     elif args.cmd == "stream":
         from . import stream
-        stream.setup(cfg) if args.action == "setup" else stream.show(cfg, args.action)
+        if args.action == "setup":
+            stream.setup(cfg)
+        elif args.action == "watch":
+            stream.watch(cfg, args.run_id)
+        else:
+            stream.show(cfg, args.action)
     elif args.cmd == "registry":
         from .registry import rewrite
         rewrite(cfg)
