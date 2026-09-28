@@ -23,6 +23,7 @@ SOUND = "Arena · game sound"
 # The game plays into this output device (soundDevice in the instances' options.txt) and OBS listens to it: an
 # output nobody hears, so the host is not disturbed and nothing else of the computer gets on air.
 SOUND_DEVICE = "Steam Streaming Speakers"
+SOUND_DB = -14.0  # block breaking peaked into the yellow at 0 dB (set by ear on the first live session)
 
 # Colours are ABGR.
 BG = 0xFF1D1816
@@ -140,6 +141,7 @@ def _sound(obs: Obs):
     for scene in (GAME_SCENE, PAUSE_SCENE):
         _ensure_input(obs, scene, SOUND, "wasapi_output_capture", {"device_id": devices[0]["itemValue"]})
     obs.call("SetInputMute", inputName=SOUND, inputMuted=False)
+    obs.call("SetInputVolume", inputName=SOUND, inputVolumeDb=SOUND_DB)
     print(f"game sound: {devices[0]['itemName']}")
 
 
