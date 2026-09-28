@@ -19,6 +19,10 @@ WINDOW = "Arena · game window"
 # obs-websocket's window string is title:class:executable, with ':' in a part written as #3A.
 WINDOW_MATCH = "GregTech Community Pack Modern:GLFW30:java.exe"
 WIDTH, HEIGHT, FPS = 1280, 720, 30  # the game window's own size: no scaling anywhere
+SOUND = "Arena · game sound"
+# The game plays into this output device (soundDevice in the instances' options.txt) and OBS listens to it: an
+# output nobody hears, so the host is not disturbed and nothing else of the computer gets on air.
+SOUND_DEVICE = "Steam Streaming Speakers"
 
 # Colours are ABGR.
 BG = 0xFF1D1816
@@ -102,7 +106,7 @@ def setup(cfg: Config):
                      fpsNumerator=FPS, fpsDenominator=1)
         # The global desktop and microphone sources would put the host's own sound and voice on air.
         for i in obs.call("GetInputList")["inputs"]:
-            if i["inputKind"] in ("wasapi_output_capture", "wasapi_input_capture"):
+            if i["inputKind"] in ("wasapi_output_capture", "wasapi_input_capture") and i["inputName"] != SOUND:
                 obs.call("SetInputMute", inputName=i["inputName"], inputMuted=True)
         for scene in (GAME_SCENE, PAUSE_SCENE):
             _ensure_scene(obs, scene)
@@ -117,12 +121,35 @@ def setup(cfg: Config):
         card = [f"Arena · game card · {p}" for p in ("background", "rule", "title", "status", "footer")]
         _order(obs, GAME_SCENE, card + [WINDOW])
         _card(obs, PAUSE_SCENE, "Arena · pause card", "Pause")
+        _sound(obs)
         # Items of the first version of these scenes.
         for old in ("Arena · Game · background", "Arena · Pause · background", "Arena · no window", "Arena · pause text"):
             if old in {i["inputName"] for i in obs.call("GetInputList")["inputs"]}:
                 obs.call("RemoveInput", inputName=old)
         obs.call("SetCurrentProgramScene", sceneName=GAME_SCENE)
     print(f"OBS scenes ready: {GAME_SCENE}, {PAUSE_SCENE}; desktop sound and microphone muted")
+
+
+def _sound(obs: Obs):
+    """A capture of the game's output device in both scenes (one source: it keeps playing across a switch)."""
+    devices = [d for d in obs.call("GetInputPropertiesListPropertyItems", inputName=_any_output(obs),
+                                   propertyName="device_id")["propertyItems"] if SOUND_DEVICE in d["itemName"]]
+    if not devices:
+        print(f"no output device named like {SOUND_DEVICE!r}: the broadcast has no game sound")
+        return
+    for scene in (GAME_SCENE, PAUSE_SCENE):
+        _ensure_input(obs, scene, SOUND, "wasapi_output_capture", {"device_id": devices[0]["itemValue"]})
+    obs.call("SetInputMute", inputName=SOUND, inputMuted=False)
+    print(f"game sound: {devices[0]['itemName']}")
+
+
+def _any_output(obs: Obs) -> str:
+    for i in obs.call("GetInputList")["inputs"]:
+        if i["inputKind"] == "wasapi_output_capture":
+            return i["inputName"]
+    obs.call("CreateInput", sceneName=PAUSE_SCENE, inputName=SOUND, inputKind="wasapi_output_capture",
+             inputSettings={})
+    return SOUND
 
 
 def show(cfg: Config, what: str, status: str | None = None):

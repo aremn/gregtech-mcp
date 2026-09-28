@@ -16,6 +16,11 @@ Optional: enabled by a "recording" section in arena.local.json:
     "recording": {"ffmpeg": "path/to/ffmpeg.exe", "dir": "E:/arena-recordings", "fps": 30, "crf": 18,
                   "preset": "faster", "audio": true}
 
+With "backend": "obs" the local OBS records instead (arena.stream sets up its scenes): one file per session with the
+game's sound in it (the game plays into an output device nobody listens to, which OBS captures; see
+arena.stream), encoded on the graphics card. It records what goes on air, pause cards included. ffmpeg is still
+used by the video pipeline.
+
 Layout: <dir>/<run>/<run>.mp4, <run>-part2.mp4 ... for the segments; sound files, ffmpeg logs and other
 leftovers in <dir>/.tmp/.
 """
@@ -32,8 +37,10 @@ AUDIO_LATE_S = 0.25  # capture latency of the picture relative to the game's sou
 
 
 class Recorder:
-    def __init__(self, settings: dict | None, run_id: str, log=print):
+    def __init__(self, settings: dict | None, run_id: str, log=print, obs: dict | None = None):
         self.settings = settings or {}
+        self.obs = obs  # obs-websocket settings, for "backend": "obs"
+        self.obs_recording = False
         self.run_id = run_id
         self.log = log
         self.proc: subprocess.Popen | None = None
@@ -48,6 +55,10 @@ class Recorder:
     @property
     def enabled(self) -> bool:
         return bool(self.settings.get("ffmpeg") and self.settings.get("dir"))
+
+    @property
+    def via_obs(self) -> bool:
+        return self.enabled and self.settings.get("backend") == "obs" and bool(self.obs)
 
     @property
     def ffmpeg(self) -> Path:
@@ -69,7 +80,7 @@ class Recorder:
 
     def launch_env(self) -> dict[str, str]:
         """Environment for launching the game client: routes its sound into a WAV for this segment."""
-        if not self.enabled or not self.settings.get("audio", True):
+        if not self.enabled or not self.settings.get("audio", True) or self.via_obs:
             return {}
         self.tmp_dir.mkdir(parents=True, exist_ok=True)
         wav = self._name(self.part + 1, "wav")
@@ -83,6 +94,9 @@ class Recorder:
     def start(self, hwnd: int | None):
         """Starts a new video segment for the given window; a no-op when recording is not configured."""
         if not self.enabled:
+            return
+        if self.via_obs:
+            self._obs_start()
             return
         if not hwnd:
             self.log("recording: game window not found, not recording")
@@ -121,6 +135,10 @@ class Recorder:
     def stop(self, final: bool = False):
         """Finishes the current segment: ffmpeg is asked to stop cleanly ('q') if it is still running (it ends by
         itself when the game window closes); the segment goes into the manifest for the video pipeline."""
+        if self.via_obs:
+            if final:  # OBS follows the window through client restarts: one file per session
+                self._obs_stop()
+            return
         if self.proc is not None:
             if self.proc.poll() is None:
                 try:
@@ -135,10 +153,47 @@ class Recorder:
             # The run is over (the client is closed by now): the OpenAL config is no longer needed.
             (self.tmp_dir / f"{self.run_id}.alsoft.ini").unlink(missing_ok=True)
 
+    def _obs_start(self):
+        """OBS starts recording the broadcast into this run's folder (the window capture follows client restarts)."""
+        from .obs import Obs
+        if self.obs_recording:
+            return
+        self.part += 1
+        out = self._name(self.part, "mp4")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with Obs(self.obs) as obs:
+            if obs.call("GetRecordStatus")["outputActive"]:
+                obs.call("StopRecord")
+                time.sleep(2)
+            obs.call("SetRecordDirectory", recordDirectory=str(out.parent))
+            obs.call("SetProfileParameter", parameterCategory="Output", parameterName="FilenameFormatting",
+                     parameterValue=out.stem)
+            obs.call("StartRecord")
+        self.obs_recording = True
+        self.video, self.video_started, self.wav = out, time.time(), None
+        self.files.append(str(out))
+        self.log(f"recording to {out} (OBS, with the game sound)")
+
+    def _obs_stop(self):
+        from .obs import Obs
+        if not self.obs_recording:
+            return
+        try:
+            with Obs(self.obs) as obs:
+                path = obs.call("StopRecord").get("outputPath")
+            if path and Path(path) != self.video:
+                self.log(f"OBS saved the recording as {path}")
+                self.video = Path(path)
+        except Exception as e:  # noqa: BLE001 - OBS closed: its hybrid MP4 is still readable
+            self.log(f"recording: OBS did not answer the stop ({e})")
+        self.obs_recording = False
+        self._record_segment()
+
     def _record_segment(self):
         if not self.video:
             return
-        entry = {"video": str(self.video), "log": str(self._name(self.part, "log")), "started": self.video_started,
+        entry = {"video": str(self.video), "log": None if self.via_obs else str(self._name(self.part, "log")),
+                 "started": self.video_started,
                  "wav": str(self.wav) if self.wav else None, "sound_shift_s": None}
         if self.wav and self.wav.exists():
             # The WAV starts when the client opens its sound device: usually well after the window appears

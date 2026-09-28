@@ -79,7 +79,7 @@ class Run:
         self.paths.make()
         self.log_file = open(self.paths.root / "orchestrator.log", "a", encoding="utf-8")
         self.game = Game(cfg, log=self.log)
-        self.recorder = Recorder(cfg.recording, self.id, log=self.log)
+        self.recorder = Recorder(cfg.recording, self.id, log=self.log, obs=cfg.obs)
         self.world = f"arena-{self.id}"
 
     def log(self, msg: str):
@@ -255,6 +255,22 @@ class Run:
         hwnd = self.game.window_handle()
         if hwnd and hwnd != self.recorder.hwnd:
             self.recorder.start(hwnd)
+
+    def start_broadcast(self):
+        """With OBS configured, a child process keeps the broadcast's scene in step with this run (arena.stream)."""
+        self.broadcast = None
+        if not self.cfg.obs:
+            return
+        self.broadcast = subprocess.Popen(
+            [sys.executable, "-u", "-m", "arena", "stream", "watch", self.id], cwd=ROOT,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), stdin=subprocess.DEVNULL,
+            stdout=open(self.cfg.runs_root / f"{self.id}.stream.log", "a", encoding="utf-8"), stderr=subprocess.STDOUT)
+        self.log(f"broadcast scenes follow this run (pid {self.broadcast.pid})")
+
+    def stop_broadcast(self):
+        if getattr(self, "broadcast", None) is not None:
+            time.sleep(3)  # it polls every 2 s: let it put up the end card first
+            self.broadcast.terminate()
 
     def start_referee(self):
         self.referee = subprocess.Popen(
@@ -716,12 +732,21 @@ def close_crashed(cfg: Config, run_id: str):
     (root / "referee.stop").touch()
     orch = root / "orchestrator.log"
     log_text = orch.read_text(encoding="utf-8")
-    recorder = Recorder(cfg.recording, run_id, log=print)
+    recorder = Recorder(cfg.recording, run_id, log=print, obs=cfg.obs)
     files = []
-    if recorder.enabled:
+    if recorder.via_obs:
+        # OBS kept recording after the orchestrator died.
+        m = re.findall(r"recording to (.+?\.mp4) \(OBS", log_text)
+        if m:
+            recorder.video, recorder.obs_recording = Path(m[-1]), True
+            recorder.video_started = os.path.getctime(recorder.video) if recorder.video.exists() else time.time()
+            recorder.part = len(m)
+            recorder._obs_stop()
+            files.append(recorder.video.name)
+    elif recorder.enabled:
         known = json.loads(recorder.manifest.read_text(encoding="utf-8")) if recorder.manifest.exists() else []
         seen = {s["video"] for s in known}
-        for m in re.finditer(r"recording to (.+?\.mp4)(?: \(\+ game sound (\S+)\))?$", log_text, re.M):
+        for m in re.finditer(r"recording to (.+?\.mp4)(?: \(\+ game sound (\S+)\))?$", log_text, re.M):  # ffmpeg
             video = Path(m.group(1))
             files.append(video.name)
             if str(video) in seen or not video.exists():
@@ -773,6 +798,7 @@ def start(cfg: Config, opts):
         run.prepare()
     # From launch to the end of the run the person at the computer cannot touch the game window.
     run.game.locked = True
+    run.start_broadcast()
     try:
         run.resume_world() if run.resumed or continued else run.start_world()
         run.start_referee()
@@ -790,5 +816,6 @@ def start(cfg: Config, opts):
         run.game.kill()
         time.sleep(3)
         run.recorder.stop(final=True)
+        run.stop_broadcast()
         run.post_run()
     return run

@@ -16,13 +16,13 @@ class ObsError(RuntimeError):
 
 
 class Obs:
-    def __init__(self, settings: dict, timeout: float = 10.0):
+    def __init__(self, settings: dict, timeout: float = 10.0, events: int = 0):
         url = f"ws://{settings.get('host', '127.0.0.1')}:{settings.get('port', 4455)}"
         # proxy=None: a proxy from the environment must never carry a local connection.
         self.ws = connect(url, open_timeout=timeout, close_timeout=2, max_size=64 * 2**20, proxy=None)
         self.timeout = timeout
         hello = json.loads(self.ws.recv(timeout=timeout))
-        identify = {"rpcVersion": 1, "eventSubscriptions": 0}
+        identify = {"rpcVersion": 1, "eventSubscriptions": events}
         auth = hello["d"].get("authentication")
         if auth:
             password = settings.get("password") or ""

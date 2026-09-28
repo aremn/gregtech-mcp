@@ -97,6 +97,13 @@ runs: [RUNS.md](RUNS.md).
 into parts (at most 8 hours, at least 1) happen in a separate pipeline started after the run
 (`post_run` in `arena.local.json`), so it never holds up the next session.
 
+**Broadcast.** With an `obs` section in `arena.local.json` (obs-websocket of a local OBS), `arena stream setup`
+builds two scenes: the game window only, and a card that says why the game is not shown. The orchestrator starts
+`arena stream watch <run>` next to each run, which follows the orchestrator log and switches between them
+(an episode is running, or: loading, planning, between episodes, network, usage limit, session over). The game plays
+its sound into an output device nobody listens to (`soundDevice` in the instance's `options.txt`), which OBS
+captures; with `"audio": false` in the recording settings the local recording then has no sound.
+
 After a run, a **retro** episode may propose updates to the knowledge base; the Operator
 commits them, and the next run records which knowledge-base commit it started from.
 
