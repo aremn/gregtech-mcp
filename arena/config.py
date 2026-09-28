@@ -23,6 +23,7 @@ class Config:
     max_budget_min: int | None
     recording: dict | None
     post_run: list[str] | None = None
+    obs: dict | None = None  # obs-websocket of the local OBS (the broadcast)
     slot: int = 1
 
     @property
@@ -82,6 +83,7 @@ def load(slot: int = 1) -> Config:
         max_budget_min=raw.get("max_budget_min"),
         recording=raw.get("recording"),
         post_run=raw.get("post_run") or None,
+        obs=raw.get("obs"),
         slot=slot,
     )
 
