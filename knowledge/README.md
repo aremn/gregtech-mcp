@@ -24,3 +24,5 @@ some of their advice no longer applies:
   to 16 blocks without Baritone; it stops at drops, lava and obstacles), `pickup` (collect drops nearby),
   `place_block` (put the held block into a cell; sneak=True to place against a chest or machine), and alerts
   MACHINE EXPLODED / EXPLOSION NEARBY.
+- Baritone's builder (`sel fill/replace/walls/shell/cleararea`) is refused when lava is in or next to the selection
+  (it walked into the lava it was filling in short-24h-1); use `place_block` there.

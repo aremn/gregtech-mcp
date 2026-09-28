@@ -166,6 +166,8 @@ async def baritone(command: str) -> dict[str, Any]:
     Baritone's replies to the command are returned in `messages`.
     Baritone picks the best tool from your whole inventory and uses it until it breaks.
     Refused (x-ray): `find`, and `goto <block>` (both search blocks you have not seen).
+    Refused near lava: `sel fill/replace/walls/shell/cleararea` when lava is in or next to the selection (the builder
+    walks into it); place those blocks with place_block.
     """
     if (refused := _gate()) is not None:
         return refused

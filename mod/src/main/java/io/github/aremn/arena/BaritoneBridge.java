@@ -98,6 +98,44 @@ final class BaritoneBridge {
                 && !cmd.toLowerCase(java.util.Locale.ROOT).contains("legitmineylevel")) {
             return "legitMine is fixed by the arena rules (no x-ray)";
         }
+        if ((w[0].equals("sel") || w[0].equals("s")) && w.length > 1 && BUILDS.contains(w[1])) {
+            String lava = lavaAtSelections();
+            if (lava != null) {
+                return "the selection has lava in or next to it (" + lava + "): Baritone's builder walks into it "
+                        + "(short-24h-1 died so); fill lava cells yourself with place_block";
+            }
+        }
+        return null;
+    }
+
+    /** sel subcommands that make Baritone's builder walk around the selection placing or breaking blocks. */
+    private static final java.util.Set<String> BUILDS = java.util.Set.of("fill", "f", "replace", "r", "walls", "w",
+            "shell", "sh", "hollow", "cleararea", "ca", "set", "s");
+
+    /** The first lava block inside any stored selection or one block around it, or null. */
+    private static String lavaAtSelections() {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null || !initialised) {
+            return null;
+        }
+        for (var sel : BaritoneAPI.getProvider().getPrimaryBaritone().getSelectionManager().getSelections()) {
+            var min = sel.min();
+            var max = sel.max();
+            long volume = (long) (max.x - min.x + 3) * (max.y - min.y + 3) * (max.z - min.z + 3);
+            if (volume > 200_000) {
+                continue;  // too big to check; the builder is a tool for small areas anyway
+            }
+            for (int x = min.x - 1; x <= max.x + 1; x++) {
+                for (int y = min.y - 1; y <= max.y + 1; y++) {
+                    for (int z = min.z - 1; z <= max.z + 1; z++) {
+                        var pos = new net.minecraft.core.BlockPos(x, y, z);
+                        if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)) {
+                            return x + " " + y + " " + z;
+                        }
+                    }
+                }
+            }
+        }
         return null;
     }
 
