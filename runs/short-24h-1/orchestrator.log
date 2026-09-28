@@ -96,3 +96,44 @@
 2026-09-28T05:19:33 game sound added to short-24h-1-part5.mp4 (sound shifted +22.7 s)
 2026-09-28T05:53:15 game sound added to short-24h-1-part4.mp4 (sound shifted +22.4 s)
 2026-09-28T05:53:37 post-run started: python local/video_pipeline.py short-24h-1
+2026-09-28T08:13:01 resuming run short-24h-1: session 2 from 793.7 active min, episode 29, budget 1440 min (previous session ended: player_idle)
+2026-09-28T08:13:05 launching game: python local/launch_arena.py
+2026-09-28T08:13:17 recording to E:\arena-recordings\short-24h-1\short-24h-1-part6.mp4 (+ game sound short-24h-1-part6.wav)
+2026-09-28T08:13:59 world arena-short-24h-1 loaded; paused until the Player starts
+2026-09-28T08:14:00 referee started (pid 3500)
+2026-09-28T08:14:01 episode 29 starting (active 793.7 min)
+2026-09-28T09:08:35 episode 29 ended after 54.6 min, 454 tool calls, exit 0, stop None
+2026-09-28T09:08:36 episode 30 starting (active 848.3 min)
+2026-09-28T09:40:00 episode 30 ended after 31.4 min, 402 tool calls, exit 0, stop None
+2026-09-28T09:40:01 episode 31 starting (active 879.6 min)
+2026-09-28T10:08:00 episode 31 ended after 28.0 min, 416 tool calls, exit 0, stop None
+2026-09-28T10:08:01 episode 32 starting (active 907.6 min)
+2026-09-28T11:09:49 episode 32 ended after 61.8 min, 417 tool calls, exit 0, stop None
+2026-09-28T11:09:50 episode 33 starting (active 969.4 min)
+2026-09-28T11:22:17 episode 33 ended after 12.4 min, 397 tool calls, exit 0, stop None
+2026-09-28T11:22:19 episode 34 starting (active 981.8 min)
+2026-09-28T11:45:50 episode 34 ended after 23.5 min, 385 tool calls, exit 0, stop None
+2026-09-28T11:45:51 episode 35 starting (active 1005.3 min)
+2026-09-28T12:13:51 episode 35 ended after 27.8 min, 409 tool calls, exit 0, stop None
+2026-09-28T12:13:52 episode 36 starting (active 1033.2 min)
+2026-09-28T12:39:50 episode 36 ended after 26.0 min, 389 tool calls, exit 0, stop None
+2026-09-28T12:39:51 episode 37 starting (active 1059.1 min)
+2026-09-28T13:14:01 episode 37 ended after 34.1 min, 402 tool calls, exit 0, stop None
+2026-09-28T13:14:02 episode 38 starting (active 1093.3 min)
+2026-09-28T13:46:05 episode 38 ended after 32.0 min, 377 tool calls, exit 0, stop None
+2026-09-28T13:46:06 episode 39 starting (active 1125.3 min)
+2026-09-28T14:27:32 episode 39 ended after 41.4 min, 372 tool calls, exit 0, stop None
+2026-09-28T14:27:33 episode 40 starting (active 1166.7 min)
+2026-09-28T14:49:19 episode 40: the Claude API is unreachable; game paused (not counted)
+2026-09-28T15:08:36 episode 40 ended after 41.0 min, 166 tool calls, exit 1, stop None
+2026-09-28T15:08:51 the Claude API is unreachable; game paused, waiting for the network (not counted)
+2026-09-28T15:17:06 network back after 8 min
+2026-09-28T15:17:07 episode 41 starting (active 1188.4 min)
+2026-09-28T16:19:39 episode 41 ended after 62.5 min, 385 tool calls, exit 0, stop None
+2026-09-28T16:19:40 episode 42 starting (active 1250.9 min)
+2026-09-28T17:23:27 episode 42: stop requested (stalled)
+2026-09-28T17:23:46 episode 42 ended after 64.1 min, 32 tool calls, exit 0, stop stalled
+2026-09-28T17:23:48 run finished: stalled; milestones ['T0', 'M0', 'M0.5', 'M1', 'M1.5', 'M2']; violations 1
+2026-09-28T17:23:48 killing game pid 22564
+2026-09-28T18:49:41 game sound added to short-24h-1-part6.mp4 (sound shifted +23.2 s)
+2026-09-28T18:49:52 post-run started: python local/video_pipeline.py short-24h-1

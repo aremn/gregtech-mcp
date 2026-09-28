@@ -78,3 +78,14 @@ veins (also see ore_map): ?
 - HP boiler 943 62 537 (front east; open face north from home via hole 943 62 536 - keep hole EMPTY) + LP MACERATOR on top 943 63 537 (open face east, vent north).
 - Boiler2 943 62 538 (open face east) + LV turbine 943 63 538 (front up) + LV ELECTROLYZER 943 64 538 (open face north).
 - Boiler1 942 63 535 + HP extractor 942 64 535. WATER CAULDRON 943 64 535 (on furnace; use face east). LP alloy smelter in inventory (not placed).
+
+## ep32
+- !!! COPPER VEIN (deepslate copper + iron + pyrite) at grid 872,536, y ~ -20..-30. Reach: teleport visited 872 -25 536 (shaft from tunnel 873 -50 537 which connects east to 920 -45 537). Got 13+ raw copper first pass. Mine with long `mine` lists incl deepslate_/tuff_ copper/iron/pyrite/chalcopyrite.
+- Rubber trees 895-898,-240..-251 felled ep32. Spawn/1096,40 rubber trees gone (leaves only).
+
+## ep35 LAYOUT
+- Turbine 943 63 538 (front N) -> TIN CABLE 943 63 537 -> TIN CABLE 944 63 537 -> LV ASSEMBLER 944 63 538 (front south). Works (assembler powered).
+- HP boiler #2 942 63 538 (front south, west of turbine) + boiler2 943 62 538 (under turbine) feed the turbine.
+- CR is in my INVENTORY (no free cable face I could click). Electrolyzer 943 64 538 is unpowered (on top of turbine).
+- Furnaces: 944 62 536 (open face up from home) raw iron; 945 63 534 (face west from home) chalcopyrite; 945 62 534 (face west) iron nuggets->WI nuggets.
+- Standing spots: 945 62 537 and 945 62 538 (water, teleport visited) see cable/assembler side faces; 943 64 536 on top of LP boiler (baritone goto).

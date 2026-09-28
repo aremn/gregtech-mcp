@@ -1,8 +1,8 @@
 {
   "run": "short-24h-1",
-  "end_reason": "player_idle",
-  "episodes": 28,
-  "active_minutes": 793.7,
+  "end_reason": "stalled",
+  "episodes": 42,
+  "active_minutes": 1315.0,
   "budget_minutes": 1440,
   "milestones": {
     "T0": {
@@ -41,10 +41,6 @@
   ],
   "official": false,
   "recordings": [
-    "short-24h-1.mp4",
-    "short-24h-1-part2.mp4",
-    "short-24h-1-part3.mp4",
-    "short-24h-1-part4.mp4",
-    "short-24h-1-part5.mp4"
+    "short-24h-1-part6.mp4"
   ]
 }

@@ -1,8 +1,8 @@
-# Run short-24h-1 (one 24-hour session, pack rules)
+# Run short-24h-1 (24-hour budget in two sessions, pack rules)
 
-Result: player_idle after 794 active minutes (of 1440), milestones T0, M0, M0.5, M1, M1.5 (steel at ~207 active
-minutes, the fastest so far) and **M2 (an LV machine running at ~398 minutes, the first M2 in the arena)**, 49
-quests, 3 deaths, 1 violation (false, see below), official **no**. Settings: 300 game actions per episode, reasoning
+Result: session 1 ended player_idle at 794 active minutes; session 2 (resumed in the same world) ended stalled at 1315.0 of 1440; milestones T0, M0, M0.5, M1, M1.5 (steel at ~207 active
+minutes, the fastest so far) and **M2 (an LV machine running at ~398 minutes, the first M2 in the arena)**, 55
+quests, 6 deaths, 1 violation (false, see below), official **no**. Settings: 300 game actions per episode, reasoning
 effort high, planning episode, category with experience, **pack rules** (first run under them: keepInventory,
 teleport to own marks). Random seed 8014044828243871067. Not comparable with the earlier strict-rule runs.
 
@@ -42,3 +42,15 @@ The recording has five segments (one per client start).
 
 ## Not a tooling problem
 Death 3 in lava (~295 min, a lava spring behind a wall it opened). No hints were added.
+
+## Session 2 (resumed, `arena run --resume`)
+The same world and notes from 794 active minutes, with the tools of the end of session 1 (`set_circuit` included)
+and the knowledge base updated by the session-1 retro. The Referee marked `session_start` in the same hash chain.
+- The Player found `set_circuit` in its tool list, verified it on a wiremill and an assembler (4 uses) and went for
+  MV: LV assembler, wiremill and chemical reactor ran for the first time; 10 LV motors, pistons, robot arms,
+  conveyors, cupronickel wire. `chunk_load` kept the base running (9 chunks), 200 `transfer` calls.
+- No new milestone. At ~1255 minutes the Player judged MV out of reach in the time left (EBF with coils, hatches,
+  buses and 120 EU/t power) and stopped adding fuel; the stall rule ended the run at 1315.0 minutes.
+- Deaths 4-6 in Nether lava around a sulfur vein; one while Baritone's builder (`sel replace lava basalt`) walked
+  into the lava it was filling (noted for a fix).
+- Tools were not changed during session 2.
