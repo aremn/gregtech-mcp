@@ -85,12 +85,23 @@ def _gate() -> dict[str, Any] | None:
 _game_lock = asyncio.Lock()
 
 
+_EVENT_ALERTS_SEEN: set[str] = set()
+
+
 def _danger(result: dict[str, Any]) -> bool:
     """An alert worth interrupting a wait for. Lava merely nearby is not (Baritone walks past it all the time); a full
-    inventory only while Baritone is mining (everything it digs is then lost)."""
+    inventory only while Baritone is mining (everything it digs is then lost); an explosion only the first time (its
+    alert lasts two minutes)."""
     mining = any("mine" in str(p).lower() for p in result.get("processes") or [])
-    return any(not a.startswith("LAVA NEARBY") and (mining or not a.startswith("INVENTORY FULL"))
-               for a in result.get("alerts") or [])
+    danger = False
+    for a in result.get("alerts") or []:
+        if a.startswith(("MACHINE EXPLODED", "EXPLOSION NEARBY")):
+            if a not in _EVENT_ALERTS_SEEN:
+                _EVENT_ALERTS_SEEN.add(a)
+                danger = True
+        elif not a.startswith("LAVA NEARBY") and (mining or not a.startswith("INVENTORY FULL")):
+            danger = True
+    return danger
 
 
 async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
