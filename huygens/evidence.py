@@ -113,10 +113,39 @@ class Evidence:
         snippet = ("…" if start else "") + c.result[start:start + 450]
         return f"{c.ref} {c.tool} {c.args[:160]} -> {' '.join(snippet.split())}"
 
-    def read(self, ref: str, around: int = 2) -> str:
-        if ref not in self.by_ref:
+    def _nearest(self, ref: str) -> int:
+        """The call itself, or the nearest game call of that episode (memory calls are not in the evidence)."""
+        if ref in self.by_ref:
+            return self.by_ref[ref]
+        m = re.fullmatch(r"(.+#\d+)\.(\d+)", ref.strip())
+        if not m:
             raise KeyError(f"no call {ref} (refs look like run#episode.call)")
-        i = self.by_ref[ref]
+        same = [(abs(int(c.ref.rsplit(".", 1)[1]) - int(m.group(2))), i) for i, c in enumerate(self.calls)
+                if c.ref.rsplit(".", 1)[0] == m.group(1)]
+        if not same:
+            raise KeyError(f"no episode {m.group(1)} in the evidence (episodes() lists them)")
+        return min(same)[1]
+
+    def episodes(self) -> list[str]:
+        """Every episode in the evidence with its number of game calls."""
+        counts: dict[str, int] = {}
+        for c in self.calls:
+            key = c.ref.rsplit(".", 1)[0]
+            counts[key] = counts.get(key, 0) + 1
+        return [f"{k}: {n} calls" for k, n in counts.items()]
+
+    def episode(self, run_ep: str, start: int = 0, limit: int = 80) -> list[str]:
+        """One episode's game calls in order, one short line each."""
+        rows = [c for c in self.calls if c.ref.rsplit(".", 1)[0] == run_ep.strip()]
+        out = []
+        for c in rows[start:start + limit]:
+            failed = '"ok":false' in c.result.replace(" ", "")[:30] or '"error"' in c.result[:60]
+            out.append(f"{c.ref} {c.tool} {c.args[:90]} -> {'FAILED ' + c.result[:120] if failed else c.result[:80]}")
+        return out
+
+    def read(self, ref: str, around: int = 2) -> str:
+        i = self._nearest(ref)
+        ref = self.calls[i].ref
         run_ep = ref.split(".")[0]
         out = []
         for j in range(max(0, i - around), min(len(self.calls), i + around + 1)):

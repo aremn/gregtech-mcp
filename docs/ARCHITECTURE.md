@@ -14,7 +14,7 @@ Orchestrator (python -m arena) ────────────────�
 Player (headless Claude Code)                  /state /baritone ...   ← player senses & hands
    │ MCP stdio                                  /world/* /game/*       ← orchestrator only
    ▼                                            /referee/*             ← referee only
-mcp/arena_mcp.py ── exposes only player endpoints + notes/recipes/quests
+mcp/arena_mcp.py ── exposes only player endpoints + memory (huygens/)/recipes/quests
 ```
 
 ## Trust boundaries
@@ -59,40 +59,66 @@ shows up.
 ## Episodes and memory
 
 GregTech does not fit into a context window. Instead of relying on automatic compaction,
-a run is split into **episodes**: each is a fresh Player session that starts by reading its
-notes and must leave them updated. An episode ends when the Player yields or runs out of game actions (the MCP
-server counts them: `--episode-actions`, 150 by default; lookups, notes, `wait_idle`, `close_screen` and `respawn` are
-free), or when the orchestrator asks it to wrap up (budget, stall, operator stop). The Orchestrator then starts the next
-one with the remaining budget. Losing everything not written down is the design, not an
+a run is split into **episodes**: each is a fresh Player session that starts from its
+memory and must leave it updated. An episode ends when the Player yields or runs out of game actions (the MCP
+server counts them: `--episode-actions`, 150 by default; lookups, memory tools, `wait_idle`, `close_screen` and
+`respawn` are free), or when the orchestrator asks it to wrap up (budget, stall, operator stop). The Orchestrator then
+starts the next one with the remaining budget. Losing everything not kept in memory is the design, not an
 accident: it forces the Player to keep real memory.
 
 Before the first episode, a **planning episode** (episode 0, `--plan-min`, default 30) lets the Player prepare the
 way a person does before a session: with the game paused and game actions refused, it reads the quest book, the
-recipe viewer and (with experience) the knowledge base, and writes a `strategy` note. Its time counts as active
-time. The orchestrator keeps a copy as `<run>/strategy-initial.md`; the retro reads it next to the final notes to
-compare the plan with what happened.
+recipe viewer and (with experience) the knowledge base, and writes its goal, next steps and a `strategy` project into
+memory. Its time counts as active time. The orchestrator keeps a copy as `<run>/strategy-initial.md`; the retro reads
+it next to the final memory to compare the plan with what happened.
+
+**Memory ("Huygens", `huygens/`).** The Player does not write files. Its memory is one JSON file,
+`<run>/memory/huygens.json`, changed only through tools with fixed fields (all free):
+
+| Part | Tools | What it holds |
+|---|---|---|
+| Goal and next steps | `now_set` | the goal, up to 8 next steps, up to 5 blockers |
+| Journal | `journal_write` | one summary per episode (the curator folds a session into one entry) |
+| Facts | `fact_add`, `fact_update` | one claim each: topic, status (hypothesis, observed, disputed, verified, refuted), evidence, counters. The Player cannot verify its own facts; a wrong one stays as refuted so it is not learned again. A new fact that repeats an old one is refused; related ones come back with it |
+| Skills | `skill_add`, `skill_update` | routines as steps that name tools; no coordinates, no item ids (true at every tier; recipes stay in the recipe viewer); uses and successes counted |
+| Places | `place_note` | the Player's label and how to get at a position; the arena itself records what the Player last saw there (a machine's state, a chest's contents) |
+| Projects | `project_write` | up to 8 longer plan texts |
+| Archive | (read only) | free-text notes of a campaign that began before Huygens, in `memory/archive/` |
+
+`memory_read` and `memory_search` read any of it. Every episode (and planning) opens with a **memory card** built by a
+script (`huygens/card.py`), not by a model: the goal and next steps, the last journal entry, the last game calls of
+the previous episode from its transcript, and an index of the rest (disputed facts in full). Failed calls that
+Players hit again and again get an **instinct** hint (`huygens/instincts.py`): what to check, never a pointer into
+memory; a failure repeated in one episode is pointed out.
+
+**Curator** (`huygens/curator.py`, `player/CURATOR.md`, `arena curate <run> [--migrate]`): before the planning
+episode of a campaign session, an isolated session sorts the memory like sleep. It merges duplicates, settles disputed
+facts, verifies or refutes claims against the evidence, folds the journal and prunes. The evidence is every game call
+the Player made in the campaign and what came back (`huygens/evidence.py`; memory calls and Referee data are not
+evidence). A memory that is still old-style notes is migrated first. The memory before it and the curator's report
+stay in `<run>/curator/`; its time is not active time (`--no-curate` skips it).
 
 | Memory | Where | Tools | Lifetime |
 |---|---|---|---|
-| Run notes | `<run>/memory/*.md` | `notes_list`, `notes_read`, `notes_write` | One run |
+| Run memory | `<run>/memory/huygens.json` | memory tools above | The run, and the campaign's later sessions |
 | Knowledge base | `knowledge/` in the repo, copied read-only into the run | `knowledge_read` | Across runs, category *with experience* only |
 
 **Parallel pairs.** `arena pair --id <pair> ...` plays two runs at once on one machine, each in its own copy of
 the game instance ("slot": directory, API port, window corner in `arena.local.json`), with the same settings and
 knowledge base and different random seeds. Each ends on its own (budget, idle Player, stall); an operator stop
-or a crash of one run also stops the other, in a way that still lets its Player write its final notes. One retro then reads both runs' notes (prefixed with the run id)
+or a crash of one run also stops the other, in a way that still lets its Player bring its memory up to date. One retro then reads both runs' memory (prefixed with the run id)
 and is told they were parallel, so it can compare them and keep the best of each.
 
 **Sessions.** `arena run --id <run> --resume [--budget-min N]` continues an ended run as a new session: the same
-world, notes and protocol (the Referee writes `session_start` and the hash chain goes on), active time and episode
+world, memory and protocol (the Referee writes `session_start` and the hash chain goes on), active time and episode
 numbers carry on, and the knowledge base is refreshed, so a retro between sessions reaches the Player (the
 campaign idea). `run.json` records each session's commit and knowledge-base commit; the video gets a new segment.
 This is for repairs (a crash, a stop to fix a tool). A campaign session is a new run instead:
-`arena run --id <run>-<n> --continue-from <previous run>` plays on in the previous run's world with a copy of its notes
+`arena run --id <run>-<n> --continue-from <previous run>` plays on in the previous run's world with a copy of its memory
 and of the Referee's record (milestones are not awarded twice); the new protocol opens with `run_start` naming the
 previous run, its last hash and its active time, so the chain across sessions can be followed. Each session has its
 own budget from zero and opens with a planning episode (`player/PLANNING-SESSION.md`): the Player sees what earlier
-sessions reached, reviews its notes, inventory and marks with the game paused, and plans this session.
+sessions reached, reviews its memory (sorted by the curator), inventory and marks with the game paused, and plans this session.
 An interrupted orchestrator (Ctrl+C, Ctrl+Break, a closing console) ends the run the normal way (`interrupted`),
 and one that crashes writes a `crashed` summary. One killed outright cannot write anything: `arena close <run>`
 stops what is left of it (the Player session, the client), lists the unfinished video segment and writes the

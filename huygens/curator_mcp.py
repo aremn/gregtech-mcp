@@ -96,8 +96,21 @@ async def evidence_search(query: str, tool: str = "", limit: int = 15) -> dict[s
 
 
 @mcp.tool()
+async def evidence_episodes() -> dict[str, Any]:
+    """Every episode in the evidence (run#episode) with its number of game calls."""
+    return _ok(episodes=evidence().episodes())
+
+
+@mcp.tool()
+async def evidence_episode(episode: str, start: int = 0, limit: int = 80) -> dict[str, Any]:
+    """One episode's game calls in order (episode like "short-24h-1-6#31"), one short line each: how it went."""
+    return _ok(calls=evidence().episode(episode, max(0, start), max(1, min(limit, 150))))
+
+
+@mcp.tool()
 async def evidence_read(ref: str, around: int = 2) -> dict[str, Any]:
-    """One call in full (ref from evidence_search), with the calls around it and what the Player said before each."""
+    """One call in full (ref from evidence_search), with the calls around it and what the Player said before each.
+    A ref that is not a game call (e.g. a notes read) shows the nearest game call of that episode."""
     try:
         return _ok(text=evidence().read(ref, max(0, min(around, 6))))
     except KeyError as e:
