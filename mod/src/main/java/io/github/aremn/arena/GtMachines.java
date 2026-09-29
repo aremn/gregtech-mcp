@@ -53,6 +53,18 @@ final class GtMachines {
         return o;
     }
 
+    /** One tick's recipe state, for sampling: status, reason, progress. */
+    static String[] logicNow(ServerLevel level, BlockPos pos) {
+        MetaMachine m = MetaMachine.getMachine(level, pos);
+        if (!(m instanceof IRecipeLogicMachine rlm)) {
+            return null;
+        }
+        RecipeLogic logic = rlm.getRecipeLogic();
+        var reason = logic.getFancyTooltip();
+        return new String[]{logic.getStatus().name().toLowerCase(java.util.Locale.ROOT),
+                reason.isEmpty() ? "" : reason.get(0).getString(), String.valueOf(rlm.getProgress())};
+    }
+
     static JsonObject inspect(ServerLevel level, BlockPos pos) {
         MetaMachine m = MetaMachine.getMachine(level, pos);
         if (m == null) {
@@ -65,6 +77,7 @@ final class GtMachines {
         if (m.hasFrontFacing()) {
             o.addProperty("front", m.getFrontFacing().getName());
         }
+        o.add("sides", GtTools.machineSides(m));
         if (m instanceof SteamWorkableMachine sw && sw.hasOutputFacing()) {
             o.addProperty("outputSide", sw.getOutputFacing().getName());
         }
@@ -78,8 +91,13 @@ final class GtMachines {
         }
         if (m instanceof IRecipeLogicMachine rlm) {
             RecipeLogic logic = rlm.getRecipeLogic();
-            o.addProperty("status", logic.isWorking() ? "working" : logic.isWaiting() ? "waiting (missing input, power or output space)"
+            o.addProperty("status", logic.isWorking() ? "working" : logic.isWaiting() ? "waiting"
                     : logic.isSuspend() ? "suspended" : "idle");
+            // The reason the GUI shows (e.g. "Insufficient Inputs: GTCEu Energy"); an idle machine can carry one too.
+            var reason = logic.getFancyTooltip();
+            if (!reason.isEmpty()) {
+                o.addProperty("reason", reason.get(0).getString());
+            }
             if (logic.isWorking() || logic.isWaiting()) {
                 o.addProperty("progress", rlm.getProgress() + "/" + rlm.getMaxProgress() + " ticks");
             }

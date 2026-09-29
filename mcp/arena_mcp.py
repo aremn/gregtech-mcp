@@ -73,7 +73,7 @@ def _status() -> dict[str, Any]:
 # batch after "ON FIRE, LOW HEALTH 2/20" had already come back).
 TURN_FILE = Path(os.environ["ARENA_TURN_FILE"]) if os.environ.get("ARENA_TURN_FILE") else None
 DANGER_KINDS = ("YOU ARE DEAD", "IN LAVA", "ON FIRE", "LOW HEALTH", "DROWNING", "SUFFOCATING", "LAVA NEARBY",
-                "MACHINE EXPLODED", "EXPLOSION NEARBY")
+                "MACHINE EXPLODED", "EXPLOSION NEARBY", "CABLE BURNED", "CABLE OVERHEATING", "CABLE INSULATION MELTED")
 ACK_GRACE_S = 60  # an acknowledged danger that comes back within this long does not interrupt again
 MUTE_MAX_MIN = 10
 _cut: tuple[int, str] | None = None  # (turn, why) - the rest of this turn's calls are refused
@@ -171,7 +171,7 @@ def _danger(result: dict[str, Any]) -> bool:
     mining = any("mine" in str(p).lower() for p in result.get("processes") or [])
     danger = False
     for a in result.get("alerts") or []:
-        if a.startswith(("MACHINE EXPLODED", "EXPLOSION NEARBY")):
+        if a.startswith(("MACHINE EXPLODED", "EXPLOSION NEARBY", "CABLE ")):
             if a not in _EVENT_ALERTS_SEEN:
                 _EVENT_ALERTS_SEEN.add(a)
                 danger = True
@@ -741,6 +741,37 @@ async def break_block(x: int, y: int, z: int, force: bool = False) -> dict[str, 
     if (refused := _gate()) is not None:
         return refused
     return await _call("POST", "/break", json={"x": x, "y": y, "z": z, "force": force}, timeout=40.0)
+
+
+@mcp.tool()
+async def use_tool(x: int, y: int, z: int, side: str, tool: str = "", sneak: bool = False) -> dict[str, Any]:
+    """Right-click a GregTech machine, pipe or cable with a tool, acting on one of its SIDES (north, south, east, west,
+    up, down), as a player does by clicking the matching part of a face: it takes the tool from your inventory,
+    turns to a visible face and clicks the spot for that side. The reply shows the block's sides afterwards.
+    - wire_cutter on a cable: connect / disconnect that side.
+    - wrench on a pipe: connect / disconnect that side (a pipe of the same kind next to it follows); with sneak:
+      make that side one-way (nothing enters there, output still leaves), or undo it - the connection is unchanged.
+    - wrench on a machine: set the output side for items and/or fluids (see `wrench_mode`); with sneak: set the front.
+    - screwdriver on a machine's output side: auto-output on/off; with sneak: allow/deny input from the output side.
+    - crowbar: remove the cover on that side. soft_mallet: pause / resume the machine.
+    - tool="" uses what you hold: e.g. a cover item places that cover on that side.
+    A placed cable or pipe connects only to the block it was placed against; a machine placed next to a cable is not
+    connected until you open that cable side."""
+    if (refused := _gate()) is not None:
+        return refused
+    body: dict[str, Any] = {"x": x, "y": y, "z": z, "side": side, "sneak": sneak}
+    if tool:
+        body["tool"] = tool
+    return await _call("POST", "/tool", json=body)
+
+
+@mcp.tool()
+async def wrench_mode() -> dict[str, Any]:
+    """Switch your wrench's mode (sneak + right-click in the air with it): what `use_tool` with the wrench sets on a
+    machine side - item output, fluid output, or both. Each call steps to the next mode; the reply names it."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/tool/wrench_mode", json={})
 
 
 @mcp.tool()

@@ -327,11 +327,70 @@ final class ArenaServer {
                     throw new IllegalStateException("not in a singleplayer world");
                 }
                 var pos = new net.minecraft.core.BlockPos(x, y, z);
-                return server.submit(() -> GtMachines.inspect(server.overworld().dimension() == Minecraft.getInstance().level.dimension()
-                        ? server.overworld() : server.getLevel(Minecraft.getInstance().level.dimension()), pos))
-                        .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                var level = server.getLevel(Minecraft.getInstance().level.dimension());
+                if (server.submit(() -> GtTools.isPipe(level, pos)).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                    return server.submit(() -> GtTools.pipe(level, pos)).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                }
+                JsonObject o = server.submit(() -> GtMachines.inspect(level, pos)).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                if (o.has("status")) {
+                    // Status and reason are decided every tick and flicker with weak power: watch it for a second.
+                    int working = 0, waiting = 0;
+                    java.util.Set<String> reasons = new java.util.LinkedHashSet<>();
+                    String first = null, last = null;
+                    for (int i = 0; i < 20; i++) {
+                        String[] s = server.submit(() -> GtMachines.logicNow(level, pos)).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                        if (s == null) {
+                            break;
+                        }
+                        working += s[0].equals("working") ? 1 : 0;
+                        waiting += s[0].equals("waiting") ? 1 : 0;
+                        if (!s[1].isEmpty()) {
+                            reasons.add(s[1]);
+                        }
+                        first = first == null ? s[2] : first;
+                        last = s[2];
+                        Thread.sleep(50);
+                    }
+                    JsonObject sec = new JsonObject();
+                    sec.addProperty("workingTicks", working);
+                    sec.addProperty("waitingTicks", waiting);
+                    if (!reasons.isEmpty()) {
+                        sec.addProperty("reasons", String.join("; ", reasons));
+                    }
+                    sec.addProperty("progress", first + " -> " + last);
+                    o.add("lastSecond", sec);
+                }
+                return o;
             });
 
+            route(http, "/tool", true, body -> {
+                int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
+                String side = str(body, "side");
+                String tool = body.has("tool") ? body.get("tool").getAsString() : null;
+                boolean sneak = body.has("sneak") && body.get("sneak").getAsBoolean();
+                JsonObject o = onClient(requireMod("gtceu", () -> GtTools.useOnSide(x, y, z, side, tool, sneak)));
+                Thread.sleep(300);  // the server applies the click and syncs it back
+                var server = Minecraft.getInstance().getSingleplayerServer();
+                var pos = new net.minecraft.core.BlockPos(x, y, z);
+                var level = server.getLevel(Minecraft.getInstance().level.dimension());
+                JsonObject after = server.submit(() -> {
+                    if (GtTools.isPipe(level, pos)) {
+                        return GtTools.pipe(level, pos).getAsJsonObject("sides");
+                    }
+                    var m = GtTools.machine(level, pos);
+                    return m == null ? new JsonObject() : GtTools.machineSides(m);
+                }).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                o.add("now", after);
+                o.add("held", onClient(GtTools::heldWrenchMode));
+                return o;
+            });
+            route(http, "/tool/wrench_mode", true, body -> {
+                onClient(requireMod("gtceu", GtTools::cycleWrench));
+                Thread.sleep(300);
+                JsonObject o = onClient(GtTools::heldWrenchMode);
+                o.addProperty("ok", o.has("wrenchMode"));
+                return o;
+            });
             route(http, "/machine/circuit", true, body -> {
                 int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
                 int config = (int) num(body, "circuit", 0);
