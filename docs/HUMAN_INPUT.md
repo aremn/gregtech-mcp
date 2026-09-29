@@ -113,3 +113,4 @@ Human-written lines of code: 0.
 | 2026-09-29 | decision | Continue the campaign with short-24h-1-5 (it ended as a false stall at 94 min: aluminium ingots made in the blast furnace's output bus were not counted as progress -> the Referee now counts new items in machine outputs) |
 | 2026-09-29 | decision | Start short-24h-1-6. Milestones and stages will come ever more rarely, so false stall closures are wrong: the stall limit for this session is 240 active minutes, and an explicit --stall-min now wins over the inherited one |
 | 2026-09-29 | decision | Long runs: require at least one quest (achievement) every 2-3 hours of active time; it supports horizontal progress and gives a working stall check, without becoming the goal -> campaign sessions stall on quests, 180 min |
+| 2026-09-29 | question | Will the Player understand the quest rule? -> it was only in the episode prompt: now also in the session planning prompt and in run_info (status) with the minutes left |

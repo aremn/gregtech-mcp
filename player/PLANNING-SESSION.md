@@ -2,6 +2,7 @@ Planning before session {session} of a campaign. The world is the one you left a
 your notes are as you left them; the game is paused, so you cannot act in it yet (game actions are refused, but
 `state`, `marks`, `surface_map` and `ore_map` show you where you stand). This planning counts as active time of
 this session and ends after at most {plan_min} minutes; the session's budget is {budget} minutes of active time.
+{quest_rule}
 
 Earlier sessions of this campaign:
 {history}

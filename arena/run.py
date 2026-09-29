@@ -314,6 +314,9 @@ class Run:
             # Minutes since the Player last wrote a line of text; the MCP server reminds it past a few minutes.
             "quiet_min": round((time.monotonic() - self.last_text) / 60, 1) if getattr(self, "last_text", None) else 0,
         }
+        if getattr(self.opts, "stall_on", "progress") == "quests":
+            # run_info shows it, so the Player can check the campaign rule in the middle of an episode too.
+            status["quest_rule"] = self.quest_rule(active_s)
         self.paths.status.write_text(json.dumps(status, indent=2), encoding="utf-8")
         self.last_status = (episode, active_s)
 
@@ -417,7 +420,9 @@ class Run:
         extra = {}
         if getattr(self, "continued", False):
             chain = self.campaign()
-            extra = {"session": len(chain) + 1, "history": "\n".join(
+            extra = {"quest_rule": (self.quest_rule(0.0) + " Plan the session with this in mind.")
+                     if getattr(self.opts, "stall_on", "progress") == "quests" else "",
+                     "session": len(chain) + 1, "history": "\n".join(
                 f"- session {i}: {s['active_minutes']} active minutes, ended by {s['end_reason']}; "
                 f"milestones reached: {', '.join(s['new']) or 'none'}" for i, s in enumerate(chain, 1))}
         template = SESSION_PLANNING_PROMPT if extra else PLANNING_PROMPT
