@@ -3,7 +3,7 @@
 ## Components
 
 ```
-Operator (Claude Code, full tools)            Referee (python -m arena.referee)
+Operator (Claude Code, full tools)            Referee (python -m referee)
    │ python -m arena run start                   │ polls /referee/* every few s
    ▼                                              │ hash-chained protocol.jsonl
 Orchestrator (python -m arena) ──────────────────┤
@@ -27,7 +27,9 @@ a headless Claude Code process with:
 | `--system-prompt-file player/SYSTEM.md` | Replaces the default coding-assistant prompt |
 | `--strict-mcp-config --mcp-config <run>/mcp.json` | The arena MCP server is the only MCP server; account connectors are not loaded |
 | `--permission-mode dontAsk --allowedTools "mcp__arena__*"` | Every other tool (Bash, Read, Write, Web*) is denied without prompting |
-| `--setting-sources ""` + `--settings player/settings.json` | Ignores user/project settings of the host machine |
+| `--tools ""` | No built-in tools at all (no shell, files or web), only the MCP tools |
+| `--setting-sources local` + `--settings player/settings.json` | Ignores user/project settings of the host machine (the Player's cwd has no local settings) |
+| `--no-session-persistence` | Nothing of the session is kept by the CLI; the orchestrator keeps the transcript |
 | `CLAUDE_CONFIG_DIR=<run>/claude-config` | Fresh config: no host memory, no host CLAUDE.md, no history |
 | cwd `<runs_root>/<run>/player`, outside the user profile | No CLAUDE.md files are discovered from parent directories |
 | `CLAUDE_CODE_OAUTH_TOKEN` from `local/` | Auth without touching the host's config dir |
@@ -46,16 +48,21 @@ shows up.
 **The Operator has full tools and is not trusted to be honest; it is made accountable.**
 - The protocol records the repo commit; a dirty working tree marks the run unofficial.
 - The Referee writes `protocol.jsonl` where each line carries the SHA-256 of the previous one.
-- The world is saved and archived at every milestone; anyone can open the save and check.
-- The action log is written by the mod, not by any agent.
+- The world is saved whenever the game pauses (between episodes, at the end); saves are not archived per milestone.
+- The action log is written by the mod, not by any agent (`<game_dir>/arena/logs/actions-<date>.jsonl`); at the end
+  of a session its part is copied into the run folder as `actions.jsonl` and published with the run.
+- The mod's HTTP API has no authentication: the world, game, developer and referee endpoints are out of the Player's
+  reach only because the MCP server does not forward them and the Player has no shell. The Referee and the
+  orchestrator use them directly (the orchestrator polls the referee snapshot to confirm pauses).
 - The Operator prompt forbids touching the game after start except restarting a crashed client, which is itself logged.
 
 ## Episodes and memory
 
 GregTech does not fit into a context window. Instead of relying on automatic compaction,
 a run is split into **episodes**: each is a fresh Player session that starts by reading its
-notes and must leave them updated. An episode ends when the Player yields, hits the
-per-episode turn cap, or the context is nearly full. The Orchestrator then starts the next
+notes and must leave them updated. An episode ends when the Player yields or runs out of game actions (the MCP
+server counts them: `--episode-actions`, 150 by default; lookups, notes, `wait_idle`, `close_screen` and `respawn` are
+free), or when the orchestrator asks it to wrap up (budget, stall, operator stop). The Orchestrator then starts the next
 one with the remaining budget. Losing everything not written down is the design, not an
 accident: it forces the Player to keep real memory.
 
@@ -91,6 +98,11 @@ and one that crashes writes a `crashed` summary. One killed outright cannot writ
 stops what is left of it (the Player session, the client), lists the unfinished video segment and writes the
 `crashed` summary, and `--continue-from` or `--resume` of such a run does this by itself. Names and the registry of
 runs: [RUNS.md](RUNS.md).
+
+**Seance** (`arena seance <run> <episode> "question"`): a finished episode's transcript is turned back into a
+Claude Code session and resumed with a question, in that episode's own context (same model, prompt and isolation;
+every tool call is refused). The Player can tell what got in its way while it still remembers it; used to find tool
+problems after a session. Answers are kept next to the episodes.
 
 **Video.** The orchestrator only records: one file per client launch plus the game sound, listed in
 `<run>.segments.json` next to the videos. Adding the sound, joining the segments, voice-over, subtitles and cutting

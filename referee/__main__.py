@@ -117,12 +117,17 @@ def main():
                        category=run["category"], world=run["world"], seed=run["seed"],
                        difficulty=run["difficulty"], budget_min=run["budget_min"], model=run["model"],
                        rules=run.get("rules", "strict"), continues=run.get("continues"))
-    elif protocol.last_kind == "run_end":
-        # A new session of an ended run (arena run --resume): the chain goes on, marked by the session record.
-        session = (run.get("sessions") or [{}])[-1]
+    elif run.get("sessions") and state.get("session_marked") != run["sessions"][-1].get("session"):
+        # A new session of an ended run (arena run --resume): the chain goes on, marked by the session record, once
+        # (a Referee restarted within the session writes nothing). After a crash the protocol has no run_end: the
+        # record says so.
+        session = run["sessions"][-1]
         protocol.write("session_start", session=session.get("session"), commit=session.get("commit"),
                        dirty=session.get("dirty"), knowledge_commit=session.get("knowledge_commit"),
-                       budget_min=run["budget_min"])
+                       budget_min=run["budget_min"],
+                       previous_end="run_end" if protocol.last_kind == "run_end" else "no run_end (crashed)")
+        state["session_marked"] = session.get("session")
+        state_file.write_text(json.dumps(state, indent=1), encoding="utf-8")
 
     while not stop_file.exists():
         snap = snapshot(args.port)

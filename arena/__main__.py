@@ -59,7 +59,8 @@ def check_isolation(cfg, model: str) -> bool:
     return ok
 
 
-PUBLISH_FILES = ["run.json", "summary.json", "protocol.jsonl", "orchestrator.log", "episodes/*.jsonl", "memory/*.md"]
+PUBLISH_FILES = ["run.json", "summary.json", "protocol.jsonl", "orchestrator.log", "actions.jsonl", "episodes/*.jsonl",
+                 "memory/*.md"]
 
 
 def deploy(cfg, build_only: bool = False):

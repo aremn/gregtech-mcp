@@ -73,6 +73,7 @@ class Run:
         self.opts = opts
         self.id = opts.id or datetime.now().strftime("%Y%m%d-%H%M%S")
         self.paths = RunPaths(cfg.runs_root / self.id)
+        self.session_started = datetime.now()
         self.resumed = bool(getattr(opts, "resume", False))
         if self.resumed and not (self.paths.root / "summary.json").exists():
             close_crashed(cfg, self.id)  # its orchestrator was killed outright
@@ -754,6 +755,24 @@ class Run:
                 err = e
         self.log(f"post-run could not start: {err}")
 
+    def copy_action_log(self):
+        """The mod logs every API call per day and game instance (<game_dir>/arena/logs/actions-<date>.jsonl); this
+        session's part goes into the run folder (actions.jsonl), so the evidence travels with the run."""
+        logs = self.cfg.game_dir / "arena" / "logs"
+        since = self.session_started.strftime("%Y-%m-%dT%H:%M:%S")
+        lines = []
+        for f in sorted(logs.glob("actions-*.jsonl")):
+            if f.stem.removeprefix("actions-") < self.session_started.strftime("%Y-%m-%d"):
+                continue
+            for line in f.read_text(encoding="utf-8", errors="replace").splitlines():
+                m = re.match(r'\{"ts":"([0-9T:-]{19})', line)
+                if m and m.group(1) >= since:
+                    lines.append(line)
+        if lines:
+            with open(self.paths.root / "actions.jsonl", "a", encoding="utf-8") as out:
+                out.write("\n".join(lines) + "\n")
+        self.log(f"mod action log: {len(lines)} calls copied into actions.jsonl")
+
     def finish(self, reason: str, active_s: float, episodes: int):
         self.game.api("POST", "/hud", {"clear": True}, timeout=3)
         self.game.pause()  # the recording is finished after the client closes (see start())
@@ -772,6 +791,10 @@ class Run:
             "recordings": [Path(f).name for f in self.recorder.files],
         }
         (self.paths.root / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        try:
+            self.copy_action_log()
+        except OSError as e:
+            self.log(f"mod action log not copied: {e}")
         self.log(f"run finished: {reason}; milestones {list(summary['milestones'])}; "
                  f"violations {len(summary['violations'])}")
         self.stop_partner(reason)
