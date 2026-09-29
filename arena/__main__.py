@@ -222,6 +222,10 @@ def main():
     pb.add_argument("run_id")
 
     sub.add_parser("registry", help="rewrite the run registry in docs/RUNS.md")
+    se = sub.add_parser("seance", help="ask a Player a question after its episode, in that episode's context")
+    se.add_argument("run_id")
+    se.add_argument("episode", type=int)
+    se.add_argument("question")
     sm = sub.add_parser("stream", help="the broadcast scenes in the local OBS")
     sm.add_argument("action", choices=["setup", "game", "pause", "watch"])
     sm.add_argument("run_id", nargs="?", help="watch: the run to follow (default: the newest)")
@@ -285,6 +289,9 @@ def main():
             stream.watch(cfg, args.run_id)
         else:
             stream.show(cfg, args.action)
+    elif args.cmd == "seance":
+        from .seance import seance
+        print(seance(cfg, args.run_id, args.episode, args.question))
     elif args.cmd == "registry":
         from .registry import rewrite
         rewrite(cfg)

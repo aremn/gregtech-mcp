@@ -832,5 +832,15 @@ async def knowledge_read(name: str) -> dict[str, Any]:
     return {"ok": True, "name": path.stem, "content": path.read_text(encoding="utf-8")}
 
 
+if os.environ.get("ARENA_MODE") == "seance":
+    # A conversation with a Player after its episode (arena/seance.py): the tools stay listed, since the episode's
+    # transcript refers to them, but none of them reaches the game, the notes or the knowledge base.
+    from mcp.server.mcpserver.exceptions import ToolError
+
+    async def _seance_call(name, arguments, context=None):
+        raise ToolError("the episode is over: this is a conversation, no tool works now; answer in words")
+
+    mcp.call_tool = _seance_call
+
 if __name__ == "__main__":
     mcp.run()
