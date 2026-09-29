@@ -115,6 +115,38 @@ final class GtTools {
         return o;
     }
 
+    /** Client thread: only turn to the spot for that side (and tell the server), without clicking. */
+    static JsonObject aimAtSide(int x, int y, int z, String sideName) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = ScreenControl.requirePlayer(mc);
+        BlockPos pos = new BlockPos(x, y, z);
+        Direction side = Direction.byName(sideName == null ? "" : sideName.toLowerCase(Locale.ROOT));
+        if (side == null) {
+            throw new IllegalArgumentException("side: north, south, east, west, up or down");
+        }
+        Vec3 h = nearestSpot(mc, p, pos, side);
+        if (h != null) {
+            ActionControl.lookAt(h.x, h.y, h.z, null);
+            mc.getConnection().send(new ServerboundMovePlayerPacket.Rot(p.getYRot(), p.getXRot(), p.onGround()));
+        }
+        return new JsonObject();
+    }
+
+    /** The spot for `side` on the nearest face in reach and in sight, or null. */
+    private static Vec3 nearestSpot(Minecraft mc, LocalPlayer p, BlockPos pos, Direction side) {
+        Vec3 best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (Direction d : Direction.values()) {
+            Vec3 h = zoneHit(pos, d, side);
+            double dist = p.getEyePosition().distanceTo(h);
+            if (dist <= p.getBlockReach() && dist < bestDist && visible(mc, p, pos, d, h)) {
+                best = h;
+                bestDist = dist;
+            }
+        }
+        return best;
+    }
+
     /** Client thread: sneak + right-click in the air with the wrench cycles its mode (items / fluids / both). */
     static JsonObject cycleWrench() {
         Minecraft mc = Minecraft.getInstance();

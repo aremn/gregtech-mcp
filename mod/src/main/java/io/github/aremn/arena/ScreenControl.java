@@ -99,10 +99,15 @@ final class ScreenControl {
         ItemStack carried = menu.getCarried();
         o.add("carried", carried.isEmpty() ? null : StateReader.stack(carried));
         JsonArray slots = new JsonArray();
+        java.util.Set<Integer> phantom = net.minecraftforge.fml.ModList.get().isLoaded("ldlib") && ModularScreens.is(mc.screen)
+                ? ModularScreens.phantomSlots(mc.screen) : java.util.Set.of();
         for (Slot slot : menu.slots) {
             JsonObject s = new JsonObject();
             s.addProperty("slot", slot.index);
             s.addProperty("owner", owner(slot, p));
+            if (phantom.contains(slot.index)) {
+                s.addProperty("phantom", "a filter's ghost slot: clicking an item in sets a copy, your item stays on the cursor");
+            }
             if (slot.container instanceof Inventory) {
                 s.addProperty("invSlot", slot.getContainerSlot());
             }

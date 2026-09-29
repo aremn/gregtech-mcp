@@ -92,7 +92,13 @@ final class ArenaServer {
             });
             route(http, "/screen/click_button", true, body -> {
                 int button = (int) num(body, "button", 0);
-                return onClient(requireMod("ldlib", () -> ModularScreens.clickButton(button)));
+                String value = body.has("value") ? body.get("value").getAsString() : null;
+                return onClient(requireMod("ldlib", () -> ModularScreens.clickButton(button, value)));
+            });
+            route(http, "/screen/type", true, body -> {
+                int field = (int) num(body, "button", 0);
+                String text = str(body, "text");
+                return onClient(requireMod("ldlib", () -> ModularScreens.typeText(field, text)));
             });
             route(http, "/craft", true, body -> {
                 String item = str(body, "item");
@@ -368,6 +374,11 @@ final class ArenaServer {
                 String side = str(body, "side");
                 String tool = body.has("tool") ? body.get("tool").getAsString() : null;
                 boolean sneak = body.has("sneak") && body.get("sneak").getAsBoolean();
+                if (tool == null) {
+                    // A cover is placed where the server's copy of the player looks: turn first, click a moment later.
+                    onClient(requireMod("gtceu", () -> GtTools.aimAtSide(x, y, z, side)));
+                    Thread.sleep(150);
+                }
                 JsonObject o = onClient(requireMod("gtceu", () -> GtTools.useOnSide(x, y, z, side, tool, sneak)));
                 Thread.sleep(300);  // the server applies the click and syncs it back
                 var server = Minecraft.getInstance().getSingleplayerServer();

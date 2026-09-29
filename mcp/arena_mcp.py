@@ -380,12 +380,25 @@ async def click_tank(tank: int, button: int = 0) -> dict[str, Any]:
 
 
 @mcp.tool()
-async def click_button(button: int) -> dict[str, Any]:
-    """Press a button in the open machine screen, as a player clicks it (buttons are listed by `screen`): text
-    buttons such as a maintenance hatch's fix, switches and other button widgets."""
+async def click_button(button: int, value: str = "") -> dict[str, Any]:
+    """Press a control in the open machine or cover screen, as a player clicks it (`screen` lists them under
+    `buttons`, with where they are): text buttons such as a maintenance hatch's fix, buttons, switches, selectors.
+    A selector steps to its next choice per click; give `value` (one of its choices) to click it round to that one."""
     if (refused := _gate()) is not None:
         return refused
-    return await _call("POST", "/screen/click_button", json={"button": button})
+    body: dict[str, Any] = {"button": button}
+    if value:
+        body["value"] = value
+    return await _call("POST", "/screen/click_button", json=body)
+
+
+@mcp.tool()
+async def type_text(button: int, text: str) -> dict[str, Any]:
+    """Type into a number or text field of the open screen (a `screen` button of kind "number field" or
+    "text field"): it is clicked, cleared, filled with `text` and confirmed with Enter, as a player types."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/screen/type", json={"button": button, "text": text})
 
 
 @mcp.tool()
