@@ -423,6 +423,36 @@ final class ArenaServer {
                 o.addProperty("ok", o.has("wrenchMode"));
                 return o;
             });
+            route(http, "/observe", true, body -> {
+                int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
+                double seconds = Math.max(1, Math.min(num(body, "seconds", 10), 30));
+                if (!ModList.get().isLoaded("gtceu")) {
+                    throw new IllegalStateException("gtceu is not installed");
+                }
+                onClient(() -> {
+                    if (Minecraft.getInstance().screen != null) {
+                        throw new IllegalStateException("close the open screen first (close_screen)");
+                    }
+                    ActionControl.requireInSight(x, y, z);
+                    ActionControl.lookAt(x + 0.5, y + 0.5, z + 0.5, null);
+                    return new JsonObject();
+                });
+                var server = Minecraft.getInstance().getSingleplayerServer();
+                var pos = new net.minecraft.core.BlockPos(x, y, z);
+                var level = server.getLevel(Minecraft.getInstance().level.dimension());
+                java.util.List<java.util.Map<String, Double>> samples = new java.util.ArrayList<>();
+                long start = System.currentTimeMillis();
+                while (System.currentTimeMillis() - start < seconds * 1000) {
+                    samples.add(server.submit(() -> GtObserve.sample(level, pos)).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS));
+                    Thread.sleep(250);
+                }
+                JsonObject o = new JsonObject();
+                o.addProperty("ok", true);
+                o.addProperty("watchedSeconds", Math.round((System.currentTimeMillis() - start) / 100.0) / 10.0);
+                o.addProperty("samples", samples.size());
+                o.add("readings", GtObserve.summarise(samples, (System.currentTimeMillis() - start) / 1000.0));
+                return o;
+            });
             route(http, "/machine/circuit", true, body -> {
                 int x = (int) num(body, "x", 0), y = (int) num(body, "y", 0), z = (int) num(body, "z", 0);
                 int config = (int) num(body, "circuit", 0);

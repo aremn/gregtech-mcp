@@ -768,6 +768,17 @@ async def break_block(x: int, y: int, z: int, force: bool = False) -> dict[str, 
 
 
 @mcp.tool()
+async def observe(x: int, y: int, z: int, seconds: float = 10) -> dict[str, Any]:
+    """Watch a GregTech machine, cable or pipe for `seconds` (1-30), as a player keeps looking at it and sees the
+    numbers move: stored EU, tank levels, recipe progress and how often it works, boiler temperature; a cable's
+    current and heat; a pipe's contents. Each reading comes as first, last, min, max, average and change per second
+    (e.g. whether a battery or a tank fills or drains). One action; the game time passes while you watch."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/observe", json={"x": x, "y": y, "z": z, "seconds": seconds}, timeout=45.0)
+
+
+@mcp.tool()
 async def use_tool(x: int, y: int, z: int, side: str, tool: str = "", sneak: bool = False) -> dict[str, Any]:
     """Right-click a GregTech machine, pipe or cable with a tool, acting on one of its SIDES (north, south, east, west,
     up, down), as a player does by clicking the matching part of a face: it takes the tool from your inventory,
