@@ -361,10 +361,21 @@ async def click_slot(slot: int, button: int = 0, mode: str = "pickup") -> dict[s
     mode "quick_move": shift-click, moves the stack between the container and your inventory.
     mode "swap": swap the slot with hotbar slot `button` (0-8).
     mode "throw": drop from the slot (button 1 = whole stack).  Use slot -999 with "pickup" to drop the carried stack.
+    mode "pickup_all": double-click, gathers all items of the carried kind onto the cursor.
+    To drag a carried stack across several slots, use `spread`.
     """
     if (refused := _gate()) is not None:
         return refused
     return await _call("POST", "/screen/click", json={"slot": slot, "button": button, "mode": mode})
+
+
+@mcp.tool()
+async def spread(slots: list[int], one_each: bool = False) -> dict[str, Any]:
+    """Drag the carried stack across `slots` of the open screen, as a player drags with a mouse button held: split
+    evenly between them (left button), or one item into each (one_each, right button). The rest stays carried."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/screen/spread", json={"slots": slots, "oneEach": one_each})
 
 
 @mcp.tool()

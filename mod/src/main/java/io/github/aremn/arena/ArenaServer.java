@@ -79,6 +79,12 @@ final class ArenaServer {
                 String mode = body.has("mode") ? body.get("mode").getAsString() : "pickup";
                 return onClient(() -> ScreenControl.click(slot, button, mode));
             });
+            route(http, "/screen/spread", true, body -> {
+                java.util.List<Integer> slots = new java.util.ArrayList<>();
+                body.getAsJsonArray("slots").forEach(e -> slots.add(e.getAsInt()));
+                boolean oneEach = body.has("oneEach") && body.get("oneEach").getAsBoolean();
+                return onClient(() -> ScreenControl.spread(slots, oneEach));
+            });
             route(http, "/screen/transfer", true, body -> {
                 String item = body.has("item") ? body.get("item").getAsString() : "";
                 String direction = body.has("direction") ? body.get("direction").getAsString() : "in";
@@ -88,7 +94,22 @@ final class ArenaServer {
             route(http, "/screen/click_tank", true, body -> {
                 int tank = (int) num(body, "tank", 0);
                 int button = (int) num(body, "button", 0);
-                return onClient(requireMod("ldlib", () -> ModularScreens.clickTank(tank, button)));
+                JsonObject o = onClient(requireMod("ldlib", () -> ModularScreens.clickTank(tank, button)));
+                Thread.sleep(300);  // the server applies the click and syncs the tank back
+                JsonObject now = onClient(() -> {
+                    JsonObject t = new JsonObject();
+                    var sc = Minecraft.getInstance().screen;
+                    if (sc != null && ModularScreens.is(sc)) {
+                        t.add("tanks", ModularScreens.describeTanks(sc));
+                        var c = Minecraft.getInstance().player.containerMenu.getCarried();
+                        t.add("carried", c.isEmpty() ? null : StateReader.stack(c));
+                    }
+                    return t;
+                });
+                o.add("tanksNow", now.get("tanks"));
+                o.add("carriedNow", now.get("carried"));
+                o.remove("note");
+                return o;
             });
             route(http, "/screen/click_button", true, body -> {
                 int button = (int) num(body, "button", 0);

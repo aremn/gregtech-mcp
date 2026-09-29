@@ -127,6 +127,45 @@ final class ScreenControl {
     }
 
     /** One mouse click on a menu slot. mode: pickup (left/right via button), quick_move (shift), swap (button = hotbar 0-8), throw. */
+    /**
+     * Drag the carried stack across slots, as a player drags with a mouse button held: split evenly (left) or one item
+     * into each (right). What is left stays on the cursor.
+     */
+    static JsonObject spread(java.util.List<Integer> slots, boolean oneEach) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = requirePlayer(mc);
+        AbstractContainerMenu menu = menu(mc);
+        if (menu.getCarried().isEmpty()) {
+            throw new IllegalStateException("pick up a stack first (click_slot), then spread it");
+        }
+        if (slots.size() < 2) {
+            throw new IllegalArgumentException("give at least two slots (for one, use click_slot)");
+        }
+        int type = oneEach ? 1 : 0;
+        mc.gameMode.handleInventoryMouseClick(menu.containerId, -999, AbstractContainerMenu.getQuickcraftMask(0, type), ClickType.QUICK_CRAFT, p);
+        for (int s : slots) {
+            if (s < 0 || s >= menu.slots.size()) {
+                throw new IllegalArgumentException("slot out of range 0-" + (menu.slots.size() - 1));
+            }
+            mc.gameMode.handleInventoryMouseClick(menu.containerId, s, AbstractContainerMenu.getQuickcraftMask(1, type), ClickType.QUICK_CRAFT, p);
+        }
+        mc.gameMode.handleInventoryMouseClick(menu.containerId, -999, AbstractContainerMenu.getQuickcraftMask(2, type), ClickType.QUICK_CRAFT, p);
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        ItemStack carried = menu.getCarried();
+        o.add("carried", carried.isEmpty() ? null : StateReader.stack(carried));
+        JsonArray now = new JsonArray();
+        for (int s : slots) {
+            ItemStack st = menu.slots.get(s).getItem();
+            JsonObject j = new JsonObject();
+            j.addProperty("slot", s);
+            j.add("item", st.isEmpty() ? null : StateReader.stack(st));
+            now.add(j);
+        }
+        o.add("slots", now);
+        return o;
+    }
+
     static JsonObject click(int slot, int button, String mode) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = requirePlayer(mc);
