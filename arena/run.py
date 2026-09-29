@@ -734,6 +734,9 @@ class Run:
         the orchestrator and must not slow the next run's start."""
         if not self.cfg.post_run or getattr(self.opts, "no_post_run", False):
             return
+        if not self.recorder.files:  # the post-run command processes the run's video; nothing was recorded
+            self.log("post-run skipped: no recording")
+            return
         flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         out = open(self.cfg.runs_root / f"{self.id}.post_run.log", "a", encoding="utf-8")  # outside the published run dir
         cmd = [*self.cfg.post_run, self.id]

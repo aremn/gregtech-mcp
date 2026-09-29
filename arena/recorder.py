@@ -54,7 +54,8 @@ class Recorder:
 
     @property
     def enabled(self) -> bool:
-        return bool(self.settings.get("ffmpeg") and self.settings.get("dir"))
+        # "enabled": false turns recording off (while the game is broadcast instead: either record or stream).
+        return bool(self.settings.get("ffmpeg") and self.settings.get("dir") and self.settings.get("enabled", True))
 
     @property
     def via_obs(self) -> bool:
