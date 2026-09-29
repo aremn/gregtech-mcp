@@ -250,7 +250,7 @@ final class ScreenControl {
      * Crafts `times` batches of a recipe that makes `itemId`, in the open inventory (2x2) or crafting table (3x3).
      * Like JEI's transfer button: only uses what is in the player's inventory, and picks a recipe it can afford.
      */
-    static CompletableFuture<JsonObject> craft(String itemId, int times) {
+    static CompletableFuture<JsonObject> craft(String itemId, int times, String recipeId) {
         Minecraft mc = Minecraft.getInstance();
         requirePlayer(mc);
         AbstractContainerMenu menu = menu(mc);
@@ -280,6 +280,10 @@ final class ScreenControl {
         boolean anyRecipe = false;
         for (CraftingRecipe r : mc.level.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
             if (!r.getResultItem(mc.level.registryAccess()).is(target)) {
+                continue;
+            }
+            // A player picks the recipe in the viewer (or lays out the grid): the first matching one is not always it.
+            if (recipeId != null && !recipeId.isBlank() && !r.getId().toString().equals(recipeId)) {
                 continue;
             }
             if (!fits(r, gridSize)) {

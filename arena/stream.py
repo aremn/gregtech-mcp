@@ -1,4 +1,4 @@
-"""The broadcast: OBS scenes that show only the game window, and a pause card between episodes.
+"""The broadcast: OBS scenes that show only the game window, and a card while the game is not played.
 
     python -m arena stream setup          create or refresh the arena's scenes in the local OBS
     python -m arena stream game|pause     switch by hand
@@ -38,7 +38,7 @@ STATES = [
     (r"paused until the Player starts", "pause", "Loading the world…"),
     (r"planning episode starting", "pause", "The Player is planning this session\n(game paused while it reads its "
                                             "notes, the quest book and the recipes)"),
-    (r"episode \d+ ended", "pause", "Between episodes\n(the Player starts each episode anew from its notes)"),
+    # No card between episodes: the next one starts within a second or two, a card there only flickered.
     (r"the Claude API is unreachable", "pause", "Waiting for the network\n(game paused; this time is not counted)"),
     (r"rate limited; game paused, waiting (\d+) min", "pause", "Usage limit reached\n(game paused, back in about "
                                                                "{0} min; this time is not counted)"),

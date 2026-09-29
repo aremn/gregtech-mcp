@@ -14,6 +14,7 @@ Environment, set by the orchestrator:
 """
 
 import asyncio
+import contextvars
 import functools
 import inspect
 import json
@@ -52,6 +53,7 @@ mcp = MCPServer(
 # trust_env=False: the game API is on loopback and must never go through a proxy from the environment.
 _client = httpx.AsyncClient(base_url=BASE, timeout=15.0, trust_env=False)
 _actions = 0
+BUDGET_WARN = 10  # from this many actions left, every reply says so
 QUIET_NUDGE_MIN = 1.0  # no line of text for this long: the next game call carries a reminder (at most once a minute)
 _nudged_t = 0.0
 _nudge: str | None = None
@@ -66,8 +68,69 @@ def _status() -> dict[str, Any]:
     return {}
 
 
-def _gate() -> dict[str, Any] | None:
-    """Counts a game action; refuses once the episode must end. Notes tools are never gated."""
+# ---- interrupts: a new danger or a failed action stops the rest of the batch the Player sent in that turn, and a
+# danger stays in the way until the Player gets safe or accepts it (short-24h-1-6 died in lava running the rest of a
+# batch after "ON FIRE, LOW HEALTH 2/20" had already come back).
+TURN_FILE = Path(os.environ["ARENA_TURN_FILE"]) if os.environ.get("ARENA_TURN_FILE") else None
+DANGER_KINDS = ("YOU ARE DEAD", "IN LAVA", "ON FIRE", "LOW HEALTH", "DROWNING", "SUFFOCATING", "LAVA NEARBY",
+                "MACHINE EXPLODED", "EXPLOSION NEARBY")
+ACK_GRACE_S = 60  # an acknowledged danger that comes back within this long does not interrupt again
+MUTE_MAX_MIN = 10
+_cut: tuple[int, str] | None = None  # (turn, why) - the rest of this turn's calls are refused
+_armed: dict[str, str] = {}          # danger kind -> its alert, not yet acknowledged
+_acked: dict[str, float] = {}        # danger kind -> when it was acknowledged
+_muted: dict[str, float] = {}        # danger kind -> muted until (monotonic)
+_in_action: contextvars.ContextVar[bool] = contextvars.ContextVar("in_action", default=False)
+
+
+def _turn() -> int:
+    try:
+        return int(TURN_FILE.read_text(encoding="utf-8")) if TURN_FILE else 0
+    except (OSError, ValueError):
+        return 0
+
+
+def _kind(alert: str) -> str | None:
+    return next((k for k in DANGER_KINDS if alert.startswith(k)), None)
+
+
+def _watch(result: dict[str, Any], method: str):
+    """After every call: arm new dangers and cut the batch on a new danger or a failed action."""
+    global _cut
+    now = time.monotonic()
+    present = {k: a for a in result.get("alerts") or [] if (k := _kind(a))}
+    for k in list(_armed):
+        if k not in present:
+            del _armed[k]
+    for k, alert in present.items():
+        if k in _armed or _muted.get(k, 0) > now or now - _acked.get(k, -1e9) < ACK_GRACE_S:
+            continue
+        _armed[k] = alert
+        _cut = (_turn(), alert)
+    failed = result.get("ok") is False or ("error" in result and "ok" not in result)
+    if failed and method == "POST" and _in_action.get() and _cut is None:
+        _cut = (_turn(), f"a call failed: {str(result.get('error') or result.get('result'))[:160]}")
+
+
+def _interrupted(escape: bool) -> dict[str, Any] | None:
+    global _cut
+    if _cut is not None:
+        if _cut[0] == _turn():
+            return {"ok": False, "error": f"INTERRUPTED by: {_cut[1]}. The rest of what you sent in this turn was "
+                                          "not done: look at the situation and decide again."}
+        _cut = None
+    now = time.monotonic()
+    live = {k: a for k, a in _armed.items() if _muted.get(k, 0) <= now}
+    if live and not escape:
+        return {"ok": False, "error": f"DANGER: {'; '.join(live.values())}. Get safe first (teleport, walk_to, move, "
+                                      "respawn, baritone_stop, state, look), or alerts_ack() if you accept the risk "
+                                      f"(alerts_mute(kind, minutes) silences one kind for up to {MUTE_MAX_MIN} min)."}
+    return None
+
+
+def _gate(escape: bool = False) -> dict[str, Any] | None:
+    """Counts a game action; refuses once the episode must end, or while an interrupt is pending (`escape` actions
+    still go: they are how the Player gets out). Notes tools are never gated."""
     global _actions
     if PLANNING:
         return {"ok": False, "error": "planning phase: the game is paused and cannot be played yet. Read (quests, "
@@ -80,6 +143,9 @@ def _gate() -> dict[str, Any] | None:
     if _actions >= ACTION_CAP:
         return {"ok": False, "error": f"episode action limit reached ({ACTION_CAP}). Update your notes with "
                                       "notes_write, then stop (reply without calling tools)."}
+    if (refused := _interrupted(escape)) is not None:
+        return refused  # not counted: nothing was done
+    _in_action.set(True)
     _actions += 1
     global _nudge, _nudged_t
     quiet = _status().get("quiet_min", 0)
@@ -123,9 +189,18 @@ async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
     except httpx.TimeoutException:
         return {"ok": False, "error": "the game did not answer in time; retry"}
     res = resp.json()
+    if isinstance(res, dict) and not PLANNING and not kwargs.get("params", {}).get("quiet"):
+        _watch(res, method)
     global _nudge
     if _nudge and isinstance(res, dict):
         res["note"], _nudge = _nudge, None
+    if isinstance(res, dict) and not PLANNING:
+        # The budget in every reply (the Player could not tell how many it had left and was cut off mid-task).
+        left = max(0, ACTION_CAP - _actions)
+        res["actionsLeft"] = left
+        if left <= BUDGET_WARN:
+            res["budget"] = (f"{left} game actions left in this episode: finish the current step, close any screen "
+                             "and bring your notes up to date before they run out.")
     return res
 
 
@@ -183,7 +258,7 @@ async def baritone(command: str) -> dict[str, Any]:
     Refused near lava: `sel fill/replace/walls/shell/cleararea` when lava is in or next to the selection (the builder
     walks into it); place those blocks with place_block.
     """
-    if (refused := _gate()) is not None:
+    if (refused := _gate(escape=True)) is not None:
         return refused
     result = await _call("POST", "/baritone", json={"command": command})
     if "seqBefore" in result:
@@ -243,6 +318,8 @@ async def wait_idle(timeout_s: float = 120.0) -> dict[str, Any]:
             break
         if status.get("secondsWithoutMoving", 0) >= STUCK_S:
             status["stuck"] = True
+            if hint := await _no_pickaxe():
+                status["hint"] = hint
             break
         await asyncio.sleep(0.5)
     status["messages"] = messages
@@ -312,15 +389,20 @@ async def click_button(button: int) -> dict[str, Any]:
 
 
 @mcp.tool()
-async def craft(item: str, times: int = 1) -> dict[str, Any]:
+async def craft(item: str, times: int = 1, recipe: str = "") -> dict[str, Any]:
     """Craft an item in the open inventory (2x2) or crafting table (3x3), like the recipe viewer's "+" button.
 
     Moves the ingredients from your inventory into the grid and takes the result, `times` times (max 64).
     `item` is a registry id such as "minecraft:crafting_table". Reports what is missing if it cannot.
+    Without `recipe` it uses the first crafting recipe for the item you can make; give a recipe id (as `recipes`
+    lists them) to use that one.
     """
     if (refused := _gate()) is not None:
         return refused
-    return await _call("POST", "/craft", json={"item": item, "times": times})
+    body: dict[str, Any] = {"item": item, "times": times}
+    if recipe:
+        body["recipe"] = recipe
+    return await _call("POST", "/craft", json=body)
 
 
 @mcp.tool()
@@ -347,10 +429,18 @@ async def use_block(x: int, y: int, z: int, face: str, sneak: bool = False) -> d
     Opens crafting tables, furnaces and machines; with a block in hand, places it against that face.
     face: up, down, north, south, east, west. The face must be within reach (~4.5 blocks) and visible.
     sneak=True right-clicks while sneaking: places the held block onto a machine or table instead of opening it.
+    When a screen opens, the reply includes its contents (as `screen` shows them).
     """
     if (refused := _gate()) is not None:
         return refused
-    return await _call("POST", "/use", json={"x": x, "y": y, "z": z, "face": face, "sneak": sneak})
+    res = await _call("POST", "/use", json={"x": x, "y": y, "z": z, "face": face, "sneak": sneak})
+    if res.get("ok") and res.get("screen"):
+        # A player sees the screen's contents as it opens; the server fills its slots a moment after opening.
+        await asyncio.sleep(0.4)
+        contents = await _call("GET", "/screen", params={"quiet": 1})
+        if contents.get("ok", True) and "error" not in contents:
+            res["screenContents"] = contents
+    return res
 
 
 @mcp.tool()
@@ -373,7 +463,7 @@ async def move(keys: str, seconds: float = 1.0) -> dict[str, Any]:
     For when Baritone cannot move you — above all to get your head out of water. Reports your new height and air.
     To let time pass, use `wait` instead.
     """
-    if (refused := _gate()) is not None:
+    if (refused := _gate(escape=True)) is not None:
         return refused
     # Long holds block the game's API for everyone (the orchestrator restarted a busy game as unreachable).
     seconds = max(0.05, min(float(seconds), 4.0))
@@ -385,7 +475,7 @@ async def look(x: float | None = None, y: float | None = None, z: float | None =
                direction: str = "") -> dict[str, Any]:
     """Turn your head: at the point x y z, or to a direction (north, south, east, west, up, down, ahead).
     `move` then walks the way you face."""
-    if (refused := _gate()) is not None:
+    if (refused := _gate(escape=True)) is not None:
         return refused
     body: dict[str, Any] = {"direction": direction} if direction else {"x": x, "y": y, "z": z}
     return await _call("POST", "/look", json=body)
@@ -396,7 +486,7 @@ async def walk_to(x: float, z: float, y: float | None = None, within: float = 0.
     """Walk straight to x z (up to 16 blocks), like holding forward: turns there, jumps up single steps, no
     pathfinding. It stops and says why at a drop deeper than 3 blocks, at lava or fire ahead, or when blocked.
     For longer or winding ways use Baritone goto."""
-    if (refused := _gate()) is not None:
+    if (refused := _gate(escape=True)) is not None:
         return refused
     body: dict[str, Any] = {"x": x, "z": z, "within": within}
     if y is not None:
@@ -451,6 +541,44 @@ async def place_block(x: int, y: int, z: int, sneak: bool = False) -> dict[str, 
 
 
 @mcp.tool()
+@_hud_line("alerts acknowledged")
+async def alerts_ack() -> dict[str, Any]:
+    """Accept the current dangers (after a DANGER or INTERRUPTED reply) and go on: they stop interrupting you until they
+    go away and come back. Free."""
+    global _cut
+    now = time.monotonic()
+    done = dict(_armed)
+    for k in done:
+        _acked[k] = now
+    _armed.clear()
+    _cut = None  # the Player has looked and decided: the rest of this turn goes on
+    return {"ok": True, "acknowledged": list(done.values()) or "nothing was pending"}
+
+
+@mcp.tool()
+@_hud_line("mute {kind} for {minutes} min")
+async def alerts_mute(kind: str, minutes: float = 5) -> dict[str, Any]:
+    """Knowingly take a risk: one kind of danger alert (e.g. "LAVA NEARBY" while scooping lava) no longer interrupts you
+    for up to 10 minutes. It still shows in replies. The risk is yours. Free."""
+    k = next((d for d in DANGER_KINDS if d == kind.strip().upper()), None)
+    if k is None:
+        return {"ok": False, "error": f"kind must be one of {', '.join(DANGER_KINDS)}"}
+    minutes = max(0.5, min(float(minutes), MUTE_MAX_MIN))
+    _muted[k] = time.monotonic() + minutes * 60
+    _armed.pop(k, None)
+    return {"ok": True, "muted": k, "minutes": minutes, "note": "it still shows in replies; the risk is yours"}
+
+
+async def _no_pickaxe() -> str | None:
+    """A stuck Baritone often just has nothing to dig with; it does not say so itself."""
+    state = await _call("GET", "/state", params={"quiet": 1})
+    ids = [s.get("id", "") for s in state.get("inventory", []) or []]
+    if ids and not any("pickaxe" in i or "mining_hammer" in i or "drill" in i for i in ids):
+        return "you have no pickaxe: Baritone cannot dig through stone"
+    return None
+
+
+@mcp.tool()
 @_hud_line('wait {seconds:.0f} s')
 async def wait(seconds: float = 30.0) -> dict[str, Any]:
     """Let time pass without doing anything (max 300 s): furnaces smelt, machines run, the boiler heats up.
@@ -473,6 +601,8 @@ async def wait(seconds: float = 30.0) -> dict[str, Any]:
         if bar.get("ok") and not bar.get("idle") and bar.get("secondsWithoutMoving", 0) >= STUCK_S:
             stuck = (f"BARITONE STUCK: busy ({', '.join(bar.get('processes') or []) or 'pathing'}) but it has not "
                      f"moved for {bar['secondsWithoutMoving']} s; baritone_stop and try another way")
+            if hint := await _no_pickaxe():
+                stuck += "; " + hint
             break
     if "error" in state:
         return state
@@ -503,7 +633,8 @@ async def trash_item(slot: int, count: int | None = None) -> dict[str, Any]:
 
 async def set_mark(name: str, remove: bool = False) -> dict[str, Any]:
     """Name the place where you stand, like a map waypoint (e.g. "home", "clay pit"); `teleport` to that name brings you
-    back. `remove=True` deletes the mark. Up to 50 marks."""
+    back. Setting a name that exists moves that mark to where you stand. `remove=True` deletes the mark. Up to 50
+    marks."""
     if (refused := _gate()) is not None:
         return refused
     return await _call("POST", "/mark", json={"name": name, "remove": remove})
@@ -529,8 +660,9 @@ async def teleport(to: str, x: int | None = None, y: int | None = None, z: int |
       "visited", x y z       a place you have stood on before (within a few blocks)
       "vein", x z            a vein centre from `ore_map`; you land on the surface above it
     Anywhere else is refused: new places are reached on foot. A spot with no floor or no room left is refused too.
-    Baritone is stopped by the jump."""
-    if (refused := _gate()) is not None:
+    Baritone is stopped by the jump. A landing with lava, fire or a damaging block at or right under it, or a drop of
+    10+ blocks, is refused: then pick another mark or move the mark (set_mark the same name somewhere safe)."""
+    if (refused := _gate(escape=True)) is not None:
         return refused
     body: dict[str, Any] = {"to": to}
     for k, v in (("x", x), ("y", y), ("z", z)):
@@ -557,11 +689,15 @@ async def chunk_load(action: str = "list", radius: int = 0) -> dict[str, Any]:
 
 
 @mcp.tool()
-async def transfer(item: str = "", direction: str = "in", include_hotbar: bool = False) -> dict[str, Any]:
-    """With a chest or machine open: move every stack of `item` (all items when empty) from your inventory into it
-    ("in") or out of it ("out"), like this pack's bulk shift-click. Your hotbar stays unless include_hotbar."""
+async def transfer(item: str, direction: str = "in", include_hotbar: bool = False) -> dict[str, Any]:
+    """With a chest or machine open: move every stack of `item` from your inventory into it ("in") or out of it
+    ("out"), like this pack's bulk shift-click; item="all" moves everything. Your hotbar stays unless include_hotbar."""
+    if not item:
+        return {"ok": False, "error": 'name the item, or item="all" to move everything'}
     if (refused := _gate()) is not None:
         return refused
+    if item == "all":
+        item = ""
     return await _call("POST", "/screen/transfer",
                        json={"item": item, "direction": direction, "includeHotbar": include_hotbar})
 

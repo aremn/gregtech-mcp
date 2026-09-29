@@ -245,6 +245,45 @@ final class Teleports {
     }
 
     /** to = a mark's name | death | spawn | visited (x y z) | vein (x z). Resolved on the client, run on the server. */
+    /**
+     * What would hurt at once on arriving: lava, fire or a damaging block in the spot or right under it, or a fall of
+     * 10 blocks or more. A player looks before jumping; a teleport cannot, so it checks for them (short-24h-1-6 died
+     * teleporting onto a mark that lava had flowed over, and twice onto an open shaft before the floor check).
+     */
+    static String landingDanger(ServerLevel level, BlockPos feet) {
+        for (BlockPos p : new BlockPos[]{feet, feet.above(), feet.below()}) {
+            if (level.getFluidState(p).is(net.minecraft.tags.FluidTags.LAVA)) {
+                return "lava at " + p.getX() + " " + p.getY() + " " + p.getZ();
+            }
+            var st = level.getBlockState(p);
+            boolean hurts = st.is(net.minecraft.tags.BlockTags.FIRE)
+                    || st.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)
+                    || st.is(net.minecraft.world.level.block.Blocks.CACTUS)
+                    || st.is(net.minecraft.world.level.block.Blocks.SWEET_BERRY_BUSH)
+                    || st.is(net.minecraft.world.level.block.Blocks.WITHER_ROSE)
+                    || st.is(net.minecraft.world.level.block.Blocks.POWDER_SNOW)
+                    || (st.is(net.minecraft.tags.BlockTags.CAMPFIRES)
+                        && st.getValue(net.minecraft.world.level.block.CampfireBlock.LIT));
+            if (hurts) {
+                return st.getBlock().getName().getString().toLowerCase(java.util.Locale.ROOT) + " at "
+                        + p.getX() + " " + p.getY() + " " + p.getZ();
+            }
+        }
+        for (int d = 1; d <= 10; d++) {
+            BlockPos below = feet.below(d);
+            if (below.getY() < level.getMinBuildHeight()) {
+                return "nothing below (the bottom of the world)";
+            }
+            if (level.getFluidState(below).is(net.minecraft.tags.FluidTags.LAVA)) {
+                return "lava " + d + " blocks below";
+            }
+            if (!level.getBlockState(below).getCollisionShape(level, below).isEmpty() || !level.getFluidState(below).isEmpty()) {
+                return null;
+            }
+        }
+        return "a drop of 10 blocks or more below";
+    }
+
     static JsonObject teleport(String to, Integer x, Integer y, Integer z) {
         Target t = onClient(() -> {
             LocalPlayer p = requirePlayer();
@@ -340,6 +379,12 @@ final class Teleports {
                         throw new IllegalStateException("no floor under " + feet.getX() + " " + feet.getY() + " "
                                 + feet.getZ() + " any more (a hole or shaft below): pick another mark");
                     }
+                }
+                String danger = landingDanger(level, BlockPos.containing(tx, ty, tz));
+                if (danger != null) {
+                    throw new IllegalStateException("not safe to land at " + (int) tx + " " + (int) ty + " " + (int) tz
+                            + ": " + danger + ". Pick another mark, or stand somewhere safe and set_mark the same "
+                            + "name again to move it there");
                 }
                 String from = (int) Math.floor(sp.getX()) + " " + (int) Math.floor(sp.getY()) + " "
                         + (int) Math.floor(sp.getZ()) + " (" + sp.level().dimension().location() + ")";

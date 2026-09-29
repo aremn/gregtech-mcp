@@ -75,6 +75,9 @@ def write_mcp_config(cfg: Config, paths: RunPaths, episode_actions: int, with_kn
         env["ARENA_KNOWLEDGE_DIR"] = str(paths.knowledge)
     if planning:
         env["ARENA_MODE"] = "planning"
+    # Which of the Player's turns is running (the orchestrator writes it at the start of each message): calls sent
+    # together in one turn are a batch, and an interrupt stops the rest of that batch.
+    env["ARENA_TURN_FILE"] = str(paths.root / "turn")
     config = {"mcpServers": {"arena": {
         "type": "stdio",
         "command": str(cfg.mcp_python),
@@ -137,7 +140,7 @@ def _kill_tree(proc: subprocess.Popen):
 def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcript: Path,
                 should_stop=lambda: None, grace_s: float = 180.0, on_text=lambda text: None,
                 system_prompt: Path = SYSTEM_PROMPT, effort: str | None = None,
-                on_activity=lambda what: None) -> EpisodeResult:
+                on_activity=lambda what: None, on_turn=lambda: None) -> EpisodeResult:
     """Runs one Player session to completion.
 
     `should_stop()` is polled every few seconds; when it returns a reason, the Player is told to
@@ -172,7 +175,7 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
     threading.Thread(target=watchdog, daemon=True).start()
 
     try:
-        _read(proc, transcript, result, on_text, on_activity)
+        _read(proc, transcript, result, on_text, on_activity, on_turn)
     except BaseException:
         # The orchestrator is being interrupted: the Player's CLI has a console of its own and would play on.
         _kill_tree(proc)
@@ -186,7 +189,8 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
 NOTE_NAME_RE = re.compile(r'"name"\s*:\s*"([A-Za-z0-9_-]+)"')
 
 
-def _read(proc: subprocess.Popen, transcript: Path, result: EpisodeResult, on_text, on_activity=lambda what: None):
+def _read(proc: subprocess.Popen, transcript: Path, result: EpisodeResult, on_text, on_activity=lambda what: None,
+          on_turn=lambda: None):
     writing: dict[str, str] = {}  # the tool call being written: its name and the input so far
     with open(transcript, "w", encoding="utf-8") as out:
         for raw in proc.stdout:
@@ -199,6 +203,8 @@ def _read(proc: subprocess.Popen, transcript: Path, result: EpisodeResult, on_te
                     result.rate_limited = True
                 continue
             if event.get("type") == "stream_event":
+                if (event.get("event") or {}).get("type") == "message_start":
+                    on_turn()  # before any tool call of this message runs
                 _activity(event.get("event") or {}, writing, on_activity)
                 continue
             out.write(line + "\n")

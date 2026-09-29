@@ -97,7 +97,8 @@ final class ArenaServer {
             route(http, "/craft", true, body -> {
                 String item = str(body, "item");
                 int times = (int) num(body, "times", 1);
-                var future = Minecraft.getInstance().submit(() -> ScreenControl.craft(item, Math.max(1, Math.min(times, 64))))
+                String recipe = body.has("recipe") ? body.get("recipe").getAsString() : null;
+                var future = Minecraft.getInstance().submit(() -> ScreenControl.craft(item, Math.max(1, Math.min(times, 64)), recipe))
                         .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 return ActionControl.await(future);
             });

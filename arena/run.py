@@ -354,6 +354,10 @@ class Run:
         started = self.activity[1] if getattr(self, "activity", None) and self.activity[0] == label else time.monotonic()
         self.activity = (label, started)
 
+    def next_turn(self):
+        self.turn = getattr(self, "turn", 0) + 1
+        (self.paths.root / "turn").write_text(str(self.turn), encoding="utf-8")
+
     def activity_line(self) -> str:
         act = getattr(self, "activity", None)
         if not act:
@@ -461,7 +465,7 @@ class Run:
         transcript = self.paths.episodes / f"ep-000-plan-{datetime.now():%H%M%S}.jsonl"
         res = run_episode(self.cfg, self.paths, self.opts.model, self.planning_prompt(), transcript, should_stop,
                           on_text=self.hud_intent, effort=self.opts.effort,
-                              on_activity=self.on_activity)
+                              on_activity=self.on_activity, on_turn=self.next_turn)
         self.record_episode(0, res)
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, rules=self.opts.rules)
         if strategy.exists() and strategy.stat().st_mtime != before:
@@ -569,7 +573,7 @@ class Run:
             self.last_text = time.monotonic()
             res = run_episode(self.cfg, self.paths, self.opts.model, self.episode_prompt(episode, active_s),
                               transcript, should_stop, on_text=self.hud_intent, effort=self.opts.effort,
-                              on_activity=self.on_activity)
+                              on_activity=self.on_activity, on_turn=self.next_turn)
             self.game.pause()
             self.record_episode(episode, res)
             self.restart_client_if_asked()

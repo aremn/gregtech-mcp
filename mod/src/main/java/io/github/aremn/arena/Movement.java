@@ -146,11 +146,18 @@ final class Movement {
         double sx = pos.x + dx / left * 0.9, sz = pos.z + dz / left * 0.9;
         var ahead = net.minecraft.core.BlockPos.containing(sx, pos.y, sz);
         var level = mc.level;
-        for (int dy = -1; dy <= 1; dy++) {
-            var st = level.getBlockState(ahead.above(dy));
-            if (st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA) || st.is(net.minecraft.tags.BlockTags.FIRE)) {
-                stopWalk(p, false, "lava or fire ahead at " + ahead.getX() + " " + (ahead.getY() + dy) + " " + ahead.getZ());
-                return;
+        // Lava or fire in the next cell or right beside it (lava flows in from the side: short-24h-1-6 walked into it).
+        for (int ox = -1; ox <= 1; ox++) {
+            for (int oz = -1; oz <= 1; oz++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    var at = ahead.offset(ox, dy, oz);
+                    var st = level.getBlockState(at);
+                    if (st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA) || st.is(net.minecraft.tags.BlockTags.FIRE)) {
+                        stopWalk(p, false, "lava or fire " + (ox == 0 && oz == 0 ? "ahead" : "beside the way")
+                                + " at " + at.getX() + " " + at.getY() + " " + at.getZ());
+                        return;
+                    }
+                }
             }
         }
         if (p.onGround()) {
@@ -158,6 +165,12 @@ final class Movement {
             while (drop <= 4 && level.getBlockState(ahead.below(drop + 1)).getCollisionShape(level, ahead.below(drop + 1)).isEmpty()
                     && level.getFluidState(ahead.below(drop + 1)).isEmpty()) {
                 drop++;
+            }
+            var bottom = ahead.below(drop + 1);
+            if (level.getFluidState(bottom).is(net.minecraft.tags.FluidTags.LAVA)) {  // lava is no floor
+                stopWalk(p, false, "lava " + (drop + 1) + " blocks below the way at " + bottom.getX() + " "
+                        + bottom.getY() + " " + bottom.getZ());
+                return;
             }
             if (drop > 3) {
                 stopWalk(p, false, "a drop of more than 3 blocks ahead at " + ahead.getX() + " " + ahead.getZ());
