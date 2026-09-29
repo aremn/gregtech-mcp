@@ -65,13 +65,13 @@ final class StateReader {
 
         Inventory inv = p.getInventory();
         o.addProperty("selectedSlot", inv.selected);
+        // One short line per stack ("7: minecraft:iron_pickaxe (durability 32/250)"): a JSON object per stack made
+        // the inventory the bulk of every state reply.
         JsonArray items = new JsonArray();
         for (int slot = 0; slot < inv.getContainerSize(); slot++) {
             ItemStack stack = inv.getItem(slot);
             if (!stack.isEmpty()) {
-                JsonObject item = stack(stack);
-                item.addProperty("slot", slot);
-                items.add(item);
+                items.add(slot + ": " + brief(stack));
             }
         }
         // Slots: 0-8 hotbar, 9-35 main, 36-39 armor (feet..head), 40 offhand.

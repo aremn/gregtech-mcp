@@ -232,7 +232,8 @@ def _hud_line(template: str):
 async def state() -> dict[str, Any]:
     """Player position, health/food, time of day, full inventory, open screen and the block or entity under the crosshair.
 
-    Inventory slots: 0-8 hotbar, 9-35 main, 36-39 armor (feet..head), 40 offhand.
+    The inventory lists "<slot>: <item> x<count>" for what you carry. Slots: 0-8 hotbar, 9-35 main, 36-39 armor
+    (feet..head), 40 offhand.
     """
     if not PLANNING and (refused := _gate()) is not None:  # it only reads, so it also works while planning
         return refused
@@ -567,8 +568,8 @@ async def pickup(radius: int = 8) -> dict[str, Any]:
 
     def counts(state: dict[str, Any]) -> dict[str, int]:
         c: dict[str, int] = {}
-        for s in state.get("inventory", []) or []:
-            c[s["id"]] = c.get(s["id"], 0) + s["count"]
+        for _slot, item, count in _inventory(state):
+            c[item] = c.get(item, 0) + count
         return c
     b, a = counts(before), counts(after)
     got = {k: a[k] - b.get(k, 0) for k in a if a[k] > b.get(k, 0)}
@@ -619,10 +620,20 @@ async def alerts_mute(kind: str, minutes: float = 5) -> dict[str, Any]:
     return {"ok": True, "muted": k, "minutes": minutes, "note": "it still shows in replies; the risk is yours"}
 
 
+def _inventory(state: dict[str, Any]) -> list[tuple[int, str, int]]:
+    """(slot, item id, count) from a state reply's inventory lines ("7: minecraft:stick x6")."""
+    out = []
+    for line in state.get("inventory", []) or []:
+        m = re.match(r"(\d+): (\S+)(?: x(\d+))?", line)
+        if m:
+            out.append((int(m.group(1)), m.group(2), int(m.group(3) or 1)))
+    return out
+
+
 async def _no_pickaxe() -> str | None:
     """A stuck Baritone often just has nothing to dig with; it does not say so itself."""
     state = await _call("GET", "/state", params={"quiet": 1})
-    ids = [s.get("id", "") for s in state.get("inventory", []) or []]
+    ids = [item for _slot, item, _count in _inventory(state)]
     if ids and not any("pickaxe" in i or "mining_hammer" in i or "drill" in i for i in ids):
         return "you have no pickaxe: Baritone cannot dig through stone"
     return None
