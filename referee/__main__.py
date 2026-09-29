@@ -187,6 +187,14 @@ def main():
                     state["progress_events"] += 1
                     state["last_progress"] = now
                     protocol.write("new_item", item=item["id"], game_time=snap["gameTime"])
+            # So is a new item made by a machine and still lying in its output (short-24h-1-5 was stopped as stalled
+            # while its blast furnace had made aluminium ingots into the output bus).
+            for item_id in player.get("machineOutputs", []):
+                if item_id not in items_seen:
+                    items_seen.add(item_id)
+                    state["progress_events"] += 1
+                    state["last_progress"] = now
+                    protocol.write("new_item", item=item_id, source="machine output", game_time=snap["gameTime"])
             # A machine type running for the first time is progress too (building a multiblock yields no new
             # item or quest; pair-5h-1-a was stopped as stalled while assembling its blast furnace).
             for machine in player.get("machinesWorking", []):
