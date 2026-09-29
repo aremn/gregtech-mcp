@@ -26,6 +26,7 @@ public final class ArenaMod {
         MinecraftForge.EVENT_BUS.register(Teleports.class);
         MinecraftForge.EVENT_BUS.register(SurfaceMap.class);
         MinecraftForge.EVENT_BUS.register(ParkedCursor.class);
+        MinecraftForge.EVENT_BUS.register(Brightness.class);
         if (ArenaServer.gtLoaded()) {
             MinecraftForge.EVENT_BUS.register(MachineWatch.class);
         }
