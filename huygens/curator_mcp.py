@@ -250,13 +250,17 @@ async def now_set(goal: str | None = None, next_steps: list[str] | None = None,
 @mcp.tool()
 async def journal_session(text: str, session: str, fold: bool = False, keep_last: int = 3) -> dict[str, Any]:
     """Add a summary of one session (run id, e.g. "short-24h-1-4") to the journal, up to 2800 characters.
-    fold=True replaces that session's episode entries with it, except its last `keep_last` ones."""
+    fold=True replaces that session's episode entries with it, except its last `keep_last` ones. Writing a session's
+    summary again replaces the old one."""
     try:
         m = mem()
         journal = m.data["journal"]
         mine = [i for i, e in enumerate(journal) if e.get("kind") == "episode" and e["where"].startswith(session + "#")]
         entry = {"where": session, "min": None, "kind": "session", "text": " ".join(text.split())[:2800]}
-        if fold and mine:
+        same = [i for i, e in enumerate(journal) if e.get("kind") == "session" and e["where"] == session]
+        if same:  # a session has one summary: writing it again replaces it
+            journal[same[0]] = entry
+        elif fold and mine:
             drop = set(mine[: max(0, len(mine) - keep_last)])
             at = mine[0]
             journal[:] = [e for i, e in enumerate(journal) if i not in drop]
