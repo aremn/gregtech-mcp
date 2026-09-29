@@ -403,6 +403,12 @@ final class ActionControl {
         var level = Minecraft.getInstance().level;
         var state = level.getBlockState(pos);
         var b = state.getBlock();
+        // GregTech cables and pipes have block entities but no screen: a player just places blocks against them.
+        for (Class<?> c = b.getClass(); c != null; c = c.getSuperclass()) {
+            if (c.getName().equals("com.gregtechceu.gtceu.api.block.PipeBlock")) {
+                return false;
+            }
+        }
         return level.getBlockEntity(pos) != null || state.getMenuProvider(level, pos) != null
                 || b instanceof net.minecraft.world.level.block.CraftingTableBlock
                 || b instanceof net.minecraft.world.level.block.DoorBlock

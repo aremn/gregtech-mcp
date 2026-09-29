@@ -30,6 +30,7 @@ final class MachineWatch {
     private static final Map<Long, String> MACHINES = new HashMap<>();   // pos -> block id, loaded area only
     private static final Map<Long, String> CABLES = new HashMap<>();     // pos -> block id of cables and wires
     private static final Map<Long, Long> HOT_SAID = new HashMap<>();     // pos -> when "overheating" was last said
+    private static final Map<Long, Integer> HEAT = new HashMap<>();      // pos -> cable temperature at the last scan
     private static final Deque<Object[]> RECENT = new ArrayDeque<>();     // {text, time}
     private static long tick;
 
@@ -42,6 +43,7 @@ final class MachineWatch {
         }
         Map<Long, String> seen = new HashMap<>();
         Map<Long, String> cables = new HashMap<>();
+        Map<Long, Integer> heat = new HashMap<>();
         int pcx = mc.player.chunkPosition().x, pcz = mc.player.chunkPosition().z;
         for (int dx = -SCAN_CHUNKS; dx <= SCAN_CHUNKS; dx++) {
             for (int dz = -SCAN_CHUNKS; dz <= SCAN_CHUNKS; dz++) {
@@ -56,6 +58,7 @@ final class MachineWatch {
                     }
                     if (be instanceof com.gregtechceu.gtceu.common.blockentity.CableBlockEntity cable) {
                         cables.put(be.getBlockPos().asLong(), id.toString());
+                        heat.put(be.getBlockPos().asLong(), cable.getTemperature());
                         if (cable.getTemperature() >= 800) {
                             long now = System.currentTimeMillis();
                             Long said = HOT_SAID.get(be.getBlockPos().asLong());
@@ -84,7 +87,8 @@ final class MachineWatch {
             }
             var now = mc.level.getBlockState(at);
             String nowId = BuiltInRegistries.BLOCK.getKey(now.getBlock()).toString();
-            if (now.is(net.minecraft.tags.BlockTags.FIRE) || now.isAir()) {
+            // Air alone is also a cable the player broke: only a cable that was hot counts as burned then.
+            if (now.is(net.minecraft.tags.BlockTags.FIRE) || (now.isAir() && HEAT.getOrDefault(e.getKey(), 293) >= 1000)) {
                 add("CABLE BURNED: " + e.getValue() + " at " + where(at) + " (too much current or voltage for it)");
             } else if (nowId.startsWith("gtceu:") && nowId.contains("wire")) {
                 add("CABLE INSULATION MELTED: " + e.getValue() + " at " + where(at) + " is a bare wire now (overheated)");
@@ -92,6 +96,8 @@ final class MachineWatch {
         }
         CABLES.clear();
         CABLES.putAll(cables);
+        HEAT.clear();
+        HEAT.putAll(heat);
     }
 
     private static String where(BlockPos p) {
