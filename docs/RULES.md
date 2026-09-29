@@ -41,7 +41,7 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
 ## Budget
 
 - Currently **2 hours** of active time per run (a 5-hour category is planned once costs are measured). Waiting on rate limits or crash recovery does not count; the game is paused meanwhile.
-- A run with no progress (new quest, milestone, machine running for the first time, or a new item in the inventory or in a machine's output) for `--stall-min` active minutes (90 by default; campaign sessions far into the tech tree get more, e.g. 240) is stopped as *stalled*.
+- A run with no progress (new quest, milestone, machine running for the first time, or a new item in the inventory or in a machine's output) for `--stall-min` active minutes (90 by default) is stopped as *stalled*. Campaign sessions count only quests: at least one quest of the quest book (or a milestone) every 180 active minutes (`--stall-on quests`), and the Player is told how long it has left. Quests track breadth as well as the milestones, which get rare deep in the tech tree; they are a check, not the goal.
 
 ## Milestones
 

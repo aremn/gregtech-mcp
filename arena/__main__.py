@@ -174,6 +174,9 @@ def main():
                    help="a new campaign session in the world of an ended run, with its notes (docs/RUNS.md)")
     r.add_argument("--resume", action="store_true",
                    help="continue an ended run (same world, notes and protocol) as a new session; needs --id")
+    r.add_argument("--stall-on", choices=["progress", "quests"], default=None,
+                   help="what counts against a stall: any progress (new item, machine, quest, milestone; default for "
+                        "new runs) or only a completed quest or milestone (default for campaign sessions)")
     r.add_argument("--stall-min", type=int, default=None,
                    help="end the run after this many active minutes without progress (default 90; a continued or "
                         "resumed run keeps its previous value unless given)")

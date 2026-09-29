@@ -38,6 +38,9 @@ def git(*args: str) -> str:
 
 DEFAULT_BUDGET_MIN = 120
 DEFAULT_STALL_MIN = 90
+# Campaign sessions: at least one quest of the quest book (or a milestone) every few hours of active time. Milestones
+# get rare deep in the tech tree, and any-progress (a new item) stops meaning much; quests track breadth too.
+QUEST_STALL_MIN = 180
 
 # Run names (docs/RUNS.md): <code>-<budget hours>h-<number>[-<session>|-<letter>]; a long run always carries its
 # session number, from 1, so a video part (<run>-<k>) never looks like a session; test runs start with test- or dev-.
@@ -108,7 +111,7 @@ class Run:
             "commit": git("rev-parse", "HEAD"), "dirty": dirty,
             "knowledge_commit": git("log", "-1", "--format=%H", "--", "knowledge") if with_knowledge else None,
             "seed": self.opts.seed, "difficulty": self.opts.difficulty, "model": self.opts.model,
-            "budget_min": self.opts.budget_min, "stall_min": self.opts.stall_min,
+            "budget_min": self.opts.budget_min, "stall_min": self.opts.stall_min, "stall_on": self.opts.stall_on,
             "episode_actions": self.opts.episode_actions, "effort": self.opts.effort,
             "slot": self.cfg.slot, "partner": getattr(self.opts, "partner", None),
             "started": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -136,9 +139,11 @@ class Run:
         # The run's own settings; only the budget (total active minutes over all sessions) may be raised.
         for key in ("category", "rules", "episode_actions", "effort", "model", "difficulty"):
             setattr(self.opts, key, run.get(key, getattr(self.opts, key)))
+        if self.opts.stall_on is None:
+            self.opts.stall_on = run.get("stall_on", "progress")
         if self.opts.stall_min is None:
             self.opts.stall_min = run.get("stall_min", DEFAULT_STALL_MIN)
-        run["stall_min"] = self.opts.stall_min
+        run["stall_min"], run["stall_on"] = self.opts.stall_min, self.opts.stall_on
         if self.opts.budget_min is None:
             self.opts.budget_min = run["budget_min"]
         run["budget_min"] = self.opts.budget_min
@@ -183,8 +188,13 @@ class Run:
         for key in ("category", "rules", "episode_actions", "effort", "model", "difficulty"):
             if key in prev_run:
                 setattr(self.opts, key, prev_run[key])
-        if self.opts.stall_min is None:  # given on the command line, it wins (later sessions reach milestones rarely)
-            self.opts.stall_min = prev_run.get("stall_min", DEFAULT_STALL_MIN)
+        # Given on the command line, they win (later sessions reach milestones rarely); a campaign session counts quests.
+        if self.opts.stall_on is None:
+            self.opts.stall_on = prev_run.get("stall_on", "quests")
+        if self.opts.stall_min is None:
+            same = prev_run.get("stall_on", "progress") == self.opts.stall_on and "stall_min" in prev_run
+            self.opts.stall_min = prev_run["stall_min"] if same else (
+                QUEST_STALL_MIN if self.opts.stall_on == "quests" else DEFAULT_STALL_MIN)
         if self.opts.budget_min is None:
             self.opts.budget_min = prev_run["budget_min"]
         last_hash = None
@@ -348,6 +358,13 @@ class Run:
         quiet = time.monotonic() - act[1]
         return f" · {act[0]}... {quiet:.0f} s" if quiet >= self.ACTIVITY_SHOWN_AFTER_S else ""
 
+    def progress_count(self) -> int:
+        """What the stall rule counts: every progress event, or (stall_on "quests") quests done plus milestones."""
+        ref = self.referee_state()
+        if getattr(self.opts, "stall_on", "progress") == "quests":
+            return len(ref.get("quests_done", [])) + len(ref.get("milestones", {}))
+        return ref.get("progress_events", 0)
+
     def hud_intent(self, text: str):
         # First line only: the Player's short statement of what it is doing and why.
         self.last_text = time.monotonic()
@@ -383,8 +400,15 @@ class Run:
                if continued else "."),
             f"Milestones reached: {reached}.",
             RULES_NOTE[self.opts.rules],
+            *([self.quest_rule(active_s)] if getattr(self.opts, "stall_on", "progress") == "quests" else []),
             start,
         ])
+
+    def quest_rule(self, active_s: float) -> str:
+        left = self.opts.stall_min - (active_s - getattr(self, "last_progress_active", active_s)) / 60
+        return (f"Campaign rule: complete at least one quest of the quest book (or reach a milestone) every "
+                f"{self.opts.stall_min} active minutes, or the session ends; {max(0.0, left):.0f} min left for the next "
+                "one. It shows the campaign is moving; it is not the goal, so pick quests along your own route.")
 
     # ------------------------------------------------------------ planning
 
@@ -449,8 +473,9 @@ class Run:
         budget_s = self.opts.budget_min * 60
         stall_s = self.opts.stall_min * 60
         active_s = resume_from[0] if resume_from else self.plan()
-        progress_seen = self.referee_state().get("progress_events", 0)
+        progress_seen = self.progress_count()
         last_progress_active = active_s
+        self.last_progress_active = active_s
         episode = resume_from[1] if resume_from else 1
         failures = 0
         idle_streak = 0
@@ -502,9 +527,10 @@ class Run:
                         self.game.resume()
                         self.log(f"episode {episode}: network back; game resumed")
                 now_active = active_s + (time.monotonic() - ep_started) - excluded()
-                events = self.referee_state().get("progress_events", 0)
+                events = self.progress_count()
                 if events != progress_seen:
                     progress_seen, last_progress_active = events, now_active
+                    self.last_progress_active = now_active
                 reason = None
                 self.game.guard_window()  # corner + input lock, in case anything undid them
                 self.guard_referee()
@@ -837,8 +863,10 @@ def start(cfg: Config, opts):
     elif not run.resumed:
         if opts.budget_min is None:
             opts.budget_min = DEFAULT_BUDGET_MIN
+        if opts.stall_on is None:
+            opts.stall_on = "progress"
         if opts.stall_min is None:
-            opts.stall_min = DEFAULT_STALL_MIN
+            opts.stall_min = QUEST_STALL_MIN if opts.stall_on == "quests" else DEFAULT_STALL_MIN
         run.prepare()
     # From launch to the end of the run the person at the computer cannot touch the game window.
     run.game.locked = True
