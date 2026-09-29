@@ -189,7 +189,8 @@ async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
     except httpx.TimeoutException:
         return {"ok": False, "error": "the game did not answer in time; retry"}
     res = resp.json()
-    if isinstance(res, dict) and not PLANNING and not kwargs.get("params", {}).get("quiet"):
+    quiet = (kwargs.get("params") or {}).get("quiet") or (kwargs.get("json") or {}).get("quiet")
+    if isinstance(res, dict) and not PLANNING and not quiet:  # a tool's own inner steps do not interrupt it
         _watch(res, method)
     global _nudge
     if _nudge and isinstance(res, dict):
@@ -521,8 +522,9 @@ async def walk_to(x: float, z: float, y: float | None = None, within: float = 0.
 @mcp.tool()
 @_hud_line("pick up the drops within {radius} blocks")
 async def pickup(radius: int = 8) -> dict[str, Any]:
-    """Walk over the dropped items lying within `radius` blocks (up to 16), nearest first, to pick them up.
-    Straight walks only (like walk_to); items it cannot walk to are left and listed."""
+    """Walk over the dropped items lying within `radius` blocks (up to 16), nearest first, to pick them up: in a straight
+    line where it can (like walk_to), otherwise with Baritone (up to 5 such items, 20 s each). Items it cannot reach
+    are listed as left."""
     if (refused := _gate()) is not None:
         return refused
     listing = await _call("GET", "/items_nearby", params={"radius": radius})
@@ -535,8 +537,32 @@ async def pickup(radius: int = 8) -> dict[str, Any]:
         walk = await _call("POST", "/walk", json={"x": item["x"], "y": item["y"], "z": item["z"], "within": 0.6,
                                                    "quiet": True}, timeout=30.0)
         if not walk.get("ok"):
-            left.append(f"{item['count']}x {item['item']} at {item['x']} {item['y']} {item['z']}: {walk.get('result') or walk.get('error')}")
+            left.append(item | {"why": walk.get("result") or walk.get("error")})
         await asyncio.sleep(0.3)
+    # What a straight walk could not reach (around a corner, up a step): let Baritone find a way, as a player would.
+    still: list[str] = []
+    for n, item in enumerate(left):
+        where = f"{item['x']} {item['y']} {item['z']}"
+        if n >= 5:
+            still.append(f"{item['count']}x {item['item']} at {where}: {item['why']}")
+            continue
+        await _call("POST", "/baritone", json={"command": f"goto {int(item['x'] // 1)} {int(item['y'] // 1)} "
+                                                          f"{int(item['z'] // 1)}", "quiet": True})
+        started = time.monotonic()
+        await asyncio.sleep(1.0)
+        reached = False
+        while time.monotonic() - started < 20:
+            bar = await _call("GET", "/baritone/status", params={"quiet": 1})
+            if bar.get("idle"):
+                reached = True
+                break
+            if bar.get("secondsWithoutMoving", 0) >= 10 or _danger(bar):
+                break
+            await asyncio.sleep(0.5)
+        if not reached:
+            await _call("POST", "/baritone/stop", json={"quiet": True})
+            still.append(f"{item['count']}x {item['item']} at {where}: no way there")
+    left = still
     after = await _call("GET", "/state")
 
     def counts(state: dict[str, Any]) -> dict[str, int]:
