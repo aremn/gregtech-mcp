@@ -39,7 +39,7 @@ STATES = [
     (r"curator: (migrating|sorting)", "pause", "Between sessions: the Player's memory is being sorted\n(game paused; "
                                                "this time is not counted)"),
     (r"planning episode starting", "pause", "The Player is planning this session\n(game paused while it reads its "
-                                            "notes, the quest book and the recipes)"),
+                                            "memory, the quest book and the recipes)"),
     # No card between episodes: the next one starts within a second or two, a card there only flickered.
     (r"the Claude API is unreachable", "pause", "Waiting for the network\n(game paused; this time is not counted)"),
     (r"rate limited; game paused, waiting (\d+) min", "pause", "Usage limit reached\n(game paused, back in about "
