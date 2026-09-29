@@ -174,7 +174,9 @@ def main():
                    help="a new campaign session in the world of an ended run, with its notes (docs/RUNS.md)")
     r.add_argument("--resume", action="store_true",
                    help="continue an ended run (same world, notes and protocol) as a new session; needs --id")
-    r.add_argument("--stall-min", type=int, default=90)
+    r.add_argument("--stall-min", type=int, default=None,
+                   help="end the run after this many active minutes without progress (default 90; a continued or "
+                        "resumed run keeps its previous value unless given)")
     r.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"],
                    help="reasoning effort of the Player's sessions (default: the CLI's)")
     r.add_argument("--seed", default="")

@@ -37,6 +37,7 @@ def git(*args: str) -> str:
 
 
 DEFAULT_BUDGET_MIN = 120
+DEFAULT_STALL_MIN = 90
 
 # Run names (docs/RUNS.md): <code>-<budget hours>h-<number>[-<session>|-<letter>]; a long run always carries its
 # session number, from 1, so a video part (<run>-<k>) never looks like a session; test runs start with test- or dev-.
@@ -133,8 +134,11 @@ class Run:
         for leftover in ("referee.stop", "stop"):
             (self.paths.root / leftover).unlink(missing_ok=True)
         # The run's own settings; only the budget (total active minutes over all sessions) may be raised.
-        for key in ("category", "rules", "episode_actions", "effort", "model", "stall_min", "difficulty"):
+        for key in ("category", "rules", "episode_actions", "effort", "model", "difficulty"):
             setattr(self.opts, key, run.get(key, getattr(self.opts, key)))
+        if self.opts.stall_min is None:
+            self.opts.stall_min = run.get("stall_min", DEFAULT_STALL_MIN)
+        run["stall_min"] = self.opts.stall_min
         if self.opts.budget_min is None:
             self.opts.budget_min = run["budget_min"]
         run["budget_min"] = self.opts.budget_min
@@ -176,9 +180,11 @@ class Run:
         prev_summary = json.loads((prev / "summary.json").read_text(encoding="utf-8"))
         if prev_run.get("slot", 1) != self.cfg.slot:
             raise SystemExit(f"{prev_id} was played in slot {prev_run.get('slot', 1)}; its world is there")
-        for key in ("category", "rules", "episode_actions", "effort", "model", "stall_min", "difficulty"):
+        for key in ("category", "rules", "episode_actions", "effort", "model", "difficulty"):
             if key in prev_run:
                 setattr(self.opts, key, prev_run[key])
+        if self.opts.stall_min is None:  # given on the command line, it wins (later sessions reach milestones rarely)
+            self.opts.stall_min = prev_run.get("stall_min", DEFAULT_STALL_MIN)
         if self.opts.budget_min is None:
             self.opts.budget_min = prev_run["budget_min"]
         last_hash = None
@@ -831,6 +837,8 @@ def start(cfg: Config, opts):
     elif not run.resumed:
         if opts.budget_min is None:
             opts.budget_min = DEFAULT_BUDGET_MIN
+        if opts.stall_min is None:
+            opts.stall_min = DEFAULT_STALL_MIN
         run.prepare()
     # From launch to the end of the run the person at the computer cannot touch the game window.
     run.game.locked = True
