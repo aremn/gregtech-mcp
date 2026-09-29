@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .config import ROOT, Config
 from .player import RunPaths, run_episode
+from huygens.store import Memory, export_markdown
 
 RETRO_PROMPT = ROOT / "player" / "RETRO.md"
 
@@ -62,6 +63,9 @@ def retro(cfg: Config, run_id: str, model: str) -> Path:
         prefix = f"{r}__" if len(runs) > 1 else ""
         for f in sorted((run_dir / "memory").glob("*.md")):
             shutil.copy2(f, notes / f"{prefix}{f.name}")
+        if (run_dir / "memory" / "huygens.json").exists():  # the structured memory (huygens/), as readable notes
+            for name, text in export_markdown(Memory(run_dir / "memory")).items():
+                (notes / f"{prefix}{name}.md").write_text(text, encoding="utf-8")
         if (run_dir / "strategy-initial.md").exists():
             shutil.copy2(run_dir / "strategy-initial.md", notes / f"{prefix}strategy-initial.md")
     mcp_config = {"mcpServers": {"arena": {

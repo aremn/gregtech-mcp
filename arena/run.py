@@ -17,6 +17,9 @@ from .config import load as load_config
 from .game import Game
 from .player import EpisodeResult, RunPaths, run_episode, write_mcp_config
 from .recorder import Recorder
+from huygens.card import card as memory_card
+from huygens.curator import curate, needs_migration
+from huygens.store import Memory
 
 RATE_LIMIT_FALLBACK_WAIT_S = 15 * 60
 MAX_FAILED_EPISODES = 3
@@ -330,8 +333,10 @@ class Run:
                       timeout=3)
 
     ACTIVITY_SHOWN_AFTER_S = 8  # a pause shorter than this is not worth a line
-    NOTE_KINDS = {"log": "updating its journal", "world": "writing down what it knows about the world",
-                  "lessons": "noting a lesson", "strategy": "updating its plan", "plan": "updating its plan"}
+    MEMORY_KINDS = {"journal_write": "updating its journal", "place_note": "writing down what it knows about the world",
+                    "fact_add": "noting a lesson", "fact_update": "noting a lesson", "skill_add": "packaging a skill",
+                    "skill_update": "noting how a skill went", "now_set": "updating its plan",
+                    "project_write": "updating its plan", "memory_read": "recalling", "memory_search": "recalling"}
 
     def on_activity(self, what: str | None):
         """What the Player is busy with while nothing shows on screen (from the message being written)."""
@@ -340,12 +345,8 @@ class Run:
             return
         if what == "thinking":
             label = "thinking"
-        elif what.startswith("notes_write:"):
-            label = self.NOTE_KINDS.get(what.split(":", 1)[1], "writing notes")
-        elif what == "notes_write":
-            label = "writing notes"
-        elif what in ("notes_read", "notes_list"):
-            label = "reading its notes"
+        elif what in self.MEMORY_KINDS:
+            label = self.MEMORY_KINDS[what]
         elif what in ("knowledge_read", "knowledge_list"):
             label = "reading the knowledge base"
         elif what in ("recipes", "uses", "search_items", "multiblock", "quests", "item_info"):
@@ -385,32 +386,43 @@ class Run:
         continued = getattr(self, "continued", False)
         if continued and n == 1:
             start = ("A new session of this campaign: the world is as you left it. Before it you took stock and wrote "
-                     "this session's plan: start by reading your notes." if self.planned else
-                     "A new session of this campaign: the world and your notes are as you left them. The knowledge "
-                     "base was updated after the last session and your tools may have changed (check the tool list). "
-                     "Start by reading your notes.")
+                     "this session's plan into your memory." if self.planned else
+                     "A new session of this campaign: the world and your memory are as you left them. The knowledge "
+                     "base was updated after the last session and your tools may have changed (check the tool list).")
         elif self.resumed and n == getattr(self, "first_resumed_episode", -1):
-            start = ("A new session of this run: the world and your notes are as you left them. The knowledge base "
-                     "was updated after the last session and your tools may have changed (check the tool list). "
-                     "Start by reading your notes.")
+            start = ("A new session of this run: the world and your memory are as you left them. The knowledge base "
+                     "was updated after the last session and your tools may have changed (check the tool list).")
         elif n > 1:
-            start = "Start by reading your notes: they are all you remember."
+            start = "Your memory is below: it is all you remember."
         elif self.planned:
-            start = ("This is a brand-new world. Before the run you read the quest book and wrote a plan: "
-                     "start by reading your notes.")
+            start = "This is a brand-new world. Before the run you read the quest book and wrote a plan into your memory."
         else:
-            start = "This is a brand-new world and your notes are empty."
+            start = "This is a brand-new world and your memory is empty."
         return "\n".join([
             f"Episode {n}.",
             f"Active time used: {active_s / 60:.0f} of {self.opts.budget_min} minutes"
             + (f" (session {len(self.campaign()) + 1} of a campaign: this budget is the session's, and the world and "
-               "your notes carry over to the next one; build to last, but the time every milestone takes is measured)."
+               "your memory carries over to the next one; build to last, but the time every milestone takes is measured)."
                if continued else "."),
             f"Milestones reached: {reached}.",
             RULES_NOTE[self.opts.rules],
             *([self.quest_rule(active_s)] if getattr(self.opts, "stall_on", "progress") == "quests" else []),
             start,
+            "",
+            self.memory_card(),
         ])
+
+    def memory_card(self) -> str:
+        """The Player's memory as the episode starts: built by a script (huygens/card.py), not by a model."""
+        previous = sorted(p for p in self.paths.episodes.glob("ep-*.jsonl") if "-plan-" not in p.name)
+        if not previous and getattr(self, "continued", False):
+            prev = self.cfg.runs_root / self.run_meta["continues"]["run"] / "episodes"
+            previous = sorted(p for p in prev.glob("ep-*.jsonl") if "-plan-" not in p.name)
+        try:
+            return memory_card(Memory(self.paths.notes), previous[-1] if previous else None)
+        except Exception as e:  # noqa: BLE001 - a broken card must not stop the run; the tools still read memory
+            self.log(f"memory card failed: {e}")
+            return "# Your memory\n(memory_read shows it)"
 
     def quest_rule(self, active_s: float) -> str:
         left = self.opts.stall_min - (active_s - getattr(self, "last_progress_active", active_s)) / 60
@@ -436,11 +448,18 @@ class Run:
             milestones="\n".join(f"- {m['id']}: {m['name']}" for m in milestones),
             knowledge=("A knowledge base written by earlier Players in this pack is available (`knowledge_list`, "
                        "`knowledge_read`)." if self.with_knowledge else "There is no knowledge base in this category.")
-            + " " + RULES_NOTE[self.opts.rules])
+            + " " + RULES_NOTE[self.opts.rules]) + "\n\n" + self.memory_card()
 
     def plan(self) -> float:
         """Episode 0: with the game paused, the Player reads the quest book (and the knowledge base) and writes
-        a plan into its notes. Its time counts as active time. Returns the seconds used."""
+        a plan into its memory. Its time counts as active time. Returns the seconds used.
+        A campaign session first lets the curator sort the memory (huygens/curator.py); that time is not counted."""
+        if getattr(self, "continued", False) and not getattr(self.opts, "no_curate", False):
+            self.game.api("POST", "/hud", {"status": "Between sessions: the Player's memory is being sorted"}, timeout=3)
+            try:
+                curate(self.cfg, self.id, self.opts.model, migrate=needs_migration(self.paths.notes), log=self.log)
+            except Exception as e:  # noqa: BLE001 - the session can go on with the memory as it was
+                self.log(f"curator failed: {e}")
         if self.opts.plan_min <= 0:
             return 0.0
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, planning=True,
@@ -459,8 +478,7 @@ class Run:
             self.game.guard_window()
             return reason
 
-        strategy = self.paths.notes / "strategy.md"
-        before = strategy.stat().st_mtime if strategy.exists() else None  # a campaign session inherits one
+        before = self.plan_snapshot()  # a campaign session inherits one
         self.log(f"planning episode starting (up to {self.opts.plan_min} min, game paused)")
         self.game.api("POST", "/hud", {"status": "Planning: reading the quest book (game paused)"}, timeout=3)
         transcript = self.paths.episodes / f"ep-000-plan-{datetime.now():%H%M%S}.jsonl"
@@ -469,13 +487,22 @@ class Run:
                               on_activity=self.on_activity, on_turn=self.next_turn)
         self.record_episode(0, res)
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, rules=self.opts.rules)
-        if strategy.exists() and strategy.stat().st_mtime != before:
+        after = self.plan_snapshot()
+        if after.strip() and after != before:
             # Kept for the retro: the plan as it was before the run met reality.
-            shutil.copy2(strategy, self.paths.root / "strategy-initial.md")
+            (self.paths.root / "strategy-initial.md").write_text(after, encoding="utf-8")
             self.planned = True
         else:
-            self.log("planning episode wrote no strategy note")
+            self.log("planning episode wrote no plan into memory")
         return res.seconds
+
+    def plan_snapshot(self) -> str:
+        """The plan in memory: the goal and next steps, and the `strategy` project."""
+        mem = Memory(self.paths.notes)
+        text = mem.render("now")
+        if "strategy" in mem.data["projects"]:
+            text += "\n\n" + mem.render("project:strategy")
+        return text if (mem.data["now"]["goal"] or mem.data["projects"]) else ""
 
     # ------------------------------------------------------------ main loop
 

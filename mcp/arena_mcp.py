@@ -1,11 +1,11 @@
 """MCP server for GregTech Arena: the Player's only window into the game.
 
-Thin wrapper over the player endpoints of the `arena` mod plus the Player's own notes.
+Thin wrapper over the player endpoints of the `arena` mod plus the Player's memory (huygens/).
 One process per episode (the Player session spawns it over stdio).
 
 Environment, set by the orchestrator:
     ARENA_PORT            mod API port (default 25590)
-    ARENA_NOTES_DIR       run notes directory (read/write)
+    ARENA_NOTES_DIR       the run's memory folder (huygens.json, read and written through huygens.tools)
     ARENA_KNOWLEDGE_DIR   knowledge base snapshot (read-only; unset in the "from scratch" category)
     ARENA_STATUS_FILE     JSON with run status written by the orchestrator
     ARENA_EPISODE_ACTIONS game actions allowed in this episode (default 150)
@@ -20,12 +20,16 @@ import inspect
 import json
 import os
 import re
+import sys
 import time
 from pathlib import Path
 from typing import Any
 
 import httpx
 from mcp.server.mcpserver import MCPServer
+
+sys.path.append(str(Path(__file__).resolve().parents[1]))  # the repo root, for huygens/: the Player's memory
+from huygens import tools as huygens_tools  # noqa: E402
 
 BASE = f"http://127.0.0.1:{os.environ.get('ARENA_PORT', '25590')}"
 NOTES_DIR = Path(os.environ["ARENA_NOTES_DIR"]) if os.environ.get("ARENA_NOTES_DIR") else None
@@ -37,8 +41,6 @@ RULES = os.environ.get("ARENA_RULES", "strict")
 STUCK_S = 30  # Baritone busy but not moving for this long: report it as stuck
 
 NOTE_NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
-NOTE_MAX_BYTES = 20_000
-NOTES_TOTAL_MAX_BYTES = 200_000
 
 mcp = MCPServer(
     name="arena",
@@ -46,7 +48,8 @@ mcp = MCPServer(
         "You are playing Minecraft (GregTech CEu Modern Community Pack, Forge 1.20.1) through these tools. "
         "Movement, mining and building go through Baritone commands; observe with `state`. "
         "Baritone runs asynchronously: after issuing a command, call `wait_idle` before acting on the result. "
-        "Your notes are your only memory between episodes."
+        "Your memory tools (memory_read, now_set, journal_write, fact_add, skill_add, place_note, project_write) "
+        "are your only memory between episodes."
     ),
 )
 
@@ -136,13 +139,13 @@ def _gate(escape: bool = False) -> dict[str, Any] | None:
         return {"ok": False, "error": "planning phase: the game is paused and cannot be played yet. Read (quests, "
                                       "recipes, uses, search_items, multiblock, item_info, ore_map, state, marks, surface_map, knowledge base) "
                                       "and write your plan "
-                                      "into notes; the run starts after this session."}
+                                      "into your memory (now_set, project_write); the run starts after this session."}
     if _status().get("wrap_up"):
-        return {"ok": False, "error": "episode is ending: update your notes with notes_write, then stop "
+        return {"ok": False, "error": "episode is ending: bring your memory up to date (journal_write, now_set), then stop "
                                       "(reply without calling tools)."}
     if _actions >= ACTION_CAP:
-        return {"ok": False, "error": f"episode action limit reached ({ACTION_CAP}). Update your notes with "
-                                      "notes_write, then stop (reply without calling tools)."}
+        return {"ok": False, "error": f"episode action limit reached ({ACTION_CAP}). Bring your memory up to date "
+                                      "(journal_write, now_set), then stop (reply without calling tools)."}
     if (refused := _interrupted(escape)) is not None:
         return refused  # not counted: nothing was done
     _in_action.set(True)
@@ -189,6 +192,10 @@ async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
     except httpx.TimeoutException:
         return {"ok": False, "error": "the game did not answer in time; retry"}
     res = resp.json()
+    if isinstance(res, dict) and not PLANNING:
+        # What the Player saw at a place goes into its memory; a failure gets an instinct hint (huygens/).
+        sent = kwargs.get("json") or kwargs.get("params") or {}
+        res = huygens_tools.after_call(_memory, method, path, sent, res, hints=not sent.get("quiet"))
     quiet = (kwargs.get("params") or {}).get("quiet") or (kwargs.get("json") or {}).get("quiet")
     if isinstance(res, dict) and not PLANNING and not quiet:  # a tool's own inner steps do not interrupt it
         _watch(res, method)
@@ -201,7 +208,7 @@ async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
         res["actionsLeft"] = left
         if left <= BUDGET_WARN:
             res["budget"] = (f"{left} game actions left in this episode: finish the current step, close any screen "
-                             "and bring your notes up to date before they run out.")
+                             "and bring your memory up to date (journal_write, now_set) before they run out.")
     return res
 
 
@@ -980,7 +987,11 @@ async def run_info() -> dict[str, Any]:
     return status
 
 
-# ---------------------------------------------------------------- memory
+# ---------------------------------------------------------------- memory: huygens/ (the Player's own) and the knowledge base
+
+_memory = huygens_tools.Context(NOTES_DIR, lambda: _status())
+huygens_tools.register(mcp, _memory, _hud_line)
+
 
 def _note_path(base: Path, name: str) -> Path:
     name = name.removesuffix(".md")
@@ -993,60 +1004,6 @@ def _listing(base: Path | None) -> list[dict[str, Any]]:
     if base is None or not base.exists():
         return []
     return [{"name": p.stem, "bytes": p.stat().st_size} for p in sorted(base.glob("*.md"))]
-
-
-@mcp.tool()
-@_hud_line('list notes')
-async def notes_list() -> dict[str, Any]:
-    """List your notes. They are the only thing that survives between episodes."""
-    return {"ok": True, "notes": _listing(NOTES_DIR),
-            "limits": {"note_bytes": NOTE_MAX_BYTES, "total_bytes": NOTES_TOTAL_MAX_BYTES}}
-
-
-@mcp.tool()
-@_hud_line('read note {name}')
-async def notes_read(name: str) -> dict[str, Any]:
-    """Read one note by name (without .md)."""
-    if NOTES_DIR is None:
-        return {"ok": False, "error": "notes are not configured"}
-    try:
-        path = _note_path(NOTES_DIR, name)
-    except ValueError as e:
-        return {"ok": False, "error": str(e)}
-    if not path.exists():
-        return {"ok": False, "error": f"no note '{name}'", "notes": [n["name"] for n in _listing(NOTES_DIR)]}
-    return {"ok": True, "name": path.stem, "content": path.read_text(encoding="utf-8")}
-
-
-@mcp.tool()
-@_hud_line('{mode} note {name}')
-async def notes_write(name: str, content: str, mode: str = "replace") -> dict[str, Any]:
-    """Write a note. mode: "replace" (default) or "append". An empty content with mode "replace" deletes the note.
-
-    Limits: 20 KB per note, 200 KB in total. Keep notes dense: decisions, coordinates, plans, lessons.
-    """
-    if NOTES_DIR is None:
-        return {"ok": False, "error": "notes are not configured"}
-    try:
-        path = _note_path(NOTES_DIR, name)
-    except ValueError as e:
-        return {"ok": False, "error": str(e)}
-    if mode not in ("replace", "append"):
-        return {"ok": False, "error": "mode must be 'replace' or 'append'"}
-    NOTES_DIR.mkdir(parents=True, exist_ok=True)
-    old = path.read_text(encoding="utf-8") if path.exists() else ""
-    new = old + content if mode == "append" else content
-    if mode == "replace" and not content:
-        path.unlink(missing_ok=True)
-        return {"ok": True, "deleted": path.stem}
-    size = len(new.encode("utf-8"))
-    if size > NOTE_MAX_BYTES:
-        return {"ok": False, "error": f"note would be {size} bytes, limit {NOTE_MAX_BYTES}; condense it"}
-    others = sum(n["bytes"] for n in _listing(NOTES_DIR) if n["name"] != path.stem)
-    if others + size > NOTES_TOTAL_MAX_BYTES:
-        return {"ok": False, "error": f"notes would total {others + size} bytes, limit {NOTES_TOTAL_MAX_BYTES}; condense"}
-    path.write_text(new, encoding="utf-8")
-    return {"ok": True, "name": path.stem, "bytes": size}
 
 
 @mcp.tool()
@@ -1073,7 +1030,7 @@ async def knowledge_read(name: str) -> dict[str, Any]:
 
 if os.environ.get("ARENA_MODE") == "seance":
     # A conversation with a Player after its episode (arena/seance.py): the tools stay listed, since the episode's
-    # transcript refers to them, but none of them reaches the game, the notes or the knowledge base.
+    # transcript refers to them, but none of them reaches the game, the memory or the knowledge base.
     from mcp.server.mcpserver.exceptions import ToolError
 
     async def _seance_call(name, arguments, context=None):

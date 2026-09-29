@@ -186,9 +186,6 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
     return result
 
 
-NOTE_NAME_RE = re.compile(r'"name"\s*:\s*"([A-Za-z0-9_-]+)"')
-
-
 def _read(proc: subprocess.Popen, transcript: Path, result: EpisodeResult, on_text, on_activity=lambda what: None,
           on_turn=lambda: None):
     writing: dict[str, str] = {}  # the tool call being written: its name and the input so far
@@ -219,8 +216,8 @@ def _read(proc: subprocess.Popen, transcript: Path, result: EpisodeResult, on_te
 
 
 def _activity(event: dict, writing: dict[str, str], on_activity):
-    """What the Player is busy with while a message is being written: 'thinking', or the tool call it is writing
-    (for a note, which note once its name has been written). Never the contents."""
+    """What the Player is busy with while a message is being written: 'thinking', or the tool call it is writing.
+    Never the contents."""
     kind = event.get("type")
     if kind == "content_block_start":
         block = event.get("content_block") or {}
@@ -231,18 +228,11 @@ def _activity(event: dict, writing: dict[str, str], on_activity):
             writing["tool"] = block.get("name", "").removeprefix("mcp__arena__")
             writing["input"] = ""
             on_activity(writing["tool"])
-    elif kind == "content_block_delta" and writing.get("tool") == "notes_write":
-        delta = event.get("delta") or {}
-        if delta.get("type") == "input_json_delta" and "name" not in writing:
-            writing["input"] += delta.get("partial_json", "")
-            m = NOTE_NAME_RE.search(writing["input"])
-            if m:
-                writing["name"] = m.group(1)
-                on_activity(f"notes_write:{m.group(1)}")
 
 
 # Tools that only look, read or wait. A Player that does nothing else has stopped playing.
-PASSIVE_TOOLS = {"notes_list", "notes_read", "notes_write", "knowledge_list", "knowledge_read", "run_info", "quests",
+PASSIVE_TOOLS = {"memory_read", "memory_search", "now_set", "journal_write", "fact_add", "fact_update", "skill_add",
+                 "skill_update", "place_note", "project_write", "knowledge_list", "knowledge_read", "run_info", "quests",
                  "recipes", "uses", "search_items", "multiblock", "item_info", "ore_map", "surface_map", "marks", "look", "state", "machine", "scan", "screen", "wait",
                  "baritone_status", "wait_idle"}
 

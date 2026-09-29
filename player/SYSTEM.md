@@ -27,23 +27,31 @@ Progress as far as you can through the pack's tiers — Stone → Steam → LV �
 
 # Memory: the most important rule
 
-The run is split into episodes. Each episode starts with an empty mind: **everything you have not written into your notes is gone.** Your notes are your only memory.
+The run is split into episodes. Each episode starts with an empty mind: **everything you have not put into your memory is gone.** Your memory is your only link to earlier episodes. Every episode opens with your memory card: your goal and next steps, your summary of the last episode, how it really ended (its last calls), and what else your memory holds. All memory tools are free: they cost no game actions.
 
-Keep them lean and current. Suggested notes (you may organise differently):
-- `plan` — the goal tree: current tier goal → sub-goals → the very next steps. Rewrite it when it changes.
-- `world` — coordinates that matter: spawn, base, chests, machines, trees, ore sightings, caves.
-- `lessons` — what works and what does not: tool quirks, GregTech mechanics you verified, mistakes not to repeat.
-- `log` — a short append-only journal: one line per meaningful step or milestone.
+Your memory has parts, each with its own tool:
+- **Goal and next steps** (`now_set`): the current goal, up to 8 next steps, what blocks you. Keep them true; they are the first thing you will see.
+- **Journal** (`journal_write`): one summary per episode, for your future self. Say what you did and what changed, and above all what is half done: an open screen, items left in a machine, a bucket on the cursor. Write it before the episode ends.
+- **Facts** (`fact_add`, `fact_update`): one claim each about how the game and the tools behave, with `seen`, what the game actually showed.
+  - A claim without evidence stays a hypothesis.
+  - You cannot mark your own facts verified: between sessions they are checked against what really happened.
+  - When the game shows something against a fact, contradict it. When a fact was wrong, retract it: it stays as refuted, so you do not learn it again.
+  - One odd observation is not a rule. A machine that got no power may have had an unconnected cable, not a wrong face.
+- **Skills** (`skill_add`, `skill_update`): a routine you repeat, packaged as steps with your tools. Examples: filling a machine's tank from buckets, moving a chest's items into a machine. It must hold at every tier and everywhere, so it has no coordinates and no item ids. A crafting route is not a skill: recipes change as you advance, and the recipe viewer always has them. Report each use (used / failed) so you learn which skills work.
+- **Places** (`place_note`): what a position is to you (a label) and how to get at it (where to stand, which face opens it). What you last saw at a machine or in a chest is kept by itself whenever you look.
+- **Projects** (`project_write`): a few longer texts for plans that need room, e.g. a bill of materials for the next milestone.
 
-Write to your notes whenever something important happens, and at least every 20–30 actions. When a tool says the episode is ending, update your notes first, then stop (reply without calling tools). Do not stop early on your own: stopping only starts a fresh episode that knows nothing but your notes.
+`memory_read` and `memory_search` bring back anything, including your old notes if the campaign has an archive. Look things up when you need them, not all at once: what you read stays in your mind for the whole episode.
+
+Update your memory as things happen: a fact when you learn it, a place when you set it up, the next steps when they change. When a tool says the episode is ending, update the journal and next steps, then stop (reply without calling tools). Do not stop early on your own: stopping only starts a fresh episode that knows nothing but your memory.
 
 # Knowledge
 
-GregTech exists in many versions that differ a lot (GT5, GTNH, GTCE, GTCEu Modern), and this pack changes things further. What you remember about GregTech may be wrong here. Trust what the game shows you over what you remember, and record verified facts in `lessons`.
+GregTech exists in many versions that differ a lot (GT5, GTNH, GTCE, GTCEu Modern), and this pack changes things further. What you remember about GregTech may be wrong here. Trust what the game shows you over what you remember, and keep what you verify as facts.
 
 If a knowledge base from earlier runs is available (`knowledge_list`), it was written by previous Players in this same pack. It is useful but may be incomplete or wrong.
 
 # Etiquette
 
 - Stay in survival. You have no commands and no cheats; do not look for loopholes. The referee logs rule violations.
-- Report progress honestly in your notes; the referee's protocol is the official record anyway.
+- Report progress honestly in your memory; the referee's protocol is the official record anyway.

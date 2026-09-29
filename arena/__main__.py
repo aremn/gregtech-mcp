@@ -194,6 +194,8 @@ def main():
     r.add_argument("--dev", action="store_true", help="allow a dirty tree; the run is marked unofficial")
     r.add_argument("--slot", type=int, default=1, help="game slot (instance copy) from arena.local.json")
     r.add_argument("--partner", help="id of a parallel run: when either ends, the other is stopped too")
+    r.add_argument("--no-curate", action="store_true",
+                   help="a campaign session starts without the curator sorting the memory (huygens/curator.py)")
 
     pr = sub.add_parser("pair", help="two parallel runs in slots 1 and 2 with the same settings")
     pr.add_argument("--id", required=True)
@@ -214,6 +216,10 @@ def main():
     rt = sub.add_parser("retro")
     rt.add_argument("run_id")
     rt.add_argument("--model", default="claude-opus-5-5")
+    cu = sub.add_parser("curate", help="sort a run's memory against the evidence (the Player's memory, huygens/)")
+    cu.add_argument("run_id")
+    cu.add_argument("--migrate", action="store_true", help="build the memory from old free-text notes first")
+    cu.add_argument("--model", default="claude-opus-5-5")
     ra = sub.add_parser("retro-apply")
     ra.add_argument("run_id")
 
@@ -274,6 +280,9 @@ def main():
     elif args.cmd == "retro":
         from .retro import retro
         retro(cfg, args.run_id, args.model)
+    elif args.cmd == "curate":
+        from huygens.curator import curate
+        print(curate(cfg, args.run_id, args.model, migrate=args.migrate))
     elif args.cmd == "retro-apply":
         from .retro import apply
         apply(cfg, args.run_id)
