@@ -196,6 +196,9 @@ def main():
     r.add_argument("--partner", help="id of a parallel run: when either ends, the other is stopped too")
     r.add_argument("--no-curate", action="store_true",
                    help="a campaign session starts without the curator sorting the memory (huygens/curator.py)")
+    r.add_argument("--memory-from", metavar="DIR",
+                   help="with --continue-from: take the memory from this folder (holding huygens.json) instead of the "
+                        "previous run's, e.g. a migration already done on a copy")
 
     pr = sub.add_parser("pair", help="two parallel runs in slots 1 and 2 with the same settings")
     pr.add_argument("--id", required=True)

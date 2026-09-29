@@ -207,7 +207,12 @@ class Run:
         self.prepare()
         # Same world, the notes as they were, and what the Referee already saw (milestones are not awarded twice).
         self.world = prev_run["world"]
-        shutil.copytree(prev / "memory", self.paths.notes, dirs_exist_ok=True)
+        # --memory-from: a memory the curator already built from these notes elsewhere (e.g. a migration tried on a
+        # copy), so the session does not migrate the same notes twice.
+        source = Path(self.opts.memory_from) if getattr(self.opts, "memory_from", None) else prev / "memory"
+        if not (source / "huygens.json").exists() and source != prev / "memory":
+            raise SystemExit(f"--memory-from {source}: no huygens.json there")
+        shutil.copytree(source, self.paths.notes, dirs_exist_ok=True)
         if (prev / "referee_state.json").exists():
             state = json.loads((prev / "referee_state.json").read_text(encoding="utf-8"))
             state["violations"] = []  # a new protocol; teleports_seen stays, or old teleports would be logged again
@@ -218,6 +223,8 @@ class Run:
                           "active_minutes": prev_summary.get("active_minutes"),
                           "end_reason": prev_summary.get("end_reason")},
         })
+        if source != prev / "memory":
+            self.run_meta["memory_from"] = source.parent.name  # where the memory came from instead of prev
         (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
         # The session starts with its own planning episode (play() runs it) and its own budget from zero.
         self.continued = True
