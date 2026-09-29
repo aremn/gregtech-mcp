@@ -1,4 +1,4 @@
-# Quest rewards that save work (quest_submit <id>; ids verified pair-5h-1..short-24h-1)
+# Quest rewards that save work (quest_submit <id>; ids verified pair-5h-1..short-24h-1-4)
 - Held-item quests need items HELD at once; claim before placing/consuming. Rewards drop on the ground if inventory is full. Some quests: submit, then submit again to claim.
 - Welcome 25289F9E8AE01C29 -> The Beginning of it All 0EAF2C5B5EB755C5.
 - "Charcoal?" 36DD94945D5B4A80: hold 48 logs -> 16 COAL.
@@ -7,12 +7,13 @@
 - "Onwards to the Age of Bronze!" 45969FFBF88F4FBB: hold 32 Cu OR Sn -> choice 0 = 32 Cu, 1 = 32 Sn.
 - "Bronze Age? No, Steam Age!" 315DBB3B23F95E0D: hold 24 bronze -> 32 clay balls.
 - Steam Machine Behaviour 03DBF1961AE21C76 -> 4 bronze dust. Steam alloy smelter 48AED37B4E20A99A -> 8 bronze plates. Steam Compressor 07415D6305C3B1D2 -> WI block. Steam Macerator 1C50A758A1DE25CB -> 32 clay dust (claim before placing).
-- PBF 40DE888E6025C646: hold 32 firebricks -> 128 oak logs; unlocks Nether + Malding.
+- PBF 40DE888E6025C646: hold 32 firebricks -> 128 oak logs; unlocks Nether + Malding. "We Need More Steel!" (2nd PBF + 52 firebricks + 32 steel) -> 64 coke.
 - Rubber saplings 5193DD03C0742548 (8 saplings). Sticky Resin 3144DC68B266730C (hold 32) -> 24 redstone.
 - Journey to the Nether 7CAD6FF241A827F7 -> red steel pick + enchanted book (paper!). S is for Sulfur 236C886D50A99785.
 - Malding 22997534983F6812 (3 molds) -> Glass, at last! 249374557D095913 -> Steam Extractor 1436DB89E21264F3 (+64 resin) -> Rubbering up 77EA56D16A9B3BFC (+8 rubber sheets).
 - "Greg has struck again" 76B70EF552B35779: HOLD 4 PAPER -> 32 SUGAR CANE.
 - Minor Test -> 128 sand. High Pressure (HP boiler) -> 12 iron/WI/steel.
 - Electronics #1 391E853DCE86BFD0, #2 4ED5A9AEF7B928BA, #3 3CF550B81716B8B9, Red Alloy 54AF8696674766B4, #4 4B979482EF026BFF (hold 2 circuits + hull -> +1 each).
-- LV chain: First of Many Motors (hold 6 motors -> steel block); LV Piston -> 4 gears; Robot Arm -> 1 circuit; Conveyor; LV Assembler (hold it) -> 4 circuits + LV hull; Basic Electrolyzer -> +2 motors; Sapphire (CHECKBOX -> 12 green sapphire ore); Aluminium Dust (+7 Al dust, submit twice).
-- No quest rewards Al ingots, voltage coils, energy hatches or coils (checked short-24h-1). Tips&Tricks/Ore Gen: nothing useful. "Early Investments" 62212F2B51AC779E: too expensive early.
+- LV chain: First of Many Motors (hold 6 motors -> steel block); LV Piston -> 4 gears; Robot Arm -> 1 circuit; Conveyor; LV Assembler (hold it) -> 4 circuits + LV hull; LV Bender 10ECB471A77F5136 -> 4 steel plates; Basic Electrolyzer -> +2 motors; Sapphire (CHECKBOX -> 12 green sapphire ore); Aluminium Dust (+7 Al dust, submit twice). Centrifuge quest 5263F866638D875C claimed (reward not noted). "Glued" (glue bucket) -> 4 rubber logs (unverified).
+- Invar 76F61E499780C30B: hold 3 invar -> invar mining hammer. Cupronickel Coils (+8 Ni ore +8 Cu ore) and EBF 1E9BE8D3F8A602DC (+16 invar) seen in the book (unverified claims). "Maintenance Hatches" quest text lists the 6 tools needed.
+- No quest rewards Al ingots, voltage coils, energy hatches or coils. "Basic Chemical Reactor" needs a rubber bucket (no reward). "Early Investments" 62212F2B51AC779E: too expensive early.

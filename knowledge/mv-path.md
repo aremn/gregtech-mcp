@@ -1,21 +1,20 @@
-# MV (M3) — NOT reached in short-24h-1 (worked on it ~400 -> 1250 min). Plan it fully right after M2.
-## Programmed circuit
-- Wiremill/assembler/EBF recipes need a ghost circuit. Click tools cannot change it. `set_circuit x y z N` (tool since short-24h-1 ep28) WORKS: verified ep39 on wiremill (circuit 3 -> fine steel wire) and assembler (circuit 1 -> voltage coil). `machine` shows it.
-## Aluminium (MV hull needs Al plate; MV casing = 8 Al plates -> ~9 Al plates per hull)
-- Al INGOT only from the EBF (Al dust circuit 1, 120 EU/t x 884 t; or ruby/sapphire -> 3 Al nuggets, 100 EU/t). No quest gives Al ingots (checked). No other route found.
-- Al dust route that worked: Sapphire quest checkbox -> 12 green sapphire ore -> LP macerator -> crushed -> hammer (2x2) impure -> water cauldron wash (use_block SIDE face with the stack) -> LV electrolyzer 5 dust -> 2 Al dust. Aluminium Dust quest (submit twice) +7 Al dust. Had ~15 Al dust.
-## EBF bill of materials (verified recipes, short-24h-1)
-- Controller = 3 furnaces + 3 BASIC CIRCUITS + heatproof casing + 2 tin cables.
-- 16 cupronickel coils: each = assembler 8 CuNi double wire + 8 bronze foil + 144 mB TIN ALLOY fluid. CuNi ingot = alloy smelter Cu + Ni; wiremill circuit 2: 1 CuNi ingot -> 1 double wire (128 total). Bronze foil: hammer + plate -> 2 (128 foil = 128 bronze by hand; 2 hammer dur/craft). Tin alloy fluid: only via LV extractor/fluid (no bucket recipe found).
-- 9 heatproof casings: 2 = 6 invar plates + invar frame + hammer + wrench.
-- 2 LV energy hatches: hull + LV voltage coil + 2 tin cables (hand). Voltage coil = assembler magnetic iron rod + 16 fine steel wire, circuit 1. Fine steel wire = wiremill 1 steel -> 8 (circuit 3). Made 1 in ep39.
-- + input/output bus, input/output hatch, maintenance hatch, LV muffler (unbuilt; each needs a hull).
-- Reached by 1250 min: 132 CuNi double wire, 56 bronze foil, 1 energy hatch. Missing: circuits, invar, tin alloy fluid, buses, power. Estimate: EBF needs ~8 hulls (~150 steel), ~5 circuits, lots of Cu/Ni/tin/bronze -> start right after M2 and batch.
-## Power (the big blocker)
-- LP solid boiler 6 mB/t steam (3 EU/t); HP solid 15 mB/t (7.5 EU/t). LV steam turbine max 64 mB/t -> 32 EU/t. 3 HP boilers on one turbine ran LV machines (CR 16 EU/t, assembler) with occasional stalls.
-- EBF Al needs 120 EU/t sustained (2 LV hatches). That is ~16 HP boilers or a LARGE BRONZE BOILER (controller = 4 tin cables + 4 basic circuits + firebox casing; 5 firebox + 23 steam casings + 2 pipe casings + maintenance + muffler; unbuilt, unverified) + 4 turbines. Charcoal demand then needs several coke ovens.
-- Batteries/buffer: machine 2048 EU buffer only. A recipe whose EU/t exceeds supply does NOT progress (progress decays).
-## Cheapest MV machine (recipe check, unverified in play)
-- MV POLARIZER = 4 Cu double wire + 2 steel rods + 2 Cu cables + MV hull, no good circuits. MV hull = 2 WI plates + Al plate + 2 Cu cables + MV casing. Whether an MV machine on LV power counts as M3: unknown.
-## Honest assessment
-- With the short-24h-1 approach (1 player, hand crafting, steam power) M3 in 24 h did not fit. A future attempt needs M2 by ~350 and a pre-written EBF+power BOM, bulk mining (Cu, Ni, tin, iron), 2+ coke ovens, and the large bronze boiler early.
+# MV (M3) — NOT reached. short-24h-1 sessions 1+4 built a FORMED EBF (session 4, ~497 active min) but it never ran.
+## Initial maintenance (blocked short-24h-1-4 ep23-31 by a missing tool; `click_button` added after it)
+- Every GT electric multiblock (EBF, large boiler, pyrolyse oven...) with a maintenance hatch stays "idle" until maintenance is fixed. Fix = hold wrench, screwdriver, soft mallet, hammer, wire cutter, CROWBAR, open hatch, press the fix area.
+- The fix control in the hatch screen is a BUTTON, not a slot: `screen` lists it under buttons, `click_button` presses it (empty cursor, the tools in the inventory). In short-24h-1-4 there was no such tool yet. Tried then: empty/filled cursor clicks, sneak use_block holding crowbar. Basic tape is REJECTED by the tape slot. Duct tape needs polyethylene (ethylene -> MV CR + MV distillery) -> dead. Configurable/auto maintenance hatch = HV. Al ingot has NO non-EBF route (fluid solidifier needs liquid Al, no recipe; arc furnace needs Al items; alloy smelter only magnalium).
+- => Test risky unknowns of a multiblock cheaply before investing hundreds of minutes in its parts (e.g. open a maintenance hatch's screen early and see its button).
+- Crowbar needs 4 dye of one colour. No flowers in that world: composter (7 slabs) fed wheat (village hay) -> bone meal (~14 wheat each) -> LV EXTRACTOR 1 bone meal -> 1 white dye (no hand recipe).
+## Al route
+- Al INGOT only from EBF: Al dust circuit 1, 120 EU/t x 884 t (MV: needs 2 LV energy hatches). Al dust: Sapphire quest checkbox -> 12 green sapphire ore -> macerate -> wash -> LV electrolyzer (green sapphire/sapphire 30 EU/t OK; ruby/bauxite/clay 60 EU/t too high for LV) + Aluminium Dust quest (+7, submit twice). Had 15 Al dust.
+- Then: bender Al plates -> MV casing (8 Al plates) + Al plate + 2 WI plates + 2 Cu cables = MV hull -> MV POLARIZER = hull + 4 Cu double wire + 2 steel rods + 2 Cu cables (cheapest MV machine; runs on LV cable? unverified).
+## EBF build (all verified session 4)
+- Pattern 3x3x4: bottom = controller (side centre, facing out) + buses/energy hatches/heatproof in any bottom slot; layers 2-3 = 16 CuNi coils (hollow centre); top = muffler centre (facing up) + maintenance anywhere in the top/bottom ring + heatproof. Needed 12 heatproof with 2 hatches + 2 buses.
+- It did NOT form after the last part: pickaxe-break + re-place the CONTROLLER forced the check -> formed.
+- Controller = 3 furnaces + 3 basic circuits + heatproof + 2 tin cables. Energy hatch = LV hull + LV voltage coil (assembler: magnetic iron rod + 16 fine steel wire, circ 1) + 2 tin cables (hand).
+- Coils: assembler 8 CuNi double wire + 8 bronze foil + 144 mB TIN ALLOY, no circuit, 10 s. CuNi double wire: wiremill circ 2, 1 ingot -> 1. Bronze foil: bender circ 10, 1 ingot -> 4. Tin alloy: alloy smelter 1 iron + 1 tin -> 2; LV extractor melts ingot -> 144 mB; take it out with an EMPTY BUCKET (click_tank) -> tin alloy bucket -> pour into assembler.
+- Heatproof x2 = 6 invar plates + invar frame + hammer + wrench (table). Invar: LP steam alloy smelter 2 iron INGOTS + 1 nickel INGOT -> 3 (45 invar in ~10 min). Invar rod = file + ingot; frame = 8 rods + wrench -> 2. ~110 invar total.
+- Buses: assembler LV hull + wood crate + 576 mB GLUE circ 1 (or ULV hull + chest + 288 glue). Screwdriver converts output<->input bus in hand. Glue only from LV CENTRIFUGE (resin).
+- Maintenance hatch: assembler LV hull circ 8. Muffler = LV hull + motor + bronze normal pipe + tin rotor (hand).
+- Total: ~8 LV hulls (~150 steel), ~6 circuits for EBF alone, plus the power plant (see power). Session 4 timeline: pump 25 -> bender 104 -> centrifuge 162 -> heatproof 392 -> extractor 415 -> coils 444 -> EBF structure 487 -> formed 497 -> blocked 516.
+## Power need
+- EBF Al: 120 EU/t; must average >80 EU/t (progress +1/-2 rule). 5 liquid boilers + 3 turbines gave ~45 EU/t at the hatch -> second blocker. Plan ~8 liquid boilers + 4 turbines, all on one cable tree. See power.
