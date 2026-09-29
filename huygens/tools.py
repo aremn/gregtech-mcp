@@ -285,8 +285,8 @@ def summarize_screen(res: dict[str, Any]) -> str:
             if item:
                 got.append(f"{item.get('count', 1)}x {item.get('id')}")
         else:
-            text = str(s)
-            if ":" in text and "empty" not in text:
+            text = str(s).split("   <- ", 1)[0]  # "<slot>: <item> x<n>   <- <Owner>" starts a slot group
+            if ":" in text and "empty" not in text and "[ghost slot]" not in text:
                 got.append(text.split(":", 1)[1].strip())
     title = res.get("title") or res.get("screen") or ""
     items = [g.replace("gtceu:", "").replace("minecraft:", "") for g in got]
