@@ -90,6 +90,10 @@ final class ArenaServer {
                 int button = (int) num(body, "button", 0);
                 return onClient(requireMod("ldlib", () -> ModularScreens.clickTank(tank, button)));
             });
+            route(http, "/screen/click_button", true, body -> {
+                int button = (int) num(body, "button", 0);
+                return onClient(requireMod("ldlib", () -> ModularScreens.clickButton(button)));
+            });
             route(http, "/craft", true, body -> {
                 String item = str(body, "item");
                 int times = (int) num(body, "times", 1);
@@ -307,7 +311,14 @@ final class ArenaServer {
                     throw new IllegalStateException("gtceu is not installed");
                 }
                 onClient(() -> {
+                    // A player reads a machine by looking at it, not from inside another screen (a crafting screen
+                    // open let the Player read the machines around it, short-24h-1-4); the camera turns to it too.
+                    if (Minecraft.getInstance().screen != null) {
+                        throw new IllegalStateException("close the open screen first (close_screen): you look at a "
+                                + "machine to read it");
+                    }
                     ActionControl.requireInSight(x, y, z);
+                    ActionControl.lookAt(x + 0.5, y + 0.5, z + 0.5, null);
                     return new JsonObject();
                 });
                 var server = Minecraft.getInstance().getSingleplayerServer();
@@ -456,7 +467,9 @@ final class ArenaServer {
             }
             send(exchange, code, result);
             RunLog.record(method, path, body, result, code, (System.nanoTime() - started) / 1_000_000);
-            Hud.action(path, body, result, code, arrivedTick);
+            if (!body.has("quiet")) {  // steps of a larger tool that shows itself as one line (pickup)
+                Hud.action(path, body, result, code, arrivedTick);
+            }
         });
     }
 

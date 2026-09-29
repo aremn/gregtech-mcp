@@ -115,6 +115,7 @@ final class ScreenControl {
         o.add("slots", slots);
         if (net.minecraftforge.fml.ModList.get().isLoaded("ldlib") && ModularScreens.is(mc.screen)) {
             o.add("tanks", ModularScreens.describeTanks(mc.screen));
+            o.add("buttons", ModularScreens.describeButtons(mc.screen));
         }
         o.addProperty("note", "'slot' is the menu index used by click_slot; player slots are listed too");
         return o;

@@ -93,6 +93,9 @@ def _base_command(cfg: Config, paths: RunPaths, model: str, system_prompt: Path)
     return [
         str(cfg.claude), "-p",
         "--output-format", "stream-json", "--verbose",
+        # Pieces of a message as it is being written: the orchestrator shows viewers that the Player is thinking or
+        # writing a note. They are not kept in the transcript.
+        "--include-partial-messages",
         "--model", model,
         "--system-prompt-file", str(system_prompt),
         "--tools", "",                       # no built-in tools at all: no shell, no files, no web
@@ -133,7 +136,8 @@ def _kill_tree(proc: subprocess.Popen):
 
 def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcript: Path,
                 should_stop=lambda: None, grace_s: float = 180.0, on_text=lambda text: None,
-                system_prompt: Path = SYSTEM_PROMPT, effort: str | None = None) -> EpisodeResult:
+                system_prompt: Path = SYSTEM_PROMPT, effort: str | None = None,
+                on_activity=lambda what: None) -> EpisodeResult:
     """Runs one Player session to completion.
 
     `should_stop()` is polled every few seconds; when it returns a reason, the Player is told to
@@ -168,7 +172,7 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
     threading.Thread(target=watchdog, daemon=True).start()
 
     try:
-        _read(proc, transcript, result, on_text)
+        _read(proc, transcript, result, on_text, on_activity)
     except BaseException:
         # The orchestrator is being interrupted: the Player's CLI has a console of its own and would play on.
         _kill_tree(proc)
@@ -179,23 +183,56 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
     return result
 
 
-def _read(proc: subprocess.Popen, transcript: Path, result: EpisodeResult, on_text):
+NOTE_NAME_RE = re.compile(r'"name"\s*:\s*"([A-Za-z0-9_-]+)"')
+
+
+def _read(proc: subprocess.Popen, transcript: Path, result: EpisodeResult, on_text, on_activity=lambda what: None):
+    writing: dict[str, str] = {}  # the tool call being written: its name and the input so far
     with open(transcript, "w", encoding="utf-8") as out:
         for raw in proc.stdout:
             line = raw.decode("utf-8", errors="replace").rstrip("\n")
-            out.write(line + "\n")
-            out.flush()
             try:
                 event = json.loads(line)
             except json.JSONDecodeError:
+                out.write(line + "\n")
                 if LIMIT_RE.search(line):
                     result.rate_limited = True
                 continue
+            if event.get("type") == "stream_event":
+                _activity(event.get("event") or {}, writing, on_activity)
+                continue
+            out.write(line + "\n")
+            out.flush()
+            if event.get("type") in ("assistant", "user"):
+                on_activity(None)  # a whole message or a tool result arrived: the Player is visibly acting
             _absorb(event, result)
             if event.get("type") == "assistant":
                 for block in event.get("message", {}).get("content", []):
                     if block.get("type") == "text" and block.get("text", "").strip():
                         on_text(block["text"].strip())
+
+
+def _activity(event: dict, writing: dict[str, str], on_activity):
+    """What the Player is busy with while a message is being written: 'thinking', or the tool call it is writing
+    (for a note, which note once its name has been written). Never the contents."""
+    kind = event.get("type")
+    if kind == "content_block_start":
+        block = event.get("content_block") or {}
+        if block.get("type") == "thinking":
+            on_activity("thinking")
+        elif block.get("type") == "tool_use":
+            writing.clear()
+            writing["tool"] = block.get("name", "").removeprefix("mcp__arena__")
+            writing["input"] = ""
+            on_activity(writing["tool"])
+    elif kind == "content_block_delta" and writing.get("tool") == "notes_write":
+        delta = event.get("delta") or {}
+        if delta.get("type") == "input_json_delta" and "name" not in writing:
+            writing["input"] += delta.get("partial_json", "")
+            m = NOTE_NAME_RE.search(writing["input"])
+            if m:
+                writing["name"] = m.group(1)
+                on_activity(f"notes_write:{m.group(1)}")
 
 
 # Tools that only look, read or wait. A Player that does nothing else has stopped playing.

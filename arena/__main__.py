@@ -169,6 +169,7 @@ def main():
     r.add_argument("--budget-min", type=int, default=None,
                    help="active minutes (default 120); with --resume the run's total over all sessions")
     r.add_argument("--no-post-run", action="store_true", help="do not start the post_run command (test runs)")
+    r.add_argument("--no-broadcast", action="store_true", help="leave the OBS scenes alone (test runs)")
     r.add_argument("--continue-from", metavar="RUN",
                    help="a new campaign session in the world of an ended run, with its notes (docs/RUNS.md)")
     r.add_argument("--resume", action="store_true",

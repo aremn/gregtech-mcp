@@ -259,7 +259,7 @@ class Run:
     def start_broadcast(self):
         """With OBS configured, a child process keeps the broadcast's scene in step with this run (arena.stream)."""
         self.broadcast = None
-        if not self.cfg.obs:
+        if not self.cfg.obs or getattr(self.opts, "no_broadcast", False):
             return
         self.broadcast = subprocess.Popen(
             [sys.executable, "-u", "-m", "arena", "stream", "watch", self.id], cwd=ROOT,
@@ -306,7 +306,41 @@ class Run:
         last = f" · {list(ref)[-1]} {list(ref.values())[-1]['name']}" if ref else ""
         seed = self.run_meta.get("seed_value")
         self.game.api("POST", "/hud", {"status": f"Episode {episode} · {active_s / 60:.0f}/{self.opts.budget_min} min"
-                                                 f"{last}", "seed": str(seed), "run": self.id}, timeout=3)
+                                                 f"{last}{self.activity_line()}", "seed": str(seed), "run": self.id},
+                      timeout=3)
+
+    ACTIVITY_SHOWN_AFTER_S = 8  # a pause shorter than this is not worth a line
+    NOTE_KINDS = {"log": "updating its journal", "world": "writing down what it knows about the world",
+                  "lessons": "noting a lesson", "strategy": "updating its plan", "plan": "updating its plan"}
+
+    def on_activity(self, what: str | None):
+        """What the Player is busy with while nothing shows on screen (from the message being written)."""
+        if what is None:
+            self.activity = None
+            return
+        if what == "thinking":
+            label = "thinking"
+        elif what.startswith("notes_write:"):
+            label = self.NOTE_KINDS.get(what.split(":", 1)[1], "writing notes")
+        elif what == "notes_write":
+            label = "writing notes"
+        elif what in ("notes_read", "notes_list"):
+            label = "reading its notes"
+        elif what in ("knowledge_read", "knowledge_list"):
+            label = "reading the knowledge base"
+        elif what in ("recipes", "uses", "search_items", "multiblock", "quests", "item_info"):
+            label = "looking things up"
+        else:
+            label = "deciding what to do next"
+        started = self.activity[1] if getattr(self, "activity", None) and self.activity[0] == label else time.monotonic()
+        self.activity = (label, started)
+
+    def activity_line(self) -> str:
+        act = getattr(self, "activity", None)
+        if not act:
+            return ""
+        quiet = time.monotonic() - act[1]
+        return f" · {act[0]}... {quiet:.0f} s" if quiet >= self.ACTIVITY_SHOWN_AFTER_S else ""
 
     def hud_intent(self, text: str):
         # First line only: the Player's short statement of what it is doing and why.
@@ -391,7 +425,8 @@ class Run:
         self.game.api("POST", "/hud", {"status": "Planning: reading the quest book (game paused)"}, timeout=3)
         transcript = self.paths.episodes / f"ep-000-plan-{datetime.now():%H%M%S}.jsonl"
         res = run_episode(self.cfg, self.paths, self.opts.model, self.planning_prompt(), transcript, should_stop,
-                          on_text=self.hud_intent, effort=self.opts.effort)
+                          on_text=self.hud_intent, effort=self.opts.effort,
+                              on_activity=self.on_activity)
         self.record_episode(0, res)
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, rules=self.opts.rules)
         if strategy.exists() and strategy.stat().st_mtime != before:
@@ -496,7 +531,8 @@ class Run:
             self.game.api("POST", "/baritone", {"command": "sel clear"}, timeout=5)
             self.last_text = time.monotonic()
             res = run_episode(self.cfg, self.paths, self.opts.model, self.episode_prompt(episode, active_s),
-                              transcript, should_stop, on_text=self.hud_intent, effort=self.opts.effort)
+                              transcript, should_stop, on_text=self.hud_intent, effort=self.opts.effort,
+                              on_activity=self.on_activity)
             self.game.pause()
             self.record_episode(episode, res)
             self.restart_client_if_asked()

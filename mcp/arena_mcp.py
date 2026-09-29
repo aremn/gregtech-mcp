@@ -303,6 +303,15 @@ async def click_tank(tank: int, button: int = 0) -> dict[str, Any]:
 
 
 @mcp.tool()
+async def click_button(button: int) -> dict[str, Any]:
+    """Press a button in the open machine screen, as a player clicks it (buttons are listed by `screen`): text
+    buttons such as a maintenance hatch's fix, switches and other button widgets."""
+    if (refused := _gate()) is not None:
+        return refused
+    return await _call("POST", "/screen/click_button", json={"button": button})
+
+
+@mcp.tool()
 async def craft(item: str, times: int = 1) -> dict[str, Any]:
     """Craft an item in the open inventory (2x2) or crafting table (3x3), like the recipe viewer's "+" button.
 
@@ -396,6 +405,7 @@ async def walk_to(x: float, z: float, y: float | None = None, within: float = 0.
 
 
 @mcp.tool()
+@_hud_line("pick up the drops within {radius} blocks")
 async def pickup(radius: int = 8) -> dict[str, Any]:
     """Walk over the dropped items lying within `radius` blocks (up to 16), nearest first, to pick them up.
     Straight walks only (like walk_to); items it cannot walk to are left and listed."""
@@ -406,9 +416,10 @@ async def pickup(radius: int = 8) -> dict[str, Any]:
         return listing
     before = await _call("GET", "/state")
     left: list[str] = []
-    for item in listing.get("items", [])[:12]:
-        walk = await _call("POST", "/walk", json={"x": item["x"], "y": item["y"], "z": item["z"], "within": 0.6},
-                           timeout=30.0)
+    for item in listing.get("items", [])[:24]:
+        # quiet: the whole pickup is one line on screen, not a walk line per item.
+        walk = await _call("POST", "/walk", json={"x": item["x"], "y": item["y"], "z": item["z"], "within": 0.6,
+                                                   "quiet": True}, timeout=30.0)
         if not walk.get("ok"):
             left.append(f"{item['count']}x {item['item']} at {item['x']} {item['y']} {item['z']}: {walk.get('result') or walk.get('error')}")
         await asyncio.sleep(0.3)
@@ -443,20 +454,32 @@ async def place_block(x: int, y: int, z: int, sneak: bool = False) -> dict[str, 
 @_hud_line('wait {seconds:.0f} s')
 async def wait(seconds: float = 30.0) -> dict[str, Any]:
     """Let time pass without doing anything (max 300 s): furnaces smelt, machines run, the boiler heats up.
-    Returns early if an alert appears (drowning, lava, fire, low health, death). Counts as one action.
+    Returns early if an alert appears (drowning, lava, fire, low health, death), or if Baritone is busy but has not
+    moved for 30 s (stuck, e.g. jumping in place under leaves it cannot reach). Counts as one action.
     """
     if (refused := _gate()) is not None:
         return refused
     seconds = max(1.0, min(float(seconds), 300.0))
     started = time.monotonic()
     state: dict[str, Any] = {}
+    stuck = None
     while time.monotonic() - started < seconds:
         await asyncio.sleep(min(5.0, seconds - (time.monotonic() - started)))
         state = await _call("GET", "/state")
         if _danger(state) or _status().get("wrap_up"):
             break
-    return {"ok": True, "waited_s": round(time.monotonic() - started, 1),
-            "time": state.get("time"), "alerts": state.get("alerts")} if "error" not in state else state
+        # A plain wait used to hide a Baritone bouncing in place for minutes (short-24h-1-4).
+        bar = await _call("GET", "/baritone/status")
+        if bar.get("ok") and not bar.get("idle") and bar.get("secondsWithoutMoving", 0) >= STUCK_S:
+            stuck = (f"BARITONE STUCK: busy ({', '.join(bar.get('processes') or []) or 'pathing'}) but it has not "
+                     f"moved for {bar['secondsWithoutMoving']} s; baritone_stop and try another way")
+            break
+    if "error" in state:
+        return state
+    alerts = state.get("alerts")
+    if stuck:
+        alerts = (alerts or []) + [stuck]
+    return {"ok": True, "waited_s": round(time.monotonic() - started, 1), "time": state.get("time"), "alerts": alerts}
 
 
 @mcp.tool()
@@ -596,7 +619,8 @@ async def set_circuit(x: int, y: int, z: int, circuit: int) -> dict[str, Any]:
 
 @mcp.tool()
 async def machine(x: int, y: int, z: int) -> dict[str, Any]:
-    """Look at a GregTech machine (within reach and in sight), like hovering over it and opening its screen.
+    """Look at a GregTech machine (within reach and in sight, no screen open), like hovering over it and opening its
+    screen; you turn to face it.
 
     Status and recipe progress, the machine's item slots (in the order they appear in its screen) and
     fluid tanks with fill levels, stored energy, boiler temperature and water, steam output and vent sides.
