@@ -343,10 +343,10 @@ async def open_inventory() -> dict[str, Any]:
 
 @mcp.tool()
 async def screen() -> dict[str, Any]:
-    """Describe the open container screen: every slot with its menu index (`slot`), owner and item, plus the carried stack.
-
-    Owner "player" is your own inventory as shown in this screen. Other owners are the block's slots
-    (crafting grid, furnace, machine, chest ...). Menu indices differ between screens.
+    """Describe the open screen: `slots` lists the screen's own slots (crafting grid, furnace, machine, chest ...) as
+    "<menu slot>: <item or empty>", `yours` your own non-empty inventory slots as "<menu slot> (inv <n>): <item>",
+    plus the carried stack, and for machine screens their tanks and controls. The menu slot numbers are what
+    click_slot takes; they differ between screens.
     """
     if (refused := _gate()) is not None:
         return refused

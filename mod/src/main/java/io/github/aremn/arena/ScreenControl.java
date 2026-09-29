@@ -98,31 +98,63 @@ final class ScreenControl {
         o.addProperty("menu", menu.getClass().getSimpleName());
         ItemStack carried = menu.getCarried();
         o.add("carried", carried.isEmpty() ? null : StateReader.stack(carried));
+        // Compact lines, not an object per slot: a screen listing every (mostly empty) slot of the player's own
+        // inventory as JSON was a quarter of all the text the Player read (short-24h-1-6).
         JsonArray slots = new JsonArray();
+        JsonArray yours = new JsonArray();
+        int yoursEmpty = 0;
         java.util.Set<Integer> phantom = net.minecraftforge.fml.ModList.get().isLoaded("ldlib") && ModularScreens.is(mc.screen)
                 ? ModularScreens.phantomSlots(mc.screen) : java.util.Set.of();
+        String lastOwner = null;
+        int emptyFrom = -1, emptyTo = -1;  // a run of empty slots of one owner, shown as one line
         for (Slot slot : menu.slots) {
-            JsonObject s = new JsonObject();
-            s.addProperty("slot", slot.index);
-            s.addProperty("owner", owner(slot, p));
-            if (phantom.contains(slot.index)) {
-                s.addProperty("phantom", "a filter's ghost slot: clicking an item in sets a copy, your item stays on the cursor");
-            }
-            if (slot.container instanceof Inventory) {
-                s.addProperty("invSlot", slot.getContainerSlot());
-            }
             ItemStack stack = slot.getItem();
-            if (!stack.isEmpty()) {
-                s.add("item", StateReader.stack(stack));
+            String owner = owner(slot, p);
+            if (owner.equals("player")) {
+                if (stack.isEmpty()) {
+                    yoursEmpty++;
+                } else {
+                    yours.add(slot.index + " (inv " + slot.getContainerSlot() + "): " + StateReader.brief(stack));
+                }
+                continue;
             }
-            slots.add(s);
+            boolean newGroup = !owner.equals(lastOwner);
+            boolean plainEmpty = stack.isEmpty() && !phantom.contains(slot.index);
+            if (emptyFrom >= 0 && (!plainEmpty || newGroup || slot.index != emptyTo + 1)) {
+                slots.add(emptyFrom == emptyTo ? emptyFrom + ": empty" : emptyFrom + "-" + emptyTo + ": empty");
+                emptyFrom = -1;
+            }
+            String groupMark = newGroup ? "   <- " + owner : "";
+            lastOwner = owner;
+            if (plainEmpty) {
+                if (!groupMark.isEmpty()) {
+                    slots.add(slot.index + ": empty" + groupMark);
+                } else if (emptyFrom < 0) {
+                    emptyFrom = emptyTo = slot.index;
+                } else {
+                    emptyTo = slot.index;
+                }
+                continue;
+            }
+            String line = slot.index + ": " + (stack.isEmpty() ? "empty" : StateReader.brief(stack));
+            if (phantom.contains(slot.index)) {
+                line += " [ghost slot]";
+            }
+            slots.add(line + groupMark);
+        }
+        if (emptyFrom >= 0) {
+            slots.add(emptyFrom == emptyTo ? emptyFrom + ": empty" : emptyFrom + "-" + emptyTo + ": empty");
         }
         o.add("slots", slots);
+        o.add("yours", yours);
+        o.addProperty("yoursEmpty", yoursEmpty);
         if (net.minecraftforge.fml.ModList.get().isLoaded("ldlib") && ModularScreens.is(mc.screen)) {
             o.add("tanks", ModularScreens.describeTanks(mc.screen));
             o.add("buttons", ModularScreens.describeButtons(mc.screen));
         }
-        o.addProperty("note", "'slot' is the menu index used by click_slot; player slots are listed too");
+        o.addProperty("note", "numbers are the menu slots for click_slot. slots: this screen's own (\"<- owner\" where a "
+                + "group starts); yours: your non-empty inventory slots (inv = inventory slot, 0-8 hotbar). A ghost slot "
+                + "(filters) takes a copy: the item you click in stays on your cursor");
         return o;
     }
 

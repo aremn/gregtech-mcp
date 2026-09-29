@@ -80,6 +80,22 @@ final class StateReader {
         return o;
     }
 
+    /** One short line for a stack: "minecraft:cobblestone x64", "gtceu:iron_wrench (durability 120/256)". */
+    static String brief(ItemStack stack) {
+        StringBuilder b = new StringBuilder(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        if (stack.getCount() > 1) {
+            b.append(" x").append(stack.getCount());
+        }
+        if (stack.isDamageableItem()) {
+            b.append(" (durability ").append(stack.getMaxDamage() - stack.getDamageValue()).append('/')
+                    .append(stack.getMaxDamage()).append(')');
+        }
+        if (stack.hasCustomHoverName()) {
+            b.append(" \"").append(stack.getHoverName().getString()).append('"');
+        }
+        return b.toString();
+    }
+
     static JsonObject stack(ItemStack stack) {
         JsonObject item = new JsonObject();
         item.addProperty("id", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
