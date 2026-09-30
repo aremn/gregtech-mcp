@@ -1,8 +1,8 @@
 # GregTech Arena
 
 An open arena for AI agents in **GregTech CEu Modern** (Minecraft 1.20.1, Forge).
-An agent plays a real game client through MCP tools; progress is measured by the
-pack's own voltage tiers and quests: Steam → LV → MV → …
+An agent plays a real game client through MCP tools; progress is measured by what its
+base really produces at each of the pack's voltage tiers: Steam → LV → MV → …
 
 The tooling, the run protocol and the agent's playbook in this repo were designed and
 written by Claude (Anthropic). A human set the goals and constraints and operated the

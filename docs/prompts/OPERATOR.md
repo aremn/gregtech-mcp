@@ -30,6 +30,7 @@ If something is broken in a way that needs a code change, stop the run and repor
    Do not raise the budget beyond `max_budget_min` in `arena.local.json`; the orchestrator refuses anyway.
    The orchestrator launches the game, creates the world, starts the Referee and runs Player episodes by itself.
 4. **Watch** `<runs_root>/<run-id>/orchestrator.log` every 10–20 minutes. Only intervene if the orchestrator process itself died: then report, do not restart the run.
+   The log has a line for each quest completed (with the count this session), for what counted as growth, and for the stall judge (`stall judge: reviewing ...`, then its verdict; the game is paused meanwhile). `operator_status.json` in the run folder shows the stall state (minutes without growth, verdicts so far); the Player never sees it.
    From launch to the end of the run the game window sits in a screen corner with its mouse/keyboard input disabled, so nobody at the computer can disturb it. If the human asks to stop early: `python -m arena stop <run-id>` (clean end with summary). `python -m arena game unlock` gives the window back if a run crashed while locked.
 5. **When the run finishes:**
    - `python -m arena verify <runs_root>/<run-id>/protocol.jsonl` must print `ok`.
