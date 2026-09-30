@@ -25,11 +25,21 @@ def listed_ids() -> set[str]:
     return {m.group(1) for m in re.finditer(r"^\| `([^`]+)` \|", table, re.M)}
 
 
+def _furthest(ids: list[str]) -> str:
+    """The highest milestone by the order of its ruleset's file, not the last awarded (P3 steel may come before P2)."""
+    order = []
+    for name in ("milestones.json", "milestones_v2.json"):
+        path = ROOT / "referee" / name
+        if path.exists():
+            order += [m["id"] for m in json.loads(path.read_text(encoding="utf-8"))]
+    return max(ids, key=lambda i: order.index(i) if i in order else -1)
+
+
 def _row(run_dir: Path, published: bool, notes: dict[str, str]) -> str:
     run = json.loads((run_dir / "run.json").read_text(encoding="utf-8"))
     summary = json.loads((run_dir / "summary.json").read_text(encoding="utf-8")) if (run_dir / "summary.json").exists() else {}
     milestones = summary.get("milestones") or {}
-    last = list(milestones)[-1] if isinstance(milestones, dict) and milestones else "-"
+    last = _furthest(list(milestones)) if isinstance(milestones, dict) and milestones else "-"
     cont = (run.get("continues") or {}).get("run")
     status = notes.get(run_dir.name) or ("published" if published else "not published")
     return (f"| `{run_dir.name}` | {run.get('started', '')[:10]} | {run.get('budget_min')} | {run.get('category')} | "

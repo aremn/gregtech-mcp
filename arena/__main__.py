@@ -1,7 +1,7 @@
 """GregTech Arena command line.
 
     python -m arena run --id <run> [--budget-min 120] [--category scratch|experience] [--slot N] [--dev] ...
-                                        a new run (without --id, one from the time; names: docs/RUNS.md)
+                                        a new run (the name follows docs/RUNS.md)
     python -m arena run --id <run>-<n> --continue-from <run>   a campaign session in an ended run's world
     python -m arena run --id <run> --resume [--budget-min N]   a new session of an ended run (repairs)
     python -m arena pair --id <pair> ...  two parallel runs (slots 1 and 2)
@@ -183,14 +183,15 @@ def publish(cfg, run_id: str):
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to a legacy code page
-    ap = argparse.ArgumentParser(prog="arena")
+    ap = argparse.ArgumentParser(prog="arena", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     r = sub.add_parser("run", help="start a full run")
-    r.add_argument("--id")
+    r.add_argument("--id", required=True, help="run name (docs/RUNS.md), e.g. long-16h-1-1")
     r.add_argument("--category", choices=["scratch", "experience"], default="scratch")
     r.add_argument("--budget-min", type=int, default=None,
-                   help="active minutes (default 120); with --resume the run's total over all sessions")
+                   help="active minutes (default 120); a continued session takes the previous one's budget unless given; with "
+                        "--resume the run's total over all sessions")
     r.add_argument("--no-post-run", action="store_true", help="do not start the post_run command (test runs)")
     r.add_argument("--no-broadcast", action="store_true", help="leave the OBS scenes alone (test runs)")
     r.add_argument("--continue-from", metavar="RUN",
@@ -211,12 +212,13 @@ def main():
                         "for production, off for progress)")
     r.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"],
                    help="reasoning effort of the Player's sessions (default: the CLI's)")
-    r.add_argument("--seed", default="")
+    r.add_argument("--seed", default="", help="world seed (default: random)")
     r.add_argument("--difficulty", default="peaceful")
     r.add_argument("--rules", choices=["pack", "strict"], default="pack",
                    help="pack: the pack author's allowances (keepInventory, teleport to own marks); strict: neither")
-    r.add_argument("--model", default="claude-opus-5-5")
-    r.add_argument("--episode-actions", type=int, default=150)
+    r.add_argument("--model", default="claude-opus-5-5", help="the Player's model")
+    r.add_argument("--episode-actions", type=int, default=150,
+                   help="game actions per episode (default 150); a continued session keeps the previous one's")
     r.add_argument("--plan-min", type=int, default=30,
                    help="planning episode before the run (game paused, counts as active time); 0 = none")
     r.add_argument("--dev", action="store_true", help="allow a dirty tree; the run is marked unofficial")
@@ -234,16 +236,16 @@ def main():
     pr.add_argument("--id", required=True)
     # every other option (e.g. --budget-min 300) is passed to both runs
 
-    c = sub.add_parser("check-isolation")
+    c = sub.add_parser("check-isolation", help="verify the Player sees nothing but the arena tools")
     c.add_argument("--model", default="claude-opus-5-5")
 
-    v = sub.add_parser("verify")
+    v = sub.add_parser("verify", help="check the hash chain of a protocol.jsonl")
     v.add_argument("protocol", type=Path)
 
     rc = sub.add_parser("restart-client", help="restart a running run's game client between episodes")
     rc.add_argument("run_id")
     rc.add_argument("--install", action="store_true", help="install the mod built by `deploy --build-only` first")
-    st = sub.add_parser("stop")
+    st = sub.add_parser("stop", help="end a running run cleanly (operator_stop) at the next check")
     st.add_argument("run_id")
 
     rt = sub.add_parser("retro", help="after a run (done by itself at its end): sort its memory, promote what it "
@@ -256,12 +258,12 @@ def main():
     cu.add_argument("run_id")
     cu.add_argument("--migrate", action="store_true", help="build the memory from old free-text notes first")
     cu.add_argument("--model", default="claude-opus-5-5")
-    ra = sub.add_parser("retro-apply")
+    ra = sub.add_parser("retro-apply", help="apply an old markdown retro's proposal (runs before the structured memory)")
     ra.add_argument("run_id")
 
-    dp = sub.add_parser("deploy")
+    dp = sub.add_parser("deploy", help="build the mod and install it into every slot whose game is not running")
     dp.add_argument("--build-only", action="store_true", help="build the jar, do not install it")
-    pb = sub.add_parser("publish")
+    pb = sub.add_parser("publish", help="copy a finished run's public files into runs/ (checked for private data)")
     pb.add_argument("run_id")
 
     sub.add_parser("registry", help="rewrite the run registry in docs/RUNS.md")
@@ -275,7 +277,7 @@ def main():
     cl = sub.add_parser("close", help="end a run whose orchestrator died, so that it can be continued")
     cl.add_argument("run_id")
 
-    g = sub.add_parser("game")
+    g = sub.add_parser("game", help="the game client of a slot: launch, down, lock/unlock the window")
     g.add_argument("action", choices=["up", "down", "pause", "resume", "lock", "unlock"])
 
     args, rest = ap.parse_known_args()
