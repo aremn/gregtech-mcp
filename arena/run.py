@@ -244,8 +244,13 @@ class Run:
         prev_summary = json.loads((prev / "summary.json").read_text(encoding="utf-8"))
         if prev_run.get("slot", 1) != self.cfg.slot:
             raise SystemExit(f"{prev_id} was played in slot {prev_run.get('slot', 1)}; its world is there")
+        # A campaign keeps its conditions: these always come from the previous session, and a different value on the
+        # command line (or its default) is ignored, said in the log so that nobody believes it applied.
         for key in ("category", "rules", "episode_actions", "effort", "model", "difficulty"):
             if key in prev_run:
+                if getattr(self.opts, key, None) not in (None, prev_run[key]):
+                    self.log(f"{key}: {prev_run[key]} as in {prev_id} (the command line's {getattr(self.opts, key)} "
+                             "is ignored in a continued session)")
                 setattr(self.opts, key, prev_run[key])
         # The ruleset and the stall settings go on from the previous session; given on the command line, they win.
         extra = session_options(self.opts, prev_run, self.log)
