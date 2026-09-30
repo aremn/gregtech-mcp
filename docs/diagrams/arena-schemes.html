@@ -893,7 +893,7 @@ function buildMemory(svg){
 
   /* ---------- C5 · general level ---------- */
   const ex=C5.x+20,ew=C5.w-40;let ye=TOP+64;
-  const kb=d.box(ex,ye,ew,{kind:'file',title:'`knowledge/huygens.json` · `GENERAL.md`',lines:['facts and skills true in any world, in the same format as a run\'s memory','at db8a490: 85 facts (9 verified against transcripts), 3 skills; migrated from the markdown knowledge base (`arena kb-migrate`, b9ed537)','`GENERAL.md` is a readable copy, rewritten with every change']});
+  const kb=d.box(ex,ye,ew,{kind:'file',title:'`knowledge/huygens.json` · `GENERAL.md`',lines:['facts and skills true in any world, in the same format as a run\'s memory','started from the markdown knowledge base (`arena kb-migrate`, b9ed537), grown by each run's retro; the current counts are at the top of `GENERAL.md`','`GENERAL.md` is a readable copy, rewritten with every change']});
   ye=kb.b+14;
   const keep=d.box(ex,ye,ew,{kind:'deny',title:'Nothing is deleted',lines:['duplicates are merged with their evidence; what was wrong is marked refuted and stays'],bullets:false});
   ye=keep.b+14;
