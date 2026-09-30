@@ -110,6 +110,7 @@ class RefereeWithLedger(unittest.TestCase):
             (run_dir / "run.json").write_text(json.dumps(run), encoding="utf-8")
             game = Game("arena-test")
             server = serve(game)
+            self.addCleanup(server.server_close)
             self.addCleanup(server.shutdown)
             game.add({"type": "craft", "gt": 10, "item": "minecraft:stone_pickaxe", "count": 1, "inputs": []},
                      {"type": "recipe", "gt": 20, "machine": "gtceu:lv_bender", "recipe": "gtceu:bender/plate",

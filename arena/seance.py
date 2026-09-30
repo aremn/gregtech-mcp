@@ -36,7 +36,6 @@ def _episode_prompt(cfg: Config, paths: RunPaths, n: int) -> str:
     r.cfg, r.opts, r.paths, r.run_meta, r.id = cfg, opts, paths, run_meta, paths.root.name
     r.continued = bool(run_meta.get("continues"))
     r.resumed, r.planned, r.first_resumed_episode = False, True, -1
-    r.last_progress_active = active_s
     return r.episode_prompt(n, active_s)
 
 

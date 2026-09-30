@@ -3,7 +3,6 @@ your memory is as you left it (sorted since then: duplicates merged, some facts 
 and marked verified or refuted). The game is paused, so you cannot act in it yet (game actions are refused, but
 `state`, `marks`, `surface_map` and `ore_map` show you where you stand). This planning counts as active time of
 this session and ends after at most {plan_min} minutes; the session's budget is {budget} minutes of active time.
-{quest_rule}
 
 Earlier sessions of this campaign:
 {history}
@@ -26,6 +25,6 @@ Then plan this session in your memory:
   fallbacks.
 
 The campaign goes on after this session, so build things that will last rather than taking risky shortcuts to beat
-the clock. Still, the time every milestone takes is measured, and a session that reaches nothing is lost.
+the clock. A session is measured by what the base can do by its end, and by the time every milestone takes.
 
 When it is written, stop (reply without calling tools); the session begins right after.
