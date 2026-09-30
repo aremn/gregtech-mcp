@@ -29,7 +29,7 @@ from mcp.server.mcpserver import MCPServer
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT))
-from huygens import review  # noqa: E402
+from huygens import review, scope  # noqa: E402
 from huygens.card import overview  # noqa: E402
 from huygens.evidence import Evidence, supports  # noqa: E402
 from huygens.store import Memory, Refused  # noqa: E402
@@ -205,6 +205,8 @@ async def fact_add(topic: str, text: str, seen: str = "", status: str = "") -> d
             raise Refused("status: hypothesis, observed, verified or refuted")
         if status in ("verified", "refuted"):
             _check(seen)
+        if GENERAL and scope.scoring(text):
+            raise Refused(f"not accepted: {scope.RULE}")
         m = mem()
         res = m.add_fact(WHERE, topic, text, seen, by="curator", status=status or None)
         review.mark_reviewed(res["fact"])
@@ -329,6 +331,8 @@ async def promote_fact(run_id: str, into: str = "", text: str = "", topic: str =
     try:
         m, src = mem(), source()
         f = src.fact(run_id)
+        if scope.scoring(text or f["text"]):
+            raise Refused(f"not accepted: {scope.RULE}. Reword it to the game fact alone, or skip it")
         if into:
             g = m.fact(into)
             g["evidence"] = (g["evidence"] + f["evidence"])[-10:]
@@ -371,6 +375,8 @@ async def promote_skill(run_id: str, into: str = "") -> dict[str, Any]:
         m, src = mem(), source()
         s = src.skill(run_id)
         body = {k: s[k] for k in ("name", "when", "steps", "expect", "pitfalls")}
+        if scope.scoring(" ".join([body["name"], body["when"], *body["steps"], body["expect"]])):
+            raise Refused(f"not accepted: {scope.RULE}")
         if into:
             g = m.skill(into)
             g.update(body)

@@ -26,7 +26,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
-from . import general, review
+from . import general, review, scope
 from .card import MEMORY_TOOLS
 from .evidence import chain
 from .store import ARCHIVE, FILE, Memory
@@ -198,12 +198,24 @@ def candidates(run: Memory) -> list[dict[str, Any]]:
             why = f"seen in {len(episodes)} episodes"
         if why:
             out.append({"id": f["id"], "kind": "fact", "status": f["status"], "text": f["text"], "kb": f.get("kb"),
-                        "why": why})
+                        "why": why, **_scope(f["text"])})
     for s in run.data["skills"]:
         if s["status"] == "proven" and (not s.get("kb") or s.get("uses")):
+            text = " ".join([s["name"], s["when"], *s["steps"], s.get("expect", "")])
             out.append({"id": s["id"], "kind": "skill", "status": s["status"], "text": s["name"], "kb": s.get("kb"),
-                        "why": f"proven (used {s['uses']}, ok {s['ok']})"})
+                        "why": f"proven (used {s['uses']}, ok {s['ok']})", **_scope(text)})
     return out
+
+
+def _scope(text: str) -> dict[str, Any]:
+    """About the scoring: skipped by script. Mentions quests or milestones: the curator must decide, and the audit
+    looks at it again."""
+    if scope.scoring(text):
+        return {"done": "skipped by rule: about how the run is judged, not about the game"}
+    if scope.framed(text):
+        return {"check": "mentions quests, milestones or episodes: promote only what is about the game itself (e.g. "
+                         "a quest's reward), reworded without the scoring; skip anything that serves the score"}
+    return {}
 
 
 def retro(cfg, run_id: str, model: str, log=print, sort_first: bool = True) -> str:

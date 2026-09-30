@@ -1,13 +1,17 @@
 # Run rules — draft v1
 
-Fixed before an official run; anything not explicitly allowed is forbidden.
+Fixed before an official run; anything not explicitly allowed is forbidden. How the arena enforces them:
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Environment
 
-- Pinned versions, published with each run: modpack, Forge, GTCEu, Baritone, arena commit, model.
-- New world. The seed is announced beforehand or drawn randomly and published. Empty inventory.
-- Difficulty: v1 peaceful (focus on tech), v2 normal.
-- Categories: **from scratch** (its own run memory only) and **with experience** (plus the general level of memory, what earlier runs verified, at a recorded commit).
+- The reference build in [SETUP.md](SETUP.md) (modpack, Forge, GTCEu, Baritone). Each run's `run.json` records the
+  arena commit (a dirty working tree marks the run unofficial), the model and the Claude Code version.
+- New world. The seed is announced beforehand or drawn randomly and published (`seed_value` in `run.json`; the
+  recording starts before the world is created). Empty inventory.
+- Difficulty: peaceful for now (focus on tech); normal is planned for a later version of the rules.
+- Categories: **from scratch** (`--category scratch`: its own run memory only) and **with experience**
+  (`--category experience`: plus the general level of memory, what earlier runs verified, at a recorded commit).
 - Rulesets (`--rules`, recorded in `run.json` and the protocol; results of different rulesets are not compared):
   - **pack** (default since short-24h-1): what the pack's author allows in the quest book ("Feel free to also use
     /keepInventory, /sethome, and abuse minimap teleport"), limited to the player's own marks: keepInventory is on;
@@ -28,7 +32,7 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
   (`ore_map`) and the map's surface view of land already seen (`surface_map`, at most 10 looks per episode), move
   stacks in bulk (`transfer`, as the pack's Inventory Essentials) and keep chunks loaded with the pack's chunk map
   (`chunk_load`, FTB Chunks, within the world's limit).
-- Keep its own memory and plans.
+- Keep its own memory through the memory tools.
 
 ## Forbidden
 
@@ -40,7 +44,11 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
 
 ## Budget
 
-- Currently **2 hours** of active time per run (a 5-hour category is planned once costs are measured). Waiting on rate limits or crash recovery does not count; the game is paused meanwhile.
+- Each run has a budget of **active time**, set per run with `--budget-min` (120 minutes by default, capped by
+  `max_budget_min` in the machine-local config); the run name carries it in hours (`short-24h-1`: 1440 minutes).
+  Runs so far had 60 to 1440 minutes. Active time is the time of the Player's episodes, including the planning
+  episode; waiting on rate limits, network outages or crash recovery does not count, and the game is paused
+  meanwhile. A campaign session (`--continue-from`) has its own budget, from zero.
 - A run stops as *stalled* when what the stall rule counts does not grow for `--stall-min` active minutes
   (`--stall-on`, recorded in `run.json`):
   - **production** (default with milestones v2; 300 minutes): growth of what the base can produce, from the
@@ -62,6 +70,8 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
   organisers), never the rule, the threshold or a countdown. Quests are the pack authors' hints, not a measure: the
   quest stall rule of earlier campaign sessions (a quest every 180 minutes, with a countdown shown to the Player) is
   gone, and a session continued from one stalls on production.
+- A campaign session keeps the previous session's milestone ruleset and stall settings; `--milestones`, `--stall-on`,
+  `--stall-min` and `--stall-judge` given on the command line win.
 
 ## Milestones
 
@@ -102,7 +112,8 @@ inventory counts the stack that stayed behind; machines that have never finished
 
 ### v1: machine names (all runs before progress v2)
 
-Tied to items and quests of the pack itself (`config/ftbquests`).
+Tied to items and machines of the pack itself; the exact checks (an inventory regex, a quest id or a GregTech
+machine running a recipe) are in `referee/milestones.json`.
 
 | Milestone | Criterion |
 |---|---|
@@ -128,7 +139,11 @@ the remake-through-machines gap, and limits on teleports as micro-positioning.
 
 ## Evidence
 
-- JSONL log of every tool call, written by the mod: wall time, game tick, request, result.
-- Referee protocol, hash-chained.
-- World save at every milestone, screen recording.
-- Active and wall time, tokens, rate-limit waits.
+- The Referee's protocol (`protocol.jsonl`), hash-chained: milestones (and those of the other ruleset, in shadow),
+  quests, new items, first recipes and first products, production per tier every minute, gaps in the production
+  record, the stall judge's verdicts, deaths, teleports and deletions, violations, a heartbeat every minute.
+- The mod's log of every tool call (wall time, game tick, request, result), copied into the run as `actions.jsonl`.
+- Every episode's transcript, the orchestrator log, `run.json` and `summary.json` (active time, episodes, end reason),
+  and the stall judge's dossiers and verdicts (`judge/`).
+- A screen recording of the game window from client launch. The world is saved whenever the game pauses; saves are
+  not published (no game files in this repo).

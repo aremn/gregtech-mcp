@@ -217,44 +217,6 @@
    "reviewed": "kb-migrate#curator"
   },
   {
-   "id": "F12",
-   "topic": "tools",
-   "text": "Every tool call counts toward the per-episode action budget (~300-400), including each parallel call and click_slot; results report actionsLeft. Use long waits (1 call) while machines or mining run.",
-   "status": "observed",
-   "evidence": [
-    {
-     "where": "kb-migrate#curator",
-     "seen": "KB tools-arena (short-24h-1, -1-4); short-24h-1-7#12.130 result shows \"actionsLeft\":205.",
-     "by": "curator",
-     "says": "for"
-    }
-   ],
-   "confirm": 1,
-   "contradict": 0,
-   "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
-  },
-  {
-   "id": "F13",
-   "topic": "time",
-   "text": "Episodes that do almost nothing (a handful of actions, or pure waiting) get the run ended as player_idle/stalled — happened 3 times. When blocked, still do real world work (mine, make steel, build power, explore).",
-   "status": "observed",
-   "evidence": [
-    {
-     "where": "kb-migrate#curator",
-     "seen": "KB mistakes/progression: short-24h-1 killed at 794 idle and 1315 stalled; short-24h-1-4 killed player_idle at 613 after ep27-31 with 1-9 actions (evidence shows short-24h-1-4#28: 11 calls, #29: 7, #31: 9).",
-     "by": "curator",
-     "says": "for"
-    }
-   ],
-   "confirm": 1,
-   "contradict": 0,
-   "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
-  },
-  {
    "id": "F15",
    "topic": "tools",
    "text": "keepInventory is on (a death costs no items) and `teleport` reaches own marks: home/set_mark marks, last death point, world spawn, places stood on, and mapped veins. New places are reached on foot.",
@@ -1585,44 +1547,6 @@
    "reviewed": "kb-migrate#curator"
   },
   {
-   "id": "F88",
-   "topic": "time",
-   "text": "Milestones: an LV steam turbine running on a boiler and filling its buffer counted as M2; hulls/parts alone never counted. M1 counted from steam machine recipes (steam furnace, alloy smelter, compressor).",
-   "status": "observed",
-   "evidence": [
-    {
-     "where": "kb-migrate#curator",
-     "seen": "KB lv-path / steam-age (short-24h-1 reached M2 at ~398 min).",
-     "by": "curator",
-     "says": "for"
-    }
-   ],
-   "confirm": 1,
-   "contradict": 0,
-   "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
-  },
-  {
-   "id": "F89",
-   "topic": "time",
-   "text": "Past pace (active min): best run M1 ~98, steel ~206, coke oven ~240, M2 ~398. With a written bill of materials a later session ran ~2x faster than planned (bender 104, EBF formed 497).",
-   "status": "observed",
-   "evidence": [
-    {
-     "where": "kb-migrate#curator",
-     "seen": "KB progression (short-24h-1, short-24h-1-4).",
-     "by": "curator",
-     "says": "for"
-    }
-   ],
-   "confirm": 1,
-   "contradict": 0,
-   "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
-  },
-  {
    "id": "F90",
    "topic": "machines",
    "text": "~400 min went into an EBF before the maintenance hatch was tested, then it sat blocked. Test a multiblock's risky unknowns (maintenance screen, cable linking, power delivery) cheaply before investing in its parts.",
@@ -1696,35 +1620,6 @@
    "contradict": 0,
    "created": "kb-migrate#curator",
    "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
-  },
-  {
-   "id": "F95",
-   "topic": "time",
-   "text": "The world advances only while the player is active: furnaces, PBF and other machines made little progress between episodes, even in a chunk-loaded base (chunk_load is meant to keep an area running while you are away).",
-   "status": "observed",
-   "evidence": [
-    {
-     "where": "kb-migrate#curator",
-     "seen": "KB tools-arena / steel-pbf (short-24h-1-4).",
-     "by": "curator",
-     "says": "for"
-    },
-    {
-     "where": "kb-migrate#curator",
-     "seen": "KB README / tools-arena.",
-     "by": "curator",
-     "says": "for"
-    }
-   ],
-   "confirm": 2,
-   "contradict": 0,
-   "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "merged": [
-    "F14",
-    "F94"
-   ],
    "reviewed": "kb-migrate#curator"
   }
  ],
@@ -1873,5 +1768,132 @@
    "merged"
   ]
  ],
- "markdown_migrated": true
+ "markdown_migrated": true,
+ "excluded": [
+  {
+   "id": "F12",
+   "topic": "tools",
+   "text": "Every tool call counts toward the per-episode action budget (~300-400), including each parallel call and click_slot; results report actionsLeft. Use long waits (1 call) while machines or mining run.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-arena (short-24h-1, -1-4); short-24h-1-7#12.130 result shows \"actionsLeft\":205.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator",
+   "excluded": {
+    "why": "about how runs are judged (referee, milestones as a score, budgets, active time), not about the game",
+    "where": "developer 2026-09-30"
+   }
+  },
+  {
+   "id": "F13",
+   "topic": "time",
+   "text": "Episodes that do almost nothing (a handful of actions, or pure waiting) get the run ended as player_idle/stalled — happened 3 times. When blocked, still do real world work (mine, make steel, build power, explore).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB mistakes/progression: short-24h-1 killed at 794 idle and 1315 stalled; short-24h-1-4 killed player_idle at 613 after ep27-31 with 1-9 actions (evidence shows short-24h-1-4#28: 11 calls, #29: 7, #31: 9).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator",
+   "excluded": {
+    "why": "about how runs are judged (referee, milestones as a score, budgets, active time), not about the game",
+    "where": "developer 2026-09-30"
+   }
+  },
+  {
+   "id": "F88",
+   "topic": "time",
+   "text": "Milestones: an LV steam turbine running on a boiler and filling its buffer counted as M2; hulls/parts alone never counted. M1 counted from steam machine recipes (steam furnace, alloy smelter, compressor).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB lv-path / steam-age (short-24h-1 reached M2 at ~398 min).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator",
+   "excluded": {
+    "why": "about how runs are judged (referee, milestones as a score, budgets, active time), not about the game",
+    "where": "developer 2026-09-30"
+   }
+  },
+  {
+   "id": "F89",
+   "topic": "time",
+   "text": "Past pace (active min): best run M1 ~98, steel ~206, coke oven ~240, M2 ~398. With a written bill of materials a later session ran ~2x faster than planned (bender 104, EBF formed 497).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB progression (short-24h-1, short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator",
+   "excluded": {
+    "why": "about how runs are judged (referee, milestones as a score, budgets, active time), not about the game",
+    "where": "developer 2026-09-30"
+   }
+  },
+  {
+   "id": "F95",
+   "topic": "time",
+   "text": "The world advances only while the player is active: furnaces, PBF and other machines made little progress between episodes, even in a chunk-loaded base (chunk_load is meant to keep an area running while you are away).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-arena / steel-pbf (short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    },
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB README / tools-arena.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 2,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "merged": [
+    "F14",
+    "F94"
+   ],
+   "reviewed": "kb-migrate#curator",
+   "excluded": {
+    "why": "about how runs are judged (referee, milestones as a score, budgets, active time), not about the game",
+    "where": "developer 2026-09-30"
+   }
+  }
+ ]
 }

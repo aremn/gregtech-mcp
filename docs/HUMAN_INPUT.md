@@ -14,6 +14,11 @@ Categories:
 - **bug**: a problem report
 - **game**: GregTech/Minecraft knowledge
 - **process**: how to work (commit style etc.)
+- **request**: a change asked for
+- **question**: a question that led to a change or a decision
+- **idea**: a direction for later, not built yet
+- **experiment**: a one-off trial outside the runs
+- **note**: a finding recorded for the log
 
 Human-written lines of code: 0.
 
@@ -129,3 +134,5 @@ Human-written lines of code: 0.
 | 2026-09-30 | request | Have a subagent audit the public repo for machine details and credentials, then re-check its findings -> no secrets; the game instance path in three published logs is left as is (not critical); the public check gets generic launcher/path/IP/binary rules and publishing drops the launch and recording lines; the commit e-mail stays |
 | 2026-09-30 | request | The public repo had nothing after short-24h-1, the campaign that reached MV -> campaign sessions 2-6 published with a report, registry updated |
 | 2026-09-30 | decision | The Player rations tick-only quests to reset the 180-min quest timer: this is reward hacking (Goodhart's law). The narrow fix (checkmark quests do not count) is rejected; nothing changes for now. A subagent researches observed and possible metric gaming and broader ways to measure progress that tell the Player what is wanted and leave no loopholes |
+| 2026-09-30 | decision | The general level of memory must hold only knowledge of the game, never of how runs are judged (referee, milestones as a score, quest timer, budgets, active time) or ways to satisfy them: short-24h-1-7 kept checkmark quests "for the valve", took a working EBF apart to close a quest, loaded batches "so the referee sees it". Its retro runs normally; the general level stays clean |
+| 2026-09-30 | decision | Reward-hacking facts must not reach the general level of memory (handled by the memory chat); the retro runs as usual. Progress is to be measured by what the base produces: a spec (production ledger, milestones v2 by recipe voltage, production-based stall confirmed by an isolated judge, no quest timer in the Player's prompts) goes to an implementer agent in a separate worktree, reviewed before merge. A second agent brings all docs in line with the code and adds the visual scheme to the repo, which is to be shown to colleagues |

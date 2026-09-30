@@ -1,0 +1,1001 @@
+<meta charset="utf-8">
+<title>GregTech Arena diagrams</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F3EF;--canvas:#FAFAF7;--ink:#1A1F1C;--ink2:#38413C;--muted:#65706A;--line:#B7BFB9;
+  --box:#FFFFFF;--box2:#F6F6F2;--file:#FFFEF9;--code:#6B3810;--accent:#A5561C;
+  --z-op:#EAE7E0;--z-orch:#E1E8F0;--z-player:#EBE4F3;--z-game:#F2E5D3;--z-ref:#DAECE4;
+  --z-files:#E7EAE4;--z-media:#F1E0E0;--z-repo:#E4EADA;--z-deny:#F6E3E1;--z-mem:#E9E8E2;--loop:#D5DFEA;--zt:#47504B;
+  --c-flow:#7C8781;--c-call:#1A1F1C;--c-spawn:#6C43A6;--c-write:#B0580F;--c-read:#2263A3;--c-event:#0E7D66;--c-deny:#B7322A;--deny-bg:#FBEDEB;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1311;--canvas:#131816;--ink:#E4E9E5;--ink2:#C2CAC5;--muted:#8C9892;--line:#3B4641;
+    --box:#181E1B;--box2:#1C221F;--file:#1A1F1B;--code:#EDB27C;--accent:#E59C5E;
+    --z-op:#1E1D1A;--z-orch:#172029;--z-player:#211B2A;--z-game:#282017;--z-ref:#13241E;
+    --z-files:#1A1D1B;--z-media:#281B1C;--z-repo:#1B2217;--z-deny:#2B1A19;--z-mem:#1C1C19;--loop:#1E2A37;--zt:#A9B3AD;
+    --c-flow:#7D8983;--c-call:#DCE2DE;--c-spawn:#B697E8;--c-write:#E89D5D;--c-read:#78B1EA;--c-event:#4CC6A7;--c-deny:#F07A6F;--deny-bg:#2A1917;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1311;--canvas:#131816;--ink:#E4E9E5;--ink2:#C2CAC5;--muted:#8C9892;--line:#3B4641;
+  --box:#181E1B;--box2:#1C221F;--file:#1A1F1B;--code:#EDB27C;--accent:#E59C5E;
+  --z-op:#1E1D1A;--z-orch:#172029;--z-player:#211B2A;--z-game:#282017;--z-ref:#13241E;
+  --z-files:#1A1D1B;--z-media:#281B1C;--z-repo:#1B2217;--z-deny:#2B1A19;--z-mem:#1C1C19;--loop:#1E2A37;--zt:#A9B3AD;
+  --c-flow:#7D8983;--c-call:#DCE2DE;--c-spawn:#B697E8;--c-write:#E89D5D;--c-read:#78B1EA;--c-event:#4CC6A7;--c-deny:#F07A6F;--deny-bg:#2A1917;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.5}
+.wrap{max-width:1560px;margin:0 auto;padding-inline:16px;padding-block:28px 56px}
+.eyebrow{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12.5px;letter-spacing:.04em;color:var(--muted);margin:0 0 6px}
+h1{font-family:'Exo 2','IBM Plex Sans',sans-serif;font-weight:600;font-size:clamp(30px,4.4vw,48px);line-height:1.05;letter-spacing:.01em;margin:0 0 12px;text-wrap:balance}
+h2{font-family:'Exo 2','IBM Plex Sans',sans-serif;font-weight:600;font-size:clamp(22px,2.6vw,28px);margin:0;text-wrap:balance}
+h2 .n{color:var(--accent);margin-right:.35em}
+.dek{max-width:68ch;color:var(--ink2);margin:0 0 18px}
+code,.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:.9em}
+.ladder{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+.ladder .lab{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:6px}
+.chip{display:inline-flex;gap:6px;align-items:baseline;border:1px solid var(--line);background:var(--box);border-radius:4px;padding:3px 8px;font-size:12.5px;white-space:nowrap}
+.chip b{font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--accent)}
+.sep{color:var(--muted);font-size:12px}
+section{margin-top:40px}
+.sechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 24px;margin-bottom:10px}
+.sechead p{margin:0;color:var(--muted);font-size:13.5px;max-width:78ch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 10px;font-size:12.5px;color:var(--ink2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:38px;height:12px;overflow:visible}
+.sw{width:14px;height:12px;border-radius:3px;border:1px solid var(--line);display:inline-block}
+.viewport{position:relative;height:min(84vh,1150px);min-height:420px;border:1px solid var(--line);border-radius:8px;background:var(--canvas);overflow:hidden;touch-action:none;cursor:grab;outline:none}
+.viewport:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 55%,transparent)}
+.viewport.dragging{cursor:grabbing}
+.viewport svg.dia{width:100%;height:100%;display:block;user-select:none}
+.viewport:fullscreen{height:100vh;border-radius:0}
+.ctrl{position:absolute;top:10px;right:10px;display:flex;gap:4px;align-items:center;z-index:2}
+.ctrl button{font:500 13px 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--box);border:1px solid var(--line);border-radius:5px;min-width:34px;height:32px;padding:0 10px;cursor:pointer}
+.ctrl button:hover{border-color:var(--accent)}
+.ctrl button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ctrl .pct{font:12px 'IBM Plex Mono',monospace;color:var(--muted);min-width:46px;text-align:right;margin-right:4px}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);background:var(--canvas);padding:2px 6px;border-radius:4px;pointer-events:none}
+figure{margin:0}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px;max-width:90ch}
+footer{margin-top:44px;font-size:12.5px;color:var(--muted);max-width:100ch}
+
+/* ---- SVG ---- */
+svg.dia text{font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:12px;fill:var(--ink2);white-space:pre}
+svg.dia .m{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.4px;fill:var(--code)}
+svg.dia .bt{font-size:13.4px;font-weight:600;fill:var(--ink)}
+svg.dia .bt .m{font-size:12.4px;font-weight:500}
+svg.dia .zt{font-family:'Exo 2','IBM Plex Sans',sans-serif;font-size:16px;font-weight:600;letter-spacing:.06em;fill:var(--zt)}
+svg.dia .zt .m{font-size:13.5px;letter-spacing:0;fill:var(--zt)}
+svg.dia .zs{font-size:12.2px;fill:var(--muted)}
+svg.dia .ft{font-size:12.5px;font-weight:600;fill:var(--ink)}
+.zb{stroke:none}
+.z-op .zb{fill:var(--z-op)}.z-orch .zb{fill:var(--z-orch)}.z-player .zb{fill:var(--z-player)}.z-game .zb{fill:var(--z-game)}
+.z-ref .zb{fill:var(--z-ref)}.z-files .zb{fill:var(--z-files)}.z-media .zb{fill:var(--z-media)}.z-repo .zb{fill:var(--z-repo)}
+.z-deny .zb{fill:var(--z-deny)}.z-mem .zb{fill:var(--z-mem)}
+.fb{fill:none;stroke:var(--muted);stroke-dasharray:6 4;stroke-width:1.2}
+.f-loop .fb{fill:var(--loop);stroke:var(--c-flow);stroke-dasharray:none}
+.f-reach .fb{stroke:var(--c-deny);stroke-width:2;stroke-dasharray:10 6}
+.f-reach .ft{fill:var(--c-deny)}
+.bxr{fill:var(--box);stroke:var(--line);stroke-width:1}
+.k-proc .bxr{stroke:var(--ink);stroke-width:1.7}
+.k-ext .bxr{fill:var(--box2);stroke:var(--ink2);stroke-dasharray:5 3}
+.k-deny .bxr{fill:var(--deny-bg);stroke:var(--c-deny);stroke-dasharray:4 3}
+.k-deny .bt{fill:var(--c-deny)}
+.k-file .bxr{fill:var(--file)}
+.k-cmd .bxr{fill:var(--box);stroke:var(--ink2)}
+.k-human .bxr{fill:var(--box2);stroke:var(--accent);stroke-width:1.4}
+.k-head .bxr{fill:var(--ink)} .k-head .bt{fill:var(--canvas)} .k-head .bt .m{fill:var(--canvas)}
+.fold{fill:none;stroke:var(--line)}
+.dot{fill:var(--muted)}
+.cell{fill:var(--accent);opacity:.8}
+.ln{fill:none;stroke-width:1.6;stroke-linejoin:round}
+.ln-flow{stroke:var(--c-flow);stroke-width:1.4}
+.ln-call{stroke:var(--c-call)}
+.ln-spawn{stroke:var(--c-spawn);stroke-width:2.4}
+.ln-write{stroke:var(--c-write);stroke-dasharray:7 4;stroke-width:1.8}
+.ln-read{stroke:var(--c-read);stroke-dasharray:7 4;stroke-width:1.8}
+.ln-event{stroke:var(--c-event);stroke-dasharray:1.5 3.5;stroke-width:2.3;stroke-linecap:round}
+.ln-deny{stroke:var(--c-deny);stroke-width:2}
+.mk-flow{fill:var(--c-flow)}.mk-call{fill:var(--c-call)}.mk-spawn{fill:var(--c-spawn)}.mk-write{fill:var(--c-write)}
+.mk-read{fill:var(--c-read)}.mk-event{fill:var(--c-event)}.mk-deny{fill:var(--c-deny)}
+.lbg{fill:var(--canvas);stroke:var(--line);stroke-width:.6;opacity:.96}
+svg.dia .lbl text{font-size:11.6px;font-weight:500}
+svg.dia .lbl .m{font-size:11px}
+svg.dia .lb-flow text,svg.dia .lb-flow .m{fill:var(--muted)}
+svg.dia .lb-call text,svg.dia .lb-call .m{fill:var(--c-call)}
+svg.dia .lb-spawn text,svg.dia .lb-spawn .m{fill:var(--c-spawn)}
+svg.dia .lb-write text,svg.dia .lb-write .m{fill:var(--c-write)}
+svg.dia .lb-read text,svg.dia .lb-read .m{fill:var(--c-read)}
+svg.dia .lb-event text,svg.dia .lb-event .m{fill:var(--c-event)}
+svg.dia .lb-deny text,svg.dia .lb-deny .m{fill:var(--c-deny)}
+@media (max-width:640px){.viewport{height:72vh}.hint{display:none}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap" lang="en">
+  <header>
+    <p class="eyebrow">GregTech Arena · checked against the code at commit db8a490</p>
+    <h1>GregTech Arena diagrams</h1>
+    <p class="dek">Three diagrams of the arena, drawn from what the code actually does. The first is the Player's memory (Huygens): what the Player writes, what the arena remembers for it, how the memory is checked between sessions and what moves into the general level for all future runs. The second is the Player's own view: what it is told, what it can see and do. The third follows a run from the command line to the last part of the video.</p>
+    <div class="ladder" aria-label="Milestones awarded by the Referee (ruleset v2, from what the base produces)">
+      <span class="lab">Referee milestones · v2</span>
+      <span class="chip"><b>P0</b>Stone tools</span><span class="sep">›</span>
+      <span class="chip"><b>P1</b>Bronze</span><span class="sep">›</span>
+      <span class="chip"><b>P2</b>Steam processing</span><span class="sep">›</span>
+      <span class="chip"><b>P3</b>Steel</span><span class="sep">›</span>
+      <span class="chip"><b>P4</b>LV processing</span><span class="sep">›</span>
+      <span class="chip"><b>P5</b>MV processing</span><span class="sep">›</span>
+      <span class="chip"><b>P6</b>HV processing</span><span class="sep">›</span>
+      <span class="chip"><b>P7</b>EV processing</span>
+    </div>
+  </header>
+
+  <section id="memory">
+    <div class="sechead">
+      <h2><span class="n">1</span>Huygens memory</h2>
+      <p>Left to right: what the Player writes, the run's memory file, what the arena does by itself, sleep and retro, the general level. At the bottom: the checks done by a script, not a model.</p>
+    </div>
+    <div class="legend" data-legend></div>
+    <figure>
+      <div class="viewport" tabindex="0" id="vp-m" aria-label="Huygens memory diagram; drag to pan, zoom to scale">
+        <svg class="dia" id="svg-m" role="img" aria-label="The Player's memory: the memory tools write into huygens.json; the arena builds the memory card, records what was seen at places and adds hints to failures by itself; the curator sorts the memory between sessions, the retro after a run promotes what was verified into the general level knowledge/huygens.json, an audit rolls back what the evidence does not carry, and a new run loads the general level into its memory."></svg>
+        <div class="ctrl"><span class="pct" data-pct></span><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="one" aria-label="Scale 1:1">1:1</button><button type="button" data-z="fit">Fit</button><button type="button" data-z="fs">Full screen</button></div>
+        <div class="hint">Drag to pan · Ctrl + wheel, pinch or double-click to zoom · 1:1 is the reading size</div>
+      </div>
+      <figcaption>The Player writes no files: only tools with fixed fields. "Verified" is set not by the Player but by the curator, citing a real call, and a script checks that citation. The general level only grows and gets more precise: nothing is deleted, what was wrong is kept as refuted.</figcaption>
+    </figure>
+  </section>
+
+  <section id="player">
+    <div class="sechead">
+      <h2><span class="n">2</span>The Player</h2>
+      <p>The agent's side: its instructions, senses, hands, memory and the wall around it.</p>
+    </div>
+    <div class="legend" data-legend></div>
+    <figure>
+      <div class="viewport" tabindex="0" id="vp-p" aria-label="Player diagram; drag to pan, zoom to scale">
+        <svg class="dia" id="svg-p" role="img" aria-label="The Player's view: the prompts it gets, the tools to perceive and act, the budget of game actions per episode, how an episode ends, the layers of memory between episodes and sessions, and what is out of its reach."></svg>
+        <div class="ctrl"><span class="pct" data-pct></span><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="one" aria-label="Scale 1:1">1:1</button><button type="button" data-z="fit">Fit</button><button type="button" data-z="fs">Full screen</button></div>
+        <div class="hint">Drag to pan · Ctrl + wheel, pinch or double-click to zoom · 1:1 is the reading size</div>
+      </div>
+      <figcaption>Every episode is a new session: it knows only its prompts, the memory card at the start and whatever it reads from its memory itself. The memory band at the bottom shows what survives each boundary.</figcaption>
+    </figure>
+  </section>
+
+  <section id="harness">
+    <div class="sechead">
+      <h2><span class="n">3</span>Harness</h2>
+      <p>Bold frame: a process · folded corner: a file · dashed frame: third-party software. The order of a run reads top to bottom in the orchestrator column.</p>
+    </div>
+    <div class="legend" data-legend></div>
+    <figure>
+      <div class="viewport" tabindex="0" id="vp-h" aria-label="Harness diagram; drag to pan, zoom to scale">
+        <svg class="dia" id="svg-h" role="img" aria-label="How a GregTech Arena run is started and kept going: the CLI starts the orchestrator, which starts the game client, the Referee, one Player session per episode with its MCP server, the broadcast watcher, the recording and the video pipeline after the run; files in the run folder connect them."></svg>
+        <div class="ctrl"><span class="pct" data-pct></span><button type="button" data-z="in" aria-label="Zoom in">+</button><button type="button" data-z="out" aria-label="Zoom out">−</button><button type="button" data-z="one" aria-label="Scale 1:1">1:1</button><button type="button" data-z="fit">Fit</button><button type="button" data-z="fs">Full screen</button></div>
+        <div class="hint">Drag to pan · Ctrl + wheel, pinch or double-click to zoom · 1:1 is the reading size</div>
+      </div>
+      <figcaption>Everything the Player does reaches the game only through the MCP server; the orchestrator and the Referee use their own endpoints of the same mod. Files in the run folder are the only channel between the orchestrator, the MCP server and the Referee.</figcaption>
+    </figure>
+  </section>
+
+  <footer>Drawn from <code>huygens/*.py</code>, <code>player/CURATOR.md</code>, <code>player/AUDITOR.md</code>, <code>player/CHANGES.md</code>, <code>arena/*.py</code>, <code>mcp/arena_mcp.py</code>, <code>referee/</code>, the mod's Java sources, <code>player/*</code>, <code>knowledge/</code> and <code>docs/</code>. Paths of a particular machine are shown generically: <code>&lt;runs_root&gt;/&lt;run&gt;/</code>, <code>&lt;recordings&gt;/</code> and <code>&lt;gameDir&gt;/</code>.</footer>
+</div>
+
+<script>
+(function(){
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+const CW={sans:6.8,mono:6.95};
+const CWT={sans:7.95,mono:7.6};
+function toks(s){const out=[];String(s).split('`').forEach((seg,i)=>{const mono=i%2===1;seg.split(/(\s+)/).forEach(w=>{if(w)out.push({t:w,mono});});});return out;}
+function wrap(s,maxW,cw){const ts=toks(s);const lines=[[]];let w=0;
+  for(const k of ts){const sp=/^\s+$/.test(k.t);const tw=(sp?1:k.t.length)*(k.mono?cw.mono:cw.sans);
+    if(sp){if(w>0){lines[lines.length-1].push({t:' ',mono:k.mono});w+=tw;}continue;}
+    if(w+tw>maxW&&w>0){const L=lines[lines.length-1];while(L.length&&L[L.length-1].t===' ')L.pop();lines.push([]);w=0;}
+    lines[lines.length-1].push(k);w+=tw;}
+  return lines;}
+function put(t,line){let cur=null,cm=null;for(const k of line){if(!cur||k.mono!==cm){cur=el('tspan',k.mono?{class:'m'}:null,t);cur.textContent='';cm=k.mono;}cur.textContent+=k.t;}}
+const upper=ts=>ts.map(k=>k.mono?k:{t:k.t.toUpperCase(),mono:false});
+const KINDS=['flow','call','spawn','write','read','event','deny'];
+
+class Dia{
+  constructor(svg,id){
+    this.svg=svg;this.id=id;
+    const defs=el('defs',null,svg);
+    KINDS.forEach(k=>{const m=el('marker',{id:id+'-'+k,viewBox:'0 0 10 10',refX:'8.6',refY:'5',markerWidth:k==='spawn'?'13':'10',markerHeight:k==='spawn'?'13':'10',markerUnits:'userSpaceOnUse',orient:'auto-start-reverse'},defs);
+      el('path',{d:'M0,0.8 L10,5 L0,9.2 Z',class:'mk mk-'+k},m);});
+    this.root=el('g',null,svg);
+    this.gz=el('g',null,this.root);this.ga=el('g',null,this.root);this.gb=el('g',null,this.root);this.gl=el('g',null,this.root);
+  }
+  zone(x,y,w,h,title,cls,sub){
+    const g=el('g',{class:'zone z-'+cls},this.gz);
+    el('rect',{x,y,width:w,height:h,rx:14,class:'zb'},g);
+    const t=el('text',{x:x+18,y:y+29,class:'zt'},g);put(t,upper(toks(title)));
+    if(sub)wrap(sub,w-36,CW).forEach((l,i)=>{const s=el('text',{x:x+18,y:y+48+i*15,class:'zs'},g);put(s,l);});
+    return {x,y,w,h,r:x+w,b:y+h};
+  }
+  frame(x,y,w,h,title,cls){
+    const g=el('g',{class:'frame f-'+cls},this.gz);
+    el('rect',{x,y,width:w,height:h,rx:10,class:'fb'},g);
+    if(title){const t=el('text',{x:x+14,y:y+23,class:'ft'},g);put(t,toks(title));}
+  }
+  box(x,y,w,o={}){
+    const kind=o.kind||'step',pad=o.pad??11,maxW=w-2*pad;
+    const g=el('g',{class:'bx k-'+kind},this.gb);
+    const r=kind==='file'?el('path',{class:'bxr'},g):el('rect',{x,y,width:w,rx:kind==='proc'?9:5,class:'bxr'},g);
+    const TH=17.5,LH=15.2;let base=y+pad+12.5,last=null;
+    if(o.title)wrap(o.title,maxW-(kind==='file'?10:0),CWT).forEach(l=>{const t=el('text',{x:x+pad,y:base,class:'bt'},g);put(t,l);last=base;base+=TH;});
+    const lines=o.lines||[];const bullets=o.bullets??(lines.length>1);
+    if(lines.length){base=last==null?y+pad+11:last+LH+5;
+      lines.forEach(s=>{const ind=bullets?11:0;wrap(s,maxW-ind,CW).forEach((l,i)=>{if(bullets&&i===0)el('circle',{cx:x+pad+3,cy:base-4,r:1.9,class:'dot'},g);
+        const t=el('text',{x:x+pad+ind,y:base,class:'bl'},g);put(t,l);last=base;base+=LH;});});}
+    const h=o.h||Math.ceil((last??y)-y+pad+3);
+    if(kind==='file'){const c=12;r.setAttribute('d',`M${x},${y} H${x+w-c} L${x+w},${y+c} V${y+h} H${x} Z`);el('path',{d:`M${x+w-c},${y} V${y+c} H${x+w}`,class:'fold'},g);}
+    else r.setAttribute('height',h);
+    this.g=g;
+    return {x,y,w,h,r:x+w,b:y+h,cx:x+w/2,cy:y+h/2,g};
+  }
+  link(pts,kind,lab,o={}){
+    const d='M'+pts.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');
+    const p=el('path',{d,class:'ln ln-'+kind},this.ga);
+    if(!o.noHead)p.setAttribute('marker-end',`url(#${this.id}-${kind})`);
+    if(o.both)p.setAttribute('marker-start',`url(#${this.id}-${kind})`);
+    if(lab){let si=o.seg;if(si==null){let best=-1;for(let i=0;i<pts.length-1;i++){const L=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);if(L>best){best=L;si=i;}}}
+      const a=pts[si],b=pts[si+1],t=o.t??0.5;const vert=Math.abs(a[0]-b[0])<1;
+      this.label(a[0]+(b[0]-a[0])*t+(o.dx||0),a[1]+(b[1]-a[1])*t+(o.dy||0),lab,kind,{rot:o.rot??vert,anchor:o.anchor});}
+    return p;
+  }
+  label(x,y,str,kind,o={}){
+    const g=el('g',{class:'lbl lb-'+(kind||'call')},this.gl);
+    const lines=String(str).split('\n');const LH=13.8;
+    const t=el('text',{x:0,y:0,'text-anchor':o.anchor||'middle'},g);
+    lines.forEach((ln,i)=>{const row=el('tspan',{x:0,y:((i-(lines.length-1)/2)*LH+4).toFixed(1)},t);put(row,toks(ln));});
+    const bb=t.getBBox();const r=el('rect',{x:bb.x-5,y:bb.y-2.5,width:bb.width+10,height:bb.height+5,rx:3,class:'lbg'});g.insertBefore(r,t);
+    g.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)})`+(o.rot?' rotate(-90)':''));
+    return g;
+  }
+  text(x,y,str,cls,anchor){const t=el('text',{x,y,class:cls||'zs','text-anchor':anchor||'start'},this.gb);put(t,toks(str));return t;}
+  fit(pad=24){const bb=this.root.getBBox();const W=Math.ceil(bb.x+bb.width+pad),H=Math.ceil(bb.y+bb.height+pad);this.svg.setAttribute('viewBox',`0 0 ${W} ${H}`);return {W,H};}
+}
+const flowDown=(d,a,b,x)=>d.link([[x??a.cx,a.b],[x??a.cx,b.y]],'flow');
+
+/* ================================================================ 3. HARNESS */
+function buildHarness(svg){
+  const d=new Dia(svg,'h');
+  const TOP=92;
+  const A={x:20,w:420},B={x:470,w:860},C={x:1360,w:520},D={x:1910,w:760};
+
+  /* ---------- B · orchestrator ---------- */
+  const bx=B.x+30,bw=B.w-80,SP=bx+bw+20;
+  let y=TOP+64;
+  const mN=d.box(bx,y,bw,{title:'New run · `prepare()`',lines:[
+    '`check_run_id()`: a name following docs/RUNS.md and never used before (local runs, `runs/`, the registry)',
+    'a dirty tree is refused without `--dev` (then official = false) · budget ≤ `max_budget_min`',
+    'category experience: the general level of memory `knowledge/huygens.json` → into the Player\'s memory (`load_general()`), `knowledge_commit` recorded · writes `run.json`, `mcp.json`']});
+  y=mN.b+12;
+  const mC=d.box(bx,y,bw,{title:'Campaign session · `--continue-from <prev>` · `prepare_continue()`',lines:[
+    'prev has no `summary.json` → `close_crashed(prev)` first · same slot · inherits category, rules, action limit, effort, model · the milestone ruleset (`milestones`, v1 if none recorded) and `stall_on`, `stall_min`, `stall_judge` as in prev (`quests` becomes `production`, logged); command-line flags win',
+    '`prepare()`, then a copy of `memory/` from prev (or `--memory-from`), `load_general()` and `referee_state.json` (violations cleared, milestones kept) · the same world `arena-<first run>`',
+    '`run.json.continues` = {run, protocol_last_hash, active_minutes, end_reason} · the session budget starts from 0']});
+  y=mC.b+12;
+  const mR=d.box(bx,y,bw,{title:'Repair session · `--resume` · `prepare_resume()`',lines:[
+    'the same run folder: `summary.json` → `summary-sessionN.json`, `stop` files removed, the general level pulled into memory, an entry added to `run.json.sessions[]`',
+    'active time and episode numbers carry on · no planning episode · the Referee appends `session_start` to the same protocol']});
+  y=mR.b+28;
+  const s2=d.box(bx,y,bw,{title:'`game.locked = True` · `start_broadcast()`',lines:['Popen `python -m arena stream watch <run>` if `obs` is configured, output → `<runs_root>/<run>.stream.log`']});
+  y=s2.b+28;
+  const s3=d.box(bx,y,bw,{title:'`start_world()` for a new run · `resume_world()` for continue / resume',lines:[
+    'kill a running client → `ensure_running()`: Popen `launch_command`, window into its corner, `recorder.start(hwnd)`, wait for `/ping` ≤ 300 s',
+    'new: `POST /world/create` {world `arena-<run>`, seed, difficulty, keepInventory = pack rules} → `seed_value` into `run.json`',
+    'continue / resume: `POST /world/load` · then `POST /game/pause`, confirmed by polling `/referee/snapshot`']});
+  y=s3.b+28;
+  const s4=d.box(bx,y,bw,{title:'`start_referee()`',lines:['Popen `python -m referee --run-dir <run> --port <api_port>`, output → `referee.log`']});
+  y=s4.b+28;
+  const s5=d.box(bx,y,bw,{title:'`plan()` · episode 0 (skipped with `--resume` or `--plan-min 0`)',lines:[
+    'campaign: first the curator sorts the memory (`curate`, unless the previous session\'s retro did; old notes are migrated), then `load_general()`; not active time',
+    '`mcp.json` rewritten with `ARENA_MODE=planning` · prompt from `PLANNING.md` or `PLANNING-SESSION.md` + tool changelog + memory card · game paused',
+    'ends after `plan_min` (30) · counts as active time · goal and `strategy` project changed in memory → snapshot in `strategy-initial.md` · `mcp.json` back to play mode']});
+  y=s5.b+28;
+  const loopY=y;y+=40;
+  const lx=bx+24,lw=bw-44;
+  const e1=d.box(lx,y,lw,{title:'Before episode n',lines:[
+    '`write_status()` → `status.json` · `POST /game/resume` · `POST /baritone "sel clear"` (old selections wrecked bases) · `episode_prompt(n)` with the memory card (`huygens/card.py`) · transcript `episodes/ep-NNN-HHMMSS.jsonl`'],bullets:false});
+  y=e1.b+16;
+  const e2=d.box(lx,y,lw,{kind:'proc',title:'`run_episode()` · arena/player.py',lines:[
+    'Popen `claude -p …` in `<run>/player`; the prompt goes to stdin, then stdin is closed',
+    '`_read()` reads stdout (stream-json): events → transcript · assistant text → `hud_intent()` → `POST /hud {intent}` · partial messages → `on_activity()` ("thinking", "updating its journal") → HUD status · tool_use blocks counted: `tool_calls`, `acting_calls`',
+    'a watchdog thread calls `should_stop()` every 3 s; once there is a reason, 180 s of grace, then `taskkill /T /F`']});
+  y=e2.b+16;
+  const e3=d.box(lx,y,lw,{title:'`should_stop()` · every 3 s',lines:[
+    '`network_ok()` once a minute (any HTTP answer of the Claude API, through the proxy): no network → `/game/pause`, time not counted; back → `/game/resume`',
+    '`progress_count()` ← `referee_state.json`: `growth_events` with `stall_on = production`, `progress_events` with `progress` · a log line for each quest completed and each growth',
+    '`guard_window()` keeps the corner and the input lock · `guard_referee()` restarts a dead Referee',
+    'reasons: the `stop` file (operator_stop, partner_ended) · budget · stall (no growth for `stall_min`: 300 with production, 90 with progress; with the stall judge on, the episode is wrapped up only 30 min past the window, `stall_check`) · game_down (`/ping` silent for 300 s with a live listener, 60 s without)',
+    'every poll: `write_status(wrap_up = reason)` and `POST /hud {status}`']});
+  y=e3.b+16;
+  const e4=d.box(lx,y,lw,{title:'After the episode',lines:[
+    '`POST /game/pause` · `record_episode()` → `episodes/index.jsonl` · `restart_client_if_asked()` (optionally `install_mod`) · active += seconds − excluded',
+    'usage limit → wait for the reset + 60 s (else 15 min), game paused, not counted · stopped by budget, stalled, operator_stop or partner_ended → end',
+    'game down → `recover()`: kill, restart, `/world/load`, pause, new video segment · exit ≠ 0 with no network → `wait_for_network()` ≤ 12 h (30 → 600 s) or network_down',
+    '3 failed episodes with 0 calls → player_failing · 3 near-empty episodes (< 10 calls, < 60 s or < 3 acting) without progress → player_idle · < 2 min left → stop']});
+  y=e4.b+18;
+  const loopB=y;d.frame(bx,loopY,bw,y-loopY,'Episode loop · `_play()` while active time < budget · n = 1, 2, 3 …','loop');
+  d.link([[lx,e4.y+22],[bx+11,e4.y+22],[bx+11,e1.cy],[lx,e1.cy]],'flow','n + 1',{seg:1,t:.5});
+  y+=28;
+  const s7=d.box(bx,y,bw,{title:'`finish(reason)`',lines:[
+    '`POST /hud {clear}` · pause (the world is saved) · unlock the window · create `referee.stop`, wait ≤ 30 s',
+    '`summary.json` {end_reason, episodes, active_minutes, milestones, milestones_ruleset, milestones_shadow, stall_judge, violations, official, recordings} · operator_stop or crashed → the paired run gets `stop` = "partner_ended"']});
+  y=s7.b+28;
+  const s8=d.box(bx,y,bw,{title:'`finally`, then `run.retro()`',lines:['unlock · `game.kill()` (the client closes, its sound file is complete) · `recorder.stop(final=True)` · `stop_broadcast()` · `post_run()` as a separate process','memory retro (not after interrupted / crashed, not with `--no-retro`): sort → promote into the general level → audit → commit `knowledge/` (knowledge loop)']});
+  y=s8.b+18;
+  const cr=d.box(bx,y,bw,{kind:'deny',title:'Crash paths',lines:[
+    'Ctrl+C, Ctrl+Break, a closed console → KeyboardInterrupt → the normal `finish("interrupted")`',
+    'any other exception → `stop_partner("crashed")`, create `referee.stop`, `crash_summary()` from `status.json`, the exception goes on',
+    'orchestrator killed outright → nothing written; `arena close` (or the next `--continue-from` / `--resume`) calls `close_crashed()`: kill the leftover Player and client, close the video segment, write a crashed summary']});
+  const Bbot=cr.b+22;
+  [[mN,mN.cy],[mC,mC.cy],[mR,mR.cy]].forEach(([b,yy],i)=>d.link(i===0?[[b.r,yy],[SP,yy],[SP,s2.cy],[s2.r,s2.cy]]:[[b.r,yy],[SP,yy]],'flow',null,{noHead:i>0}));
+  flowDown(d,s2,s3,bx+bw/2);flowDown(d,s3,s4,bx+bw/2);flowDown(d,s4,s5,bx+bw/2);
+  d.link([[bx+bw/2,s5.b],[bx+bw/2,loopY]],'flow');d.link([[bx+bw/2,loopB],[bx+bw/2,s7.y]],'flow');
+  flowDown(d,s7,s8,bx+bw/2);
+
+  /* ---------- C · the Player's sandbox ---------- */
+  const cx=C.x+20,cw=C.w-40;
+  let yc=TOP+64;
+  const cIn=d.box(cx,yc,cw,{title:'What reaches the Player session',lines:[
+    '`--system-prompt-file player/SYSTEM.md`: the rules of play',
+    'stdin: the episode prompt or the planning prompt',
+    '`<run>/mcp.json`: the only MCP server and its env `ARENA_*`',
+    'tools: only `mcp__arena__*` and that server\'s instructions']});
+  yc=cIn.b+16;
+  const cDeny=d.box(cx,yc,cw,{kind:'deny',title:'Not available inside',lines:[
+    'built-in tools: `--tools ""` and the deny list in `player/settings.json`: Bash, PowerShell, Read, Write, Edit, MultiEdit, NotebookEdit, Glob, Grep, WebFetch, WebSearch, Task, Agent',
+    'other MCP servers and account connectors (`--strict-mcp-config`)',
+    'the host\'s CLAUDE.md, memory, settings and history',
+    'checked before runs by `arena check-isolation`: a probe session must show only `mcp__arena__*` and quote no host context']});
+  const cliY=Math.max(cDeny.b+110,e2.y-6);
+  const api=d.box(cx+cw-250,cliY-78,250,{kind:'ext',title:'Claude API',lines:['HTTPS, through `proxy` if set']});
+  const cli=d.box(cx,cliY,cw,{kind:'proc',title:'`claude -p` · Claude Code CLI in print mode',lines:[
+    'one process per episode · `--model claude-opus-5-5` · `--effort` if set',
+    '`--output-format stream-json --verbose --include-partial-messages`',
+    '`--tools ""` · `--strict-mcp-config --mcp-config <run>/mcp.json`',
+    '`--permission-mode dontAsk --allowedTools "mcp__arena__*"`',
+    '`--setting-sources local --settings player/settings.json`',
+    '`--no-session-persistence`',
+    'env: a short allow list (system variables, proxy) · PATH = Windows system folders only · `CLAUDE_CONFIG_DIR = <run>/claude-config` · `CLAUDE_CODE_OAUTH_TOKEN` from `local/` · `HOME = USERPROFILE = <run>/player` · `NO_PROXY` = loopback · no auto-update',
+    'cwd `<run>/player`, outside the user profile: no CLAUDE.md to find above it']});
+  const mcp=d.box(cx,cli.b+54,cw,{kind:'proc',title:'`mcp/arena_mcp.py` · MCP server over stdio',lines:[
+    'started by the CLI for each episode · env `ARENA_PORT`, `ARENA_NOTES_DIR` (memory folder), `ARENA_KNOWLEDGE_DIR` (old knowledge base only), `ARENA_STATUS_FILE`, `ARENA_EPISODE_ACTIONS` (150 by default), `ARENA_MODE` = planning, `ARENA_TURN_FILE` (turn number), `ARENA_RULES` (pack adds `set_mark`, `set_home`, `marks`, `teleport`)',
+    '`_gate()` on game tools: planning → refused · `wrap_up` in `status.json` → refused · action limit reached → refused · `quiet_min` ≥ 1 → the next reply carries a "write a line" reminder',
+    'interrupts: a new danger or a failed action → the rest of this turn\'s calls is refused (`INTERRUPTED`); while a danger lasts, `DANGER` for everything but `baritone`, `move`, `look`, `walk_to`, `teleport` and free calls, until `alerts_ack` / `alerts_mute`',
+    '`_game_lock`: one game call at a time · `_hud_line()` sends reading tools to `POST /hud/log`',
+    '`wait`, `wait_idle` poll `/state` and `/baritone/status`; they return on alerts, a stuck Baritone (30 s) or `wrap_up`',
+    'memory is `huygens/tools.py`: 10 free tools with fixed fields · `_call()` → `after_call()`: what was seen at machines and chests → places, a `hint` on failures · `surface_map` ≤ 10 per episode']});
+  const Cbot=mcp.b+22;
+  d.link([[api.cx,cli.y],[api.cx,api.b]],'call','model turns',{rot:false,dx:0});
+  d.link([[cx+130,cli.b],[cx+130,mcp.y]],'spawn','starts · stdio JSON-RPC',{rot:false,dx:94});
+  d.link([[e2.r,e2.y+30],[cli.x,e2.y+30]],'spawn','start',{rot:false,dx:2,dy:-11});
+  d.link([[cli.x,e2.y+72],[e2.r,e2.y+72]],'event','stdout\nstream-json',{rot:false,dy:17});
+
+  /* ---------- D · game client ---------- */
+  const gx=D.x+20,gw=D.w-40;
+  let yg=TOP+82;
+  const g1=d.box(gx,yg,gw,{kind:'proc',title:'`ArenaServer` · HTTP API of the `arena` mod',lines:[
+    'listens on `127.0.0.1:<api_port>` (IPv4 on purpose; 25590 by default) · 4 worker threads, so a poll does not wait behind a long `move` or `break`',
+    'handlers run on the client thread through `onClient()` (10 s timeout) · exact paths, GET or POST strictly · errors → `{ok:false, error}` with 400 / 500',
+    'every reply of a Player endpoint gets `alerts` · `RunLog.record()` · `Hud.action()` shows the call on screen']});
+  yg=g1.b+14;
+  const gO=d.box(gx,yg,gw,{title:'Orchestrator and Referee endpoints · the MCP server never forwards them',lines:[
+    '`/ping` `/world/create` `/world/load` `/game/pause` `/game/resume` `/hud` `/hud/log` · `/referee/snapshot` (read on the server thread) · `/referee/ledger?since=` (the production ledger)',
+    '`/dev/command` works only in a world with cheats (itself a violation for the Referee) · no authentication: only loopback protects them']});
+  yg=gO.b+14;
+  const gP=d.box(gx,yg,gw,{title:'Player endpoints · reachable through the MCP server',lines:[
+    'senses: `/state` `/scan` `/map` `/veins` `/marks` `/machine` `/screen` `/items_nearby` `/baritone/status`',
+    'lookups: `/recipes` `/uses` `/search` `/item` `/multiblock` `/quests` `/quests/chapter` `/quests/quest`',
+    'movement: `/baritone` `/baritone/stop` `/move` `/walk` `/look` `/teleport` `/respawn`',
+    'hands: `/use` `/use_item` `/place_block` `/place_nearby` `/break` `/hotbar` `/trash`',
+    'screens: `/screen/open_inventory` `/screen/click` `/screen/spread` `/screen/click_tank` `/screen/click_button` `/screen/type` `/screen/transfer` `/screen/close` `/craft`',
+    'machines: `/tool` `/tool/wrench_mode` `/observe` `/machine/circuit`',
+    'world: `/chunks` `/mark` `/home` `/quests/submit`']});
+  yg=gP.b+38;
+  const colW=(gw-16)/2,colY=[yg,yg];
+  const subs=[
+    ['`BaritoneBridge` · `BaritoneWatch`',['refuses x-ray commands (`find`, `goto <block>`, `set legitMine`) and building next to lava · after every command re-applies `legitMine`, `allowInventory`, no `itemSaver`, `blocksToDisallowBreaking` = machines, hulls, crafting tables · `watchMine()` cancels a blind `mine` after 2 s · numbered messages']],
+    ['`ActionControl` · `Movement`',['hotbar, right-click on a visible face within reach, placing, breaking (refused if the tool would lose the drop), looking · holding keys (the MCP server caps it at 4 s), `walkTo()` in a straight line ≤ 16 blocks']],
+    ['`ScreenControl` · `ModularScreens`',['slots with their owners, clicks, bulk transfer, JEI-style `craft` · LDLib tanks and buttons (the maintenance hatch fix)']],
+    ['`StateReader` · `Surroundings` · `Harvest`',['body, inventory, time, crosshair · blocks with a lit face in line of sight · which tool harvests a block']],
+    ['`RecipeViewer` · `GtRecipes` · `Multiblocks`',['the client\'s recipe list as EMI / JEI shows it (EU/t, duration, circuit) · a multiblock\'s layers and legend']],
+    ['`QuestBook`',['FTB Quests as the player sees it: hidden stays hidden · tick, submit, claim, choose a reward']],
+    ['`GtMachines` · `GtVeins` · `MachineWatch`',['machine status read on the server thread · vein markers from broken rocks and ores · MACHINE EXPLODED, EXPLOSION NEARBY']],
+    ['`GtTools` · `GtObserve`',['GregTech tools on one side of a block: wrench, wire cutter, screwdriver, crowbar, soft mallet, placing covers · sides of pipes and cables · `observe`: readings of a machine, cable or pipe over 1–30 s (min, max, average, rate)']],
+    ['`Teleports` · `ChunkLoads`',['marks in `<world>/arena_marks.json` (≤ 50), visited cells, teleport only to own marks, deleting items; a numbered log for the Referee · FTB Chunks force-loading (≤ 25)']],
+    ['`SurfaceMap` · `Alerts`',['loaded chunks as a text grid, north up · cause of death, drowning, low health, fire, lava, full inventory, suffocation, a burning or overheating cable']],
+    ['`Hud` · `HudLines` · `SmoothCamera` · `ParkedCursor` · `Brightness`',['for viewers only: intent, action lines, run status · a smooth camera while Baritone moves · the cursor parked off-screen in menus · picture brightness (`-Darena.gamma`), light in the world unchanged']],
+    ['`WorldControl`',['create a world (seed, difficulty, keepInventory, no cheats), load it, pause = the pause menu, resume']],
+    ['`RunLog`',['every call except polls → `<gameDir>/arena/logs/actions-<date>.jsonl`: the action log, per day and per game instance']],
+  ];
+  const subB=subs.map(([t,ls])=>{const c=colY[0]<=colY[1]?0:1;const b=d.box(gx+c*(colW+16),colY[c],colW,{title:t,lines:ls,bullets:false});colY[c]=b.b+12;return b;});
+  yg=Math.max(...colY)+30;
+  d.link([[gx+colW/2,gP.b],[gx+colW/2,subB[0].y]],'call','`onClient()` → client thread',{rot:false,dx:118});
+  const extW=(gw-2*14)/3;const exts=[['Baritone','pathfinding, mining, building; `legitMine`'],['GTCEu Modern','machines, recipes, ore veins'],['FTB Quests','the pack\'s quest book'],['FTB Chunks','claims and chunk loading'],['EMI / JEI','recipe viewer'],['Xaero\'s map','world map; hidden from the screen']];
+  const extB=exts.map(([t,l],i)=>d.box(gx+(i%3)*(extW+14),yg+Math.floor(i/3)*80,extW,{kind:'ext',title:t,lines:[l],h:70}));
+  yg=extB[5].b+14;
+  d.link([[gx+colW/2,Math.max(...colY)-12],[gx+colW/2,extB[0].y]],'call','drives',{rot:false,dx:36});
+  const srv=d.box(gx,yg,gw,{kind:'ext',title:'Integrated server · world `saves/arena-<run>/`',lines:['a single-player server inside the client · the pause menu stops its ticks · the world is saved on pause · `arena_marks.json` lives in the world folder'],bullets:false});
+  yg=srv.b+14;
+  const Y1pre=Math.max(Bbot,Cbot);
+  const probeY=Math.max(yg+30,Y1pre-150);
+  const probe=d.box(gx,probeY,colW,{kind:'proc',title:'`RefereeProbe` · `RefereeQuests` · `RefereeMachines` · `RefereeLedger`',lines:['`/referee/ledger`: a ring buffer of finished GregTech recipes (a mixin at the head of `RecipeLogic#onRecipeFinish`: machine, recipe, signed EU/t of the original recipe, duration, outputs), crafts and smelts','`/referee/snapshot` on the server thread: world name, difficulty, allowCommands, keepInventory, game time, paused · per player: game mode, dimension, position, health, deaths, inventory, completed quests, GregTech machines running a recipe within 4 chunks and their outputs · every command executed · the teleport log']});
+  const win=d.box(gx+colW+16,probeY,colW,{title:'Game window',lines:['a 1280×720 picture moved into a screen corner, input disabled (`EnableWindow`) by arena/desktop.py; focus handed back · captured by ffmpeg `gfxcapture` or an OBS window capture · sound → WAV (`ALSOFT_CONF`) or an output device nobody listens to'],bullets:false});
+  d.link([[probe.cx,probe.y],[probe.cx,srv.b]],'read','reads',{rot:false,dx:0});
+  const Dbot=Math.max(probe.b,win.b)+22;
+
+  /* ---------- A · operator + repository ---------- */
+  const ax=A.x+20,aw=A.w-40;
+  const cmdAt=(yy,title,line)=>d.box(ax,yy,aw,{kind:'cmd',title,lines:[line],bullets:false});
+  const cRun=cmdAt(mN.y,'`arena run --id <run>`','options `--category scratch|experience` `--rules pack|strict` `--budget-min 120` `--plan-min 30` `--episode-actions 150` `--milestones v1|v2` `--stall-on production|progress` `--stall-min` `--stall-judge` `--effort` `--seed` `--slot` `--dev`');
+  const cCont=cmdAt(Math.max(mC.y,cRun.b+10),'`arena run --id <run> --continue-from <prev>`','campaign session: a new run in the world of the previous one');
+  const cRes=cmdAt(Math.max(mR.y,cCont.b+10),'`arena run --id <run> --resume`','repair session of an ended run');
+  let ya=cRes.b+14;
+  const more=[
+    ['`arena pair --id <pair>`','two `arena run` processes in slots 1 and 2 with `--partner`; the second starts once the first logs "referee started"'],
+    ['`arena stop <run | pair>`','creates `<run>/stop`; the orchestrator ends the run within seconds'],
+    ['`arena restart-client <run> [--install]`','writes `<run>/restart_client`, done between episodes'],
+    ['`arena close <run>`','`close_crashed()` for a run whose orchestrator was killed'],
+    ['`arena check-isolation`','a probe session; FAIL if any tool is not `mcp__arena__*`'],
+    ['`arena deploy [--build-only]`','Gradle build → `arena-*.jar` into `mods/` of every slot (no game running)'],
+    ['`arena stream setup | game | pause`','builds or switches the OBS scenes'],
+    ['`arena game up | down | pause | resume | lock | unlock`','the client and its window by hand, outside a run'],
+    ['`arena seance <run> <episode> "question"`','an episode\'s transcript becomes a session again and answers a question; every tool is refused'],
+    ['`arena retro <run | pair>` · `curate <run>` · `kb-migrate`','retro and sorting run by themselves; by hand for runs on older code · `kb-migrate` is done (b9ed537)'],
+    ['`arena publish <run>`','run.json, summary, protocol, log, `actions.jsonl`, episodes, `memory/*.md` (not `huygens.json`) → `runs/<run>/`, home paths redacted, `check_public.py`'],
+    ['`arena registry` · `arena verify <protocol>`','rewrites the table in docs/RUNS.md · re-checks the hash chain'],
+  ];
+  const moreB=more.map(([t,l])=>{const b=cmdAt(ya,t,l);ya=b.b+10;return b;});
+  const opBot=ya+12;
+  const repoTop=opBot+26;let yr=repoTop+60;
+  const repo=[
+    ['`player/SYSTEM.md`','the Player\'s system prompt'],
+    ['`player/PLANNING.md` · `PLANNING-SESSION.md`','episode 0 prompt templates: {budget} {plan_min} {milestones} {knowledge} {history}'],
+    ['`player/settings.json`','deny list of the CLI\'s built-in tools'],
+    ['`player/CURATOR.md` · `AUDITOR.md` · `CHANGES.md`','curator and auditor prompts · the tool changelog for the Player'],
+    ['`referee/milestones.json` · `milestones_v2.json` · `JUDGE.md`','v1: T0 … M4 by machine name · v2: P0 … P7 from the production ledger (EU/t tiers, minutes of processing in 60) · the stall judge\'s prompt'],
+    ['`knowledge/huygens.json` · `GENERAL.md`','the general level of memory: 85 facts (9 verified), 3 skills at db8a490; written only by the retro, as a commit · the old `*.md` are an archive'],
+    ['`mcp/arena_mcp.py` · `huygens/`','the Player\'s MCP server · the memory package: store, tools, card, curator, evidence, audit'],
+    ['`docs/RUNS.md`','run registry; a name is never reused'],
+    ['`runs/<run>/`','published evidence of finished runs'],
+    ['`tools/check_public.py`','public-repo check: pre-commit hook and `arena publish`'],
+    ['gitignored: `arena.local.json` · `local/`','game_dir, launch_command, api_port, runs_root, proxy, max_budget_min, recording, obs, slots, post_run · OAuth token, launcher, video pipeline'],
+  ];
+  const repoB=repo.map(([t,l])=>{const b=d.box(ax,yr,aw,{kind:'file',title:t,lines:[l],bullets:false});yr=b.b+10;return b;});
+  const repoBot=yr+12;
+
+  /* ---------- row 1 zones ---------- */
+  const Y1=Math.max(Bbot,Cbot,Dbot,repoBot);
+  d.zone(A.x,TOP,A.w,opBot-TOP,'Operator','op','a Claude Code session or a person with full access; accountable, not trusted: runs `python -m arena …`');
+  d.zone(A.x,repoTop,A.w,Y1-repoTop,'Repository','repo','public; every run reads it');
+  d.zone(B.x,TOP,B.w,Y1-TOP,'Orchestrator · `python -m arena run`','orch','arena/run.py · one process per run (two for a pair) · writes `orchestrator.log`');
+  d.zone(C.x,TOP,C.w,Y1-TOP,'Player sandbox','player','one `claude -p` process tree per episode; only this side\'s play counts');
+  d.zone(D.x,TOP,D.w,Y1-TOP,'Game client','game','java · Forge 1.20.1 · GregTech CEu Modern Community Pack + the `arena` mod · a slot is a copy of the instance with its own `game_dir`, `api_port` and window corner');
+
+  /* ---------- row 2 ---------- */
+  const R2=Y1+70;
+  const mL=bx,mW=(bw-20)/2,mR2=bx+mW+20;
+  let ym=R2+64;
+  const sw=d.box(mL,ym,mW,{kind:'proc',title:'`arena stream watch <run>`',lines:[
+    'a child process of the orchestrator · every 2 s the last line of `orchestrator.log` that matches a state picks the scene:',
+    '"episode N starting", "network back" → game',
+    '"launching game", "restarting the client", "game unreachable" → game (the scene\'s card while there is no window)',
+    '"paused until the Player starts" → Loading the world',
+    '"curator: migrating / sorting" → the memory is being sorted',
+    '"planning episode starting" → The Player is planning',
+    'no card between episodes: the next one starts at once',
+    '"the Claude API is unreachable" → Waiting for the network',
+    '"rate limited … N min" → Usage limit reached',
+    '"run finished", "run closed after" → This session is over']});
+  const rec=d.box(mR2,ym,mW,{title:'`Recorder` · arena/recorder.py, inside the orchestrator',lines:[
+    'ffmpeg backend: a segment per client window, `gfxcapture hwnd` → x264 (CRF 18 by default), fragmented MP4 (still plays after a crash)',
+    'only the game\'s sound: `ALSOFT_CONF` points OpenAL at a WAV file per client launch',
+    'OBS backend: `StartRecord` into the run folder, one file per session with sound',
+    '`stop()` appends the segment to the manifest']});
+  const obs=d.box(mL,sw.b+44,mW,{kind:'ext',title:'OBS · obs-websocket v5',lines:[
+    'scene "Arena · Game": the game window capture over a "game is starting" card',
+    'scene "Arena · Pause": a card with the status text',
+    'game sound from an output device nobody listens to; desktop sound and microphone muted',
+    'built by `arena stream setup`']});
+  const recf=d.box(mR2,rec.b+44,mW,{kind:'file',title:'`<recordings>/<run>/`',lines:['`<run>.mp4`, `<run>-part2.mp4` …','`<run>.segments.json`: video, wav, started, sound_shift_s','`.tmp/`: WAV, `alsoft.ini`, ffmpeg logs']});
+  ym=Math.max(obs.b,recf.b)+44;
+  const post=d.box(mL,ym,bw,{kind:'proc',title:'`post_run` · the machine\'s video pipeline, a separate process',lines:[
+    'started by `post_run()` in `finally` with the run id → `<runs_root>/<run>.post_run.log`; the next run does not wait for it',
+    'each machine has its own pipeline, not part of the repo: sound onto the segments (`mux_sound()`), joining, subtitles, voice-over',
+    'cut into parts of at most 8 h and at least 1 h: `<run>-1`, `<run>-2` …']});
+  d.link([[sw.cx,sw.b],[sw.cx,obs.y]],'call','`SetCurrentProgramScene`, card text',{rot:false});
+  d.link([[rec.cx,rec.b],[rec.cx,recf.y]],'write','segments',{rot:false});
+  d.link([[recf.cx,recf.b],[recf.cx,post.y]],'read','`segments.json`',{rot:false});
+  const medBot=post.b+22;
+
+  const fL=cx,fW=232,fR=cx+cw-fW;
+  let yf=R2+80;
+  const T=(xx,yy,title,lines)=>d.box(xx,yy,fW,{kind:'file',title,lines,bullets:lines.length>1,pad:10});
+  const rows=[
+    [['`orchestrator.log`',['lifecycle lines: prepared, episode N starting / ended, rate limited, network, run finished','W orchestrator · R stream watch, `close_crashed`']],
+     ['`status.json`',['session, episode, active minutes used and budget, milestones, `wrap_up`, `quiet_min`; the stall state goes to `operator_status.json`, which the MCP server never reads','W orchestrator every 3 s · R MCP `_gate`, `run_info`; `crash_summary`']]],
+    [['`memory/huygens.json`',['the Player\'s memory: goal, facts, skills, places, projects, journal · `archive/`: old notes','RW memory tools, `after_call()`, curator · copied by `--continue-from` · R card, retro, publish']],
+     ['`player/` · `claude-config/`',['cwd and HOME of the CLI; a clean CLI config, no session history']]],
+    [['`curator/`',['curator, retro and audit sessions: transcripts, memory snapshots before, audit files, `report-*.md`','W `huygens/curator.py` · R a person, if they want']],
+     ['`protocol.jsonl`',['hash-chained evidence','W Referee (append only) · R `arena verify`, publish']]],
+    [['`run.json`',['id, world, category, rules, official, commit, dirty, knowledge_commit, seed, seed_value, budget, stall, model, slot, partner, continues, sessions[]','W orchestrator · R Referee, registry, the next session']],
+     ['`referee_state.json`',['milestones (+ ruleset, shadow), items_seen, quests_done, machines_seen, progress_events, growth_events, ledger (frontier, firsts, counts, minutes per tier), violations, deaths, teleports_seen','W Referee on every poll · R orchestrator (stall, status, HUD); copied by `--continue-from`']]],
+    [['`mcp.json`',['`mcpServers.arena`: python + `mcp/arena_mcp.py` + env `ARENA_*`; a planning variant for episode 0','W orchestrator · R CLI']],
+     ['`referee.log`',['the Referee\'s stdout and stderr']]],
+    [['`episodes/`',['`ep-000-plan-*.jsonl`, `ep-NNN-HHMMSS.jsonl`: stream-json without partial messages','`index.jsonl`: seconds, exit, tool_calls, stopped_by, usage','W orchestrator · R publish']],
+     ['`summary.json`',['end_reason, episodes, active_minutes, milestones, violations, official, recordings (`summary-sessionN.json` after a resume)','W `finish()`, `crash_summary()` · R continue, resume, registry, retro']]],
+    [['`strategy-initial.md`',['the plan as written in episode 0, before play','W `plan()` · R retro']],
+     ['`stop` · `restart_client` · `referee.stop`',['control flags: `stop` may name a reason (partner_ended)','W `arena stop`, `restart-client`, the paired run, `finish()` · R orchestrator, Referee']]],
+    [['`actions.jsonl`',['this session\'s part of the mod\'s action log','W `finish()` → `copy_action_log()` · R publish']],
+     ['`turn`',['the Player\'s current turn number: the calls of one turn are one batch for interrupts','W orchestrator · R MCP']]],
+  ];
+  const tiles=[];
+  rows.forEach(([l,r])=>{const a=T(fL,yf,l[0],l[1]),b=T(fR,yf,r[0],r[1]);tiles.push(a,b);yf=Math.max(a.b,b.b)+14;});
+  const [tLog,tStatus,tMem,tPl,tKnow,tProto,tRun,tState,tMcp,tRlog,tEp,tSum,tStrat,tCtrl]=tiles;
+  const filesBot=yf+10;
+
+  const rx=gx,rw=gw;
+  let yq=R2+80;
+  const rP=d.box(rx,yq,rw,{kind:'proc',title:'`referee/__main__.py` · poll loop',lines:[
+    'arguments `--run-dir`, `--port`, `--player Claude` · after a restart it continues the chain from the protocol\'s last line',
+    'every 5 s: `GET /referee/snapshot` and `GET /referee/ledger`, then the checks below · state → `referee_state.json` on every poll · the stall judge\'s `judge/verdict-*.json` → `judge`',
+    'stops when `referee.stop` appears, after writing `run_end`']});
+  yq=rP.b+14;
+  const w3=(rw-2*12)/3;
+  const rRule=d.box(rx,yq,w3,{title:'Rule checks → `violation`',lines:['wrong world','cheats enabled (allowCommands)','difficulty changed','keepInventory ≠ the ruleset','a teleport under strict rules','any command executed','game mode ≠ survival','player missing for 12 polls in a row']});
+  const rProg=d.box(rx+w3+12,yq,w3,{title:'Progress → `progress_events`',lines:['`new_item`: first time in the inventory','`new_item` from a machine\'s output','`machine_first_run`: a machine type ran','`quest`: id of a completed quest','`milestone`: v1 from the snapshot, v2 from the ledger; the other ruleset → `milestone_shadow`','growth → `growth_events`: a milestone, a first recipe or item at most one tier below the frontier']});
+  const rLog=d.box(rx+2*(w3+12),yq,w3,{title:'Also written',lines:['`death`','`teleport` (pack rules), `trash` (deleted items)','`heartbeat` every 60 s: position, dimension, paused, `inventory_sha256`','`world_unreachable` after 3 misses, `world_reachable`','`recipe_first`, `produced_first`, `production` (per heartbeat, per tier), `ledger_gap`, `judge`']});
+  yq=Math.max(rRule.b,rProg.b,rLog.b)+14;
+  const rLife=d.box(rx,yq,rw,{title:'Session boundaries in the protocol',lines:[
+    'empty protocol → `run_start` {run, commit, dirty, category, world, seed, difficulty, budget, model, rules, continues}',
+    '`--resume` added an entry to `run.json.sessions[]` → `session_start` {session, commit, dirty, knowledge_commit, budget_min, previous_end: run_end or "no run_end (crashed)"}',
+    'a campaign session starts a new chain (the first `prev` = 64 zeros) and names the old one\'s last hash in `continues.protocol_last_hash`']});
+  yq=rLife.b+14;
+  const rHash=d.box(rx,yq,rw,{kind:'proc',title:'`Protocol.write()`',lines:['entry = {seq, ts, type, data, prev} → hash = SHA-256 of the entry as JSON with sorted keys → one appended line; the next entry\'s `prev` is this hash · `arena verify` recomputes the chain'],bullets:false});
+  yq=rHash.b+14;
+  const msW=(rw-3*10)/4;const ms=[['P0','stone tools'],['P1','bronze ×9'],['P2','steam processing'],['P3','steel ×16'],['P4','LV processing'],['P5','MV processing'],['P6','HV processing'],['P7','EV processing']];
+  const msB=ms.map(([a,b],i)=>d.box(rx+(i%4)*(msW+10),yq+Math.floor(i/4)*60,msW,{kind:'chip',title:'`'+a+'` '+b,h:52,pad:9}));
+  const refBot=msB[7].b+22;
+
+  const Y2=Math.max(medBot,filesBot,refBot);
+  let yk=R2+80;
+  const k1=d.box(ax,yk,aw,{kind:'cmd',title:'`run.retro()` · by itself after the run',lines:['not after interrupted / crashed, not with `--no-retro`; by hand: `arena retro <run>`']});
+  const k2=d.box(ax,k1.b+36,aw,{kind:'proc',title:'Sorting the run\'s memory · curator, sort mode',lines:['isolated like a Player episode; MCP `huygens/curator_mcp.py`; the evidence is the campaign\'s game calls','a scripted queue, up to 3 passes, then the audit']});
+  const k3=d.box(ax,k2.b+36,aw,{kind:'proc',title:'Promotion into the general level · promote mode',lines:['candidates by rule: verified, seen in 2 episodes, refuted, proven skills','new fact, into an existing one, or skip; a lock for pairs']});
+  const k4=d.box(ax,k3.b+36,aw,{kind:'human',title:'Audit · a separate session',lines:['judges a sample of up to 10 decisions on the same evidence; disagreement → rollback'],bullets:false});
+  const k5=d.box(ax,k4.b+36,aw,{title:'Commit → the next run',lines:['only `knowledge/huygens.json` and `GENERAL.md`; a refusing hook → "COMMIT REFUSED" in the log · the next run: `load_general()`'],bullets:false});
+  flowDown(d,k1,k2);flowDown(d,k2,k3);flowDown(d,k3,k4);flowDown(d,k4,k5);
+  const Y2b=Math.max(Y2,k5.b+22);
+
+  d.zone(A.x,R2,A.w,Y2b-R2,'Knowledge loop','repo','runs by itself after every run; in detail in diagram 1');
+  d.zone(B.x,R2,B.w,Y2b-R2,'Recording and broadcast','media','the recorder only records; everything else happens later');
+  d.zone(C.x,R2,C.w,Y2b-R2,'Run folder · `<runs_root>/<run>/`','files','W writes · R reads · RW both · next to it: `<run>.stream.log`, `<run>.post_run.log`; a pair adds `<pair>/pair.json`');
+  d.zone(D.x,R2,D.w,Y2b-R2,'Referee · `python -m referee`','ref','a separate process; invisible to the Player; the only judge of milestones');
+
+  /* ---------- links between zones ---------- */
+  [[cRun,mN],[cCont,mC],[cRes,mR]].forEach(([a,b],i)=>{const yy=Math.max(a.y,b.y)+20;const p=Math.min(a.b,b.b)-8;const Y=Math.min(yy,p);
+    d.link([[a.r,Y],[b.x,Y]],'spawn',i===0?'start':null,{rot:false,dy:-12});});
+  d.link([[moreB[0].x,moreB[0].cy],[ax-10,moreB[0].cy],[ax-10,cRun.cy],[ax,cRun.cy]],'spawn','× 2, slots 1 and 2',{seg:1});
+  const rK=repoB[5],rPl=repoB[1];
+  d.link([[rK.r,rK.cy],[455,rK.cy],[455,mN.y+44],[bx,mN.y+44]],'read','`load_general()` in `prepare()`',{seg:1,t:.62});
+  d.link([[rPl.r,rPl.cy],[462,rPl.cy],[462,s5.cy],[bx,s5.cy]],'read','`planning_prompt()`',{seg:1,t:.5,rot:true,dx:0});
+  d.link([[bx+bw,s3.y+26],[1338,s3.y+26],[1338,46],[2060,46],[2060,g1.y]],'call','`/ping` `/world/create` `/world/load` `/game/pause` `/game/resume` `/hud` `/baritone "sel clear"`\na pause is confirmed by polling `/referee/snapshot`',{seg:2,t:.36,dy:22,rot:false});
+  d.link([[bx+bw,s3.y+46],[1348,s3.y+46],[1348,32],[2560,32],[2560,TOP]],'spawn','Popen `launch_command` (+ `--game-dir`, `--port` for slot ≥ 2) · env `ALSOFT_CONF`',{seg:2,t:.76,dy:0,rot:false});
+  d.link([[bx+bw,s4.cy],[1324,s4.cy],[1324,18],[2690,18],[2690,rP.y+30],[rP.r,rP.y+30]],'spawn','Popen `python -m referee --run-dir <run> --port <api_port>` · restarted by `guard_referee()`',{seg:3,t:.5});
+  d.link([[mcp.r,mcp.y+34],[1895,mcp.y+34],[1895,gP.cy],[gP.x,gP.cy]],'call','HTTP `127.0.0.1:<api_port>` · Player endpoints and `/hud/log`',{seg:1});
+  d.link([[probe.cx,rP.y],[probe.cx,probe.b]],'call','`GET /referee/snapshot` · `/referee/ledger` every 5 s',{rot:false,dx:0,t:.45});
+  d.link([[bx,s2.cy],[478,s2.cy],[478,sw.cy],[sw.x,sw.cy]],'spawn','Popen `arena stream watch`',{seg:1,t:.9});
+  d.link([[bx+bw,s8.cy],[1312,s8.cy],[1312,rec.cy],[rec.r,rec.cy]],'spawn','ffmpeg per window or OBS StartRecord',{seg:1,t:.55});
+  d.link([[tLog.x,tLog.cy],[1328,tLog.cy],[1328,Y1+26],[sw.cx,Y1+26],[sw.cx,sw.y]],'read','reads `orchestrator.log` every 2 s',{seg:2,t:.5});
+  d.link([[bx+bw,s7.cy],[1343,s7.cy],[1343,tRun.cy],[tRun.x,tRun.cy]],'write',null);
+  d.link([[mcp.x,mcp.y+56],[1356,mcp.y+56],[1356,tMem.cy],[tMem.x,tMem.cy]],'write',null,{both:true});
+  d.link([[tStatus.cx,tStatus.y],[tStatus.cx,mcp.b]],'read','`wrap_up`, `quiet_min`, `run_info`',{t:.5});
+  d.label(1356,(mcp.y+56+tMem.cy)/2,'memory tools · `after_call()`','write',{rot:true});
+  d.label(1343,tRun.cy-90,'writes the run folder','write',{rot:true});
+  d.link([[rHash.x,rHash.cy],[1893,rHash.cy],[1893,tProto.cy],[tProto.r,tProto.cy]],'write','appends',{seg:1,t:.5});
+  d.link([[rP.x,rP.y+44],[1886,rP.y+44],[1886,tState.cy],[tState.r,tState.cy]],'write',null);
+  d.link([[tCtrl.r,tCtrl.cy],[1901,tCtrl.cy],[1901,rP.y+64],[rP.x,rP.y+64]],'read',null);
+  d.link([[tStrat.x,tStrat.cy],[1336,tStrat.cy],[1336,Y2b+24],[432,Y2b+24],[432,k1.cy],[k1.r,k1.cy]],'read','the retro reads `memory/` and the `episodes/` transcripts',{seg:2,t:.5});
+  d.link([[k4.x,k4.cy],[30,k4.cy],[30,rK.cy],[ax,rK.cy]],'write','commit',{seg:1,t:.5});
+  return d.fit(20);
+}
+
+/* ================================================================ 2. THE PLAYER */
+function buildPlayer(svg){
+  const d=new Dia(svg,'p');
+  const TOP=86;
+  const P1={x:30,w:540},P2={x:610,w:600},P3={x:1250,w:560},P4={x:1850,w:580},P5={x:2500,w:430};
+  const ix=P1.x+20,iw=P1.w-40;let y=TOP+64;
+  const i1=d.box(ix,y,iw,{kind:'file',title:'System prompt · `player/SYSTEM.md`',lines:[
+    'goal: grow what the base can produce (new processes, higher voltage tiers, production that keeps running); milestones mark sustained production at a tier; quests are hints; a session that stops growing may be ended',
+    'the game reaches it as it reaches a player: Baritone is asynchronous (`wait_idle`), `mine` only on targets in sight, hands within ~4.5 blocks',
+    'narrate: one short line per task, at least once a minute',
+    'the memory rule: whatever is not in memory is gone; the parts of memory and their tools: goal and steps, journal, facts with evidence, skills, places, projects; all free',
+    'a reply with a new danger or a failed action interrupts the batch of calls; while a danger lasts, only getting out, or `alerts_ack` / `alerts_mute`',
+    'one odd case is not a rule; it cannot mark its own facts verified, that happens between sessions',
+    'GregTech versions differ: trust the game over memory; keep what is verified as facts',
+    'survival only, no loopholes; the Referee logs violations']});
+  y=i1.b+14;
+  const i2=d.box(ix,y,iw,{title:'MCP server instructions',lines:['Baritone for moving, mining and building · observe with `state` · `wait_idle` after each command · the memory tools are the only memory between episodes'],bullets:false});
+  y=i2.b+14;
+  const i3=d.box(ix,y,iw,{title:'Episode prompt · `episode_prompt(n)`',lines:[
+    '"Episode n." · "Active time used: X of B minutes." (in a campaign: the budget is the session\'s; build to last)',
+    '"Milestones reached: …" from `referee_state.json`',
+    'the ruleset: pack (keepInventory, teleport to own marks) or strict',
+    '"Your memory is below: it is all you remember." Variants: a brand-new world; a new session',
+    'at the start of a session the tool changelog (once, only what is new); at the end the script-built memory card']});
+  y=i3.b+14;
+  const i4=d.box(ix,y,iw,{title:'Planning prompt · episode 0',lines:[
+    'new run, `PLANNING.md`: read the quest book and recipes; goal and steps (`now_set`), the `strategy` project (route, amounts, checkpoints, risks)',
+    'campaign, `PLANNING-SESSION.md`: the history of sessions (milestones of another ruleset not named); the memory is already sorted by the curator; review it, the inventory and marks; rewrite the plan',
+    '`ARENA_MODE=planning`: game paused; every counted tool is refused except `state`; up to `plan_min` = 30 min of active time']});
+  y=i4.b+14;
+  const i5=d.box(ix,y,iw,{title:'Tool list',lines:['53 game and lookup tools `mcp__arena__*` under pack rules; `set_mark`, `set_home`, `marks`, `teleport` exist only there (49 under strict)','plus 10 memory tools, also `mcp__arena__*` · what changed since the last session: the `player/CHANGES.md` changelog at the start of a session']});
+  const P1bot=i5.b;
+
+  const px=P2.x+20,pw=P2.w-40;let yp=TOP+64;
+  const core=d.box(px,yp,pw,{kind:'proc',title:'Player · one `claude -p` session per episode',lines:[
+    'a fresh context every episode; earlier transcripts are out of reach',
+    'model `claude-opus-5-5` by default, `--effort` optional',
+    'the game runs while it thinks; only a network outage and usage limits pause it']});
+  yp=core.b+16;
+  const flow=d.box(px,yp,pw,{title:'An episode as the prompts ask for it',bullets:false,lines:[
+    '1  memory card in the prompt: goal, summary of the last episode, how it ended, index',
+    '2  read what is needed: `memory_read("facts:power")`, `memory_search(...)`, places nearby',
+    '3  `run_info`, `state`, `marks`, `surface_map`: where it is, how much time is left',
+    '4  look up before acting: `recipes`, `uses`, `quests`, `multiblock`, `item_info`',
+    '5  act: `baritone` → `wait_idle` → `state`; hands and screens for the rest',
+    '6  a line of text per task, at least once a minute (shown on the HUD)',
+    '7  along the way: `fact_add` with what the game showed · `place_note` · `skill_add` / `skill_update` · `now_set`',
+    '8  "episode is ending" or "action limit reached": `journal_write` and `now_set`, then reply without a tool call']});
+  yp=flow.b+16;
+  const ends=d.box(px,yp,pw,{kind:'deny',title:'How an episode ends',lines:[
+    'it replies without a tool call → the orchestrator starts episode n + 1 with a new memory card',
+    'the limit of counted actions (`--episode-actions`: 150 by default, 300 in the runs since `pair-10h-1`) → counted tools are refused → it updates its memory and stops',
+    '`wrap_up` in `status.json` (budget, stall, stop, partner ended, game down) → counted tools are refused, waits return early; after 180 s the process is killed',
+    'a CLI error or a usage limit ends it; the game waits paused, the clock does not run',
+    'stopping early does not end the run; 3 near-empty episodes in a row without progress do (player_idle)']});
+  yp=ends.b+16;
+  const bud=d.box(px,yp,pw,{title:'Action budget · 150 counted calls per episode by default',lines:['`ARENA_EPISODE_ACTIONS`; the counter lives in the MCP process, so it resets every episode · each cell below is one call; the 151st counted call is refused'],bullets:false});
+  const cellsY=bud.b+8,cols=30,rowsN=5,gap=3,cw=(pw-24-(cols-1)*gap)/cols,ch=10;
+  const panel=d.box(px,bud.b,pw,{h:rowsN*(ch+gap)+16});
+  for(let i=0;i<150;i++){const c=i%cols,r=Math.floor(i/cols);el('rect',{x:px+12+c*(cw+gap),y:cellsY+r*(ch+gap),width:cw,height:ch,rx:1.5,class:'cell'},panel.g);}
+  yp=panel.b+10;
+  const hw=(pw-12)/2;
+  const cnt=d.box(px,yp,hw,{title:'Counted, 1 each',lines:['`state` `scan` `screen` `machine` `look`','`baritone` `wait` (any length) `walk_to` `move` `pickup` (one round)','`use_block` `use_item` `place_block` `place_nearby` `break_block` `select_hotbar` `trash_item`','`open_inventory` `click_slot` `spread` `click_tank` `click_button` `type_text` `transfer` `craft`','`observe` `use_tool` `wrench_mode` `set_circuit` `quest_submit` `chunk_load` load/unload `set_mark` `set_home` `teleport`']});
+  const fre=d.box(px+hw+12,yp,hw,{title:'Never counted',lines:['`wait_idle` `baritone_status` `baritone_stop` `close_screen` `respawn`','`recipes` `uses` `search_items` `item_info` `multiblock` `quests` `ore_map`','`surface_map` (its own limit: 10) `marks` `chunk_load` list','`run_info` `alerts_ack` `alerts_mute` `knowledge_list` `knowledge_read` · all 10 memory tools','the orchestrator\'s idle check counts differently: reading, looking and waiting are not "actions"']});
+  yp=Math.max(cnt.b,fre.b)+16;
+  const where=d.box(px,yp,pw,{title:'Where facts live',lines:[
+    'this world (machines, chests, where to stand) → places; what was there is written by the arena; marks live in the world save',
+    'the route → goal, steps and projects · what happened → journal',
+    'mechanics → facts with a status · what repeats → skills · what is verified → retro → general level',
+    'recipes and quests → looked up in the game each time, never copied wholesale',
+    'progress → with the Referee; the Player sees milestone names and its own quest book']});
+  yp=where.b+16;
+  const seen=d.box(px,yp,pw,{kind:'ext',title:'What others see of it',lines:['the first line of every text → the "intent" on the HUD for viewers · every call → an action line on the HUD and in the mod\'s action log · the Referee watches the world, not the Player'],bullets:false});
+  const P2bot=seen.b;
+
+  const qx=P3.x+20,qw=P3.w-40;let yq=TOP+64;
+  const pB=[
+    ['Body and surroundings',['`state`: position and facing, health, food, air, inventory (hotbar 0–8, main 9–35, armour 36–39, offhand 40), the open screen, `lookingAt` with harvest details','`scan(radius ≤ 24, filter)`: block types with a lit face in line of sight, counts and nearest coordinates; about 3 blocks in the dark']],
+    ['Maps',['`surface_map(32–256)`: land already seen, north up, with marks and veins; at most 10 looks per episode','`ore_map`: GregTech vein markers, which appear when it breaks a surface rock or an ore (within 24 blocks)','`marks` (pack rules): named marks and the last death point']],
+    ['Machines and screens',['`machine(x, y, z)`: within reach and in sight, no screen open, turns the head: status, progress, slots, tanks, energy, boiler heat, vents','`observe(x, y, z, 1–30 s)`: how the readings of a machine, cable or pipe change (min, max, average, rate); `machine` also reads pipes and cables','`screen`: every slot with its menu index and owner, the carried item, tanks, buttons']],
+    ['Recipe viewer, as in EMI / JEI',['`search_items`, `recipes(item, type, offset)`, `uses`, `item_info` (tooltip), `multiblock(controller)`','from the client\'s recipe list; no crafting-tree calculator']],
+    ['Quest book',['`quests()` chapters → `quests(chapter)` → `quests(quest)`: text, tasks, progress, rewards; hidden quests stay hidden','hints from the pack\'s authors, not orders']],
+    ['Run and memory',['`run_info`: only session, episode, active minutes used and budget, milestones reached, plus `episode_actions_left`; no rule, no countdown','`memory_read(what)`: goal, facts by topic, refuted ones, skills, places nearby, projects, journal, archive · `memory_search(query)`']],
+  ];
+  const pBoxes=pB.map(([t,l])=>{const b=d.box(qx,yq,qw,{title:t,lines:l});yq=b.b+14;return b;});
+  const alerts=d.box(qx,yq,qw,{kind:'human',title:'Arrives by itself: `alerts` in every game reply',lines:['YOU ARE DEAD (with the cause) · DROWNING · LOW HEALTH · ON FIRE · IN LAVA · LAVA NEARBY · INVENTORY FULL · SUFFOCATING · MACHINE EXPLODED · EXPLOSION NEARBY · CABLE BURNED · CABLE OVERHEATING · CABLE INSULATION MELTED','a new danger or a failed action → `INTERRUPTED`: the rest of the batch is not done; while a danger lasts, `DANGER` for everything but the way out (`baritone`, `move`, `look`, `walk_to`, `teleport`) and free calls; `alerts_ack`, `alerts_mute(kind, ≤ 10 min)`','`wait` adds BARITONE STUCK; `wait_idle` returns `stuck`, `interrupted: alerts`, `moved` from → to','silent for a minute → `note`: "write one short line"','a common failure gets a `hint`, an "instinct": what to check (reach, face, inventory); the same failure again → "repeating will not help"']});
+  const P3bot=alerts.b;
+
+  const ax=P4.x+20,aw=P4.w-40;let ya=TOP+64;
+  const aB=[
+    ['Movement · Baritone (asynchronous)','proc',['`baritone("goto x y z")`, `mine [n] <ids>` (targets in sight, about 10 blocks; stops instead of searching), `explore`, `farm`, `sel …`, `set …`','then `wait_idle(≤ 600 s)`: returns when idle, stuck for 30 s, on alerts or on `wrap_up` · `baritone_status`, `baritone_stop`','fixed by the arena: `legitMine`, the best tool from the whole inventory, never breaks machines, hulls and crafting tables for a path · every episode starts with no selection']],
+    ['Refused by the mod','deny',['`find` and `goto <block>` (they search unseen blocks) · `set legitMine` · `sel fill / replace / walls / shell / cleararea` with lava in or next to the selection','a blind `mine` is cancelled after 2 s: "no target in sight"']],
+    ['Moving by hand','step',['`walk_to(x, z)`: straight, ≤ 16 blocks; stops at a drop deeper than 3 blocks, lava, fire, a wall','`move(keys, ≤ 4 s)`: e.g. jump to swim up · `look(x, y, z | direction)` · `pickup(radius ≤ 16)` · `respawn`']],
+    ['Hands','step',['`select_hotbar`, `use_block(x, y, z, face, sneak)`, `use_item`, `place_block`, `place_nearby`, `break_block(force)`, `trash_item`','within ~4.5 blocks, on visible faces']],
+    ['Screens and crafting','step',['`open_inventory`, `click_slot(slot, button, mode: pickup | quick_move | swap | throw | pickup_all)`, `spread(slots)`, `click_tank`, `click_button`, `type_text`, `transfer(item, in | out)`, `close_screen(force)`','`craft(item, times ≤ 64)` like the viewer\'s "+" button']],
+    ['Machines and chunks','step',['`use_tool(x, y, z, side, tool, sneak)`: wrench, wire cutter, screwdriver, crowbar, soft mallet or a cover on one side of a machine, pipe or cable · `wrench_mode`','`set_circuit(x, y, z, n)`: the ghost circuit slot','`chunk_load(load | unload, radius 0–2)`: FTB Chunks, at most 25 chunks']],
+    ['Travel · pack rules only','step',['`set_mark(name)` (≤ 50), `set_home`','`teleport(mark | "death" | "spawn" | "visited" x y z | "vein" x z)`: never to a new place; every jump goes into the Referee\'s protocol']],
+    ['Quests and time','step',['`quest_submit(quest, choice)`: tick checkmarks, submit items, claim rewards','`wait(≤ 300 s)`: furnaces smelt, machines run; returns early on alerts, a stuck Baritone or `wrap_up`']],
+  ];
+  const aBoxes=aB.map(([t,k,l])=>{const b=d.box(ax,ya,aw,{kind:k,title:t,lines:l});ya=b.b+14;return b;});
+  const P4bot=aBoxes[aBoxes.length-1].b;
+
+  const Yz=Math.max(P1bot,P2bot,P3bot,P4bot)+24;
+  const pipe=d.box(P3.x,Yz+54,P4.x+P4.w-P3.x,{kind:'ext',title:'Every tool call → `mcp/arena_mcp.py` → HTTP `127.0.0.1:<api_port>` → the `arena` mod in the game client (diagram 3)',lines:['one game call at a time · JSON replies with `alerts` attached · memory and `run_info` never reach the game: the MCP server answers them from files'],bullets:false});
+  const ox=P5.x+20,ow=P5.w-40;let yo=TOP+64;
+  const oB=[
+    ['The internet','no WebFetch and WebSearch (`--tools ""`, the settings deny list)'],
+    ['Shell and file system','no Bash, PowerShell, Read, Write, Edit, Glob, Grep; memory only through its tools, with fixed fields'],
+    ['The host','a fresh `CLAUDE_CONFIG_DIR`, HOME = `<run>/player`, a system-only PATH: no CLAUDE.md, memory, settings or history of the host'],
+    ['Other agents and connectors','`--strict-mcp-config`; Task and Agent denied'],
+    ['Orchestrator and Referee endpoints','`/world/*`, `/game/*`, `/hud`, `/dev/command`, `/referee/snapshot`, `/referee/ledger` are not forwarded by the MCP server'],
+    ['Referee data','`protocol.jsonl`, `referee_state.json`, violations; only milestone names reach it'],
+    ['Sight beyond a player\'s','blocks behind walls, unseen and unloaded areas; no x-ray `find`; `mine` only on what is in sight'],
+    ['Commands and cheats','none for it; a command or the cheats flag is a violation in the protocol'],
+    ['Its own past','transcripts of earlier episodes; what survives is its memory and what the arena recorded of what it saw'],
+  ];
+  const oBoxes=oB.map(([t,l])=>{const b=d.box(ox,yo,ow,{kind:'deny',title:'✕  '+t,lines:[l],bullets:false});yo=b.b+12;return b;});
+  const P5bot=yo+10;
+
+  const Zb=Math.max(Yz,P5bot);
+  d.zone(P1.x,TOP,P1.w,Yz-TOP,'Given at the start','repo','read once per episode; nothing is mixed in later except tool replies');
+  d.zone(P2.x,TOP,P2.w,Yz-TOP,'Player','player','one session = one episode');
+  d.zone(P3.x,TOP,P3.w,Yz-TOP,'Perception','ref','what a player could see, look up or hear');
+  d.zone(P4.x,TOP,P4.w,Yz-TOP,'Actions','game','hands, feet and menus; the same limits as a player\'s');
+  d.zone(P5.x,TOP,P5.w,Zb-TOP,'Out of reach','deny','checked by `arena check-isolation` before runs');
+  d.frame(14,20,P4.x+P4.w+14-14,pipe.b+22-20,'Everything the Player can reach: its prompts and the `mcp__arena__*` tools','reach');
+
+  const SPx=585;
+  [i1,i2,i3,i4].forEach(b=>d.link([[b.r,b.cy],[SPx,b.cy]],'read',null,{noHead:true}));
+  d.link([[i5.r,i5.cy],[SPx,i5.cy],[SPx,core.cy],[core.x,core.cy]],'read','read at session start',{seg:1,t:.55});
+  d.link([[core.r,core.y+30],[pBoxes[0].x,core.y+30]],'call','call\n→ reply',{both:true,rot:false,dy:-22});
+  d.link([[core.cx+140,core.y],[core.cx+140,50],[aBoxes[0].cx,50],[aBoxes[0].cx,aBoxes[0].y]],'call','calls that act on the world',{seg:1,t:.5});
+  d.link([[qx+80,P3bot],[qx+80,pipe.y]],'call',null);
+  d.link([[ax+aw/2,P4bot],[ax+aw/2,pipe.y]],'call','through the MCP server',{rot:false});
+  d.link([[qx+qw-80,pipe.y],[qx+qw-80,alerts.b]],'event','`alerts`',{rot:false});
+  d.link([[P4.x+P4.w+14,oBoxes[2].cy],[ox,oBoxes[2].cy]],'deny','no way through',{rot:false,dy:-12});
+
+  const MB=pipe.b+90,hx=30,hdW=300,colsN=6,cgap=14;const mcw=(P4.x+P4.w-hx-hdW-cgap*colsN)/colsN;
+  const colX=i=>hx+hdW+cgap+i*(mcw+cgap);
+  const heads=['Episode 0 · planning','Episode 1','Episodes 2 … n','The session ends','Retro, after the run','Next campaign session'];
+  heads.forEach((h,i)=>d.box(colX(i),MB+64,mcw,{kind:'head',title:h,h:32,pad:9}));
+  const layers=[
+    ['Run memory · `huygens.json`','only through the memory tools; carried on',[
+      'goal and steps (`now_set`), the `strategy` project; snapshot → `strategy-initial.md`',
+      'writes facts with evidence, places, skills, the episode summary; the arena writes what was seen at machines and chests',
+      'the same; a repeated fact is refused, similar ones come back in the reply',
+      'stays in `<run>/memory/`; `arena publish` takes only `memory/*.md`, not `huygens.json`',
+      'the curator sorts it and checks it against the transcripts; the audit rolls back what is not supported',
+      'copied by `--continue-from`; sorted unless the retro did it']],
+    ['Memory card','built by a script before every episode',[
+      'changelog (if any) + card',
+      'changelog (if any) · goal and steps · summary of the last episode · its last calls · index',
+      'the same without the changelog, rebuilt every episode',
+      '—',
+      '—',
+      'from the sorted memory']],
+    ['Context window','this episode only',[
+      'the planning prompt with the card, the quest book and recipes it read',
+      'the prompt with the card, then whatever it reads from memory',
+      'empty at every start; nothing carries over',
+      'gone',
+      'separate curator and auditor sessions',
+      'empty; the prompt adds the history of earlier sessions']],
+    ['General level · `knowledge/huygens.json`','category experience only; never deleted',[
+      'loaded into memory (`load_general()`), the commit recorded as `knowledge_commit`',
+      'read like its own facts, marked "from earlier runs"',
+      'confirms or disputes them with evidence',
+      '—',
+      'the retro promotes what is verified → audit → commit',
+      'what is new or updated is pulled into memory']],
+    ['Referee record','hidden from the Player',[
+      '`run_start` (or `session_start` after a resume)',
+      '`new_item`, `quest`, `machine_first_run`, `milestone`, `death`, `heartbeat` …',
+      'milestone names reach it through the episode prompt and `run_info`',
+      '`run_end`; `summary.json`',
+      'not evidence for the curator: it judges only by the Player\'s calls',
+      '`referee_state` copied (no milestone twice); the new chain names the old one\'s last hash']],
+  ];
+  let yl=MB+64+32+14;const cellRows=[];
+  layers.forEach(([t,s,cells],li)=>{
+    const hb=d.box(hx,yl,hdW,{kind:li===4?'deny':(li===2?'step':'proc'),title:t,lines:[s],bullets:false});
+    const cb=cells.map((c,i)=>d.box(colX(i),yl,mcw,{kind:li===4?'deny':'step',lines:[c],bullets:false}));
+    const rb=Math.max(hb.b,...cb.map(b=>b.b));
+    [hb,...cb].forEach(b=>{b.g.querySelector('.bxr').setAttribute('height',rb-yl);});
+    cellRows.push(cb.map(b=>({...b,h:rb-yl,b:rb,cy:yl+(rb-yl)/2})));
+    yl=rb+22;
+  });
+  const MBb=yl+4;
+  d.zone(hx-16,MB,P4.x+P4.w-hx+32,MBb-MB,'Memory by layer','mem','what survives each boundary, left to right in time');
+  const [nRow,kcRow,cRow,kRow,rRow]=cellRows;
+  for(let i=0;i<colsN-1;i++){const a=nRow[i],b=nRow[i+1];d.link([[a.r,a.cy],[b.x,b.cy]],'write',null);}
+  for(let i=0;i<colsN-1;i++){const a=cRow[i],b=cRow[i+1];d.label((a.r+b.x)/2,a.cy,'✕','deny',{});}
+  d.link([[kRow[4].r,kRow[4].cy],[kRow[5].x,kRow[5].cy]],'write',null);
+  d.link([[kRow[0].r,kRow[0].cy],[kRow[1].x,kRow[1].cy]],'read',null);
+  for(let i=0;i<colsN-1;i++){if(i===4)continue;const a=rRow[i],b=rRow[i+1];d.link([[a.r,a.cy],[b.x,b.cy]],'event',null);}
+  d.link([[P2.x+P2.w/2,seen.b],[P2.x+P2.w/2,MB+64-4]],'write','memory tools',{both:true});
+  return d.fit(20);
+}
+
+
+/* ================================================================ 1. HUYGENS MEMORY */
+function buildMemory(svg){
+  const d=new Dia(svg,'m');
+  const TOP=86;
+  const C1={x:30,w:440},C2={x:510,w:600},C3={x:1150,w:500},C4={x:1690,w:560},C5={x:2290,w:460};
+
+  /* ---------- C1 · what the Player writes ---------- */
+  const ax=C1.x+20,aw=C1.w-40;let ya=TOP+64;
+  const tools=[
+    ['`now_set`','goal ≤ 300 chars, up to 8 next steps, up to 5 blockers; every episode starts with them'],
+    ['`journal_write`','episode summary ≤ 700 chars: what was done, what is half done (an open screen, a bucket on the cursor); one per episode, a second write replaces it'],
+    ['`fact_add` · `fact_update`','one claim ≤ 280 chars, a topic out of 15, `seen`: what the game showed · a duplicate is refused, similar ones come back in the reply · confirm / contradict / edit / retract'],
+    ['`skill_add` · `skill_update`','a routine: up to 14 steps, each naming a tool; no coordinates or item ids, true at every tier · used / failed / edit / retire'],
+    ['`place_note`','its own label for a place and how to get at it: where to stand, which face opens it'],
+    ['`project_write`','up to 8 texts ≤ 6000 chars: bill of materials, build order, route'],
+  ];
+  const tB=tools.map(([t,l])=>{const b=d.box(ax,ya,aw,{kind:'cmd',title:t,lines:[l],bullets:false});ya=b.b+10;return b;});
+  ya+=8;
+  const rd=d.box(ax,ya,aw,{kind:'ext',title:'`memory_read` · `memory_search`',lines:['on demand: goal, facts by topic, refuted ones, whole skills, places near a point, projects, journal, the archive of old notes'],bullets:false});
+  ya=rd.b+14;
+  const free=d.box(ax,ya,aw,{title:'All 10 are free',lines:['they cost no game action; time runs while it thinks'],bullets:false});
+  ya=free.b+14;
+  const noFile=d.box(ax,ya,aw,{kind:'deny',title:'It writes no files',lines:['no Write or Edit: only tool fields, so the structure cannot drift and there is no room for free-form invention'],bullets:false});
+  const C1b=noFile.b+22;
+
+  /* ---------- C2 · the run's memory file ---------- */
+  const bx=C2.x+20,bw=C2.w-40;let yb=TOP+64;
+  const parts=[
+    ['Goal and steps · `now`','goal, next ≤ 8, blockers ≤ 5, when set'],
+    ['Facts · `facts`','F-number, topic, text, status, evidence for and against, +/− counters, a `kb` link to the general level · up to 200 of its own'],
+    ['Skills · `skills`','S-number, when to use, steps, how to tell it worked, pitfalls, uses / ok, failures · candidate → proven (3 successes) → retired'],
+    ['Places · `places`','P-number, coordinates, what block is there, label and access (the Player), "last seen" with episode and minute (the arena), GONE after breaking · up to 250'],
+    ['Projects · `projects`','up to 8 named texts, `strategy` among them'],
+    ['Journal · `journal`','episode summaries; the curator folds a session into one entry'],
+    ['Archive · `memory/archive/*.md`','a campaign\'s old notes from before Huygens; read and search only'],
+    ['Bookkeeping','`tools`: when a tool appeared · `decided`, `swept_now`: the curator\'s decisions · `curated`: who sorted it'],
+  ];
+  const head=d.box(bx,yb,bw,{kind:'file',title:'Run memory · `<run>/memory/huygens.json`',lines:['one JSON file; changed only through `huygens/store.py`: fixed fields, limits, checks; the file is replaced whole (atomically)'],bullets:false});
+  yb=head.b+12;
+  const pB=parts.map(([t,l])=>{const b=d.box(bx+18,yb,bw-18,{title:t,lines:[l],bullets:false});yb=b.b+8;return b;});
+  yb+=14;
+  const stW=(bw-4*8)/5;const st=[['hypothesis','no evidence'],['observed','the Player cited what it saw'],['disputed','has evidence against'],['verified','only the curator, with a citation'],['refuted','kept so it is not learned again']];
+  const stB=st.map(([t,l],i)=>d.box(bx+i*(stW+8),yb+24,stW,{kind:i===4?'deny':(i===3?'human':'step'),title:t,lines:[l],bullets:false,h:74,pad:8}));
+  d.text(bx,yb+14,'Fact statuses','ft');
+  for(let i=0;i<3;i++)d.link([[stB[i].r,stB[i].y+22],[stB[i+1].x,stB[i+1].y+22]],'flow',null);
+  const C2b=stB[0].b+22;
+
+  /* ---------- C3 · the arena by itself ---------- */
+  const cx=C3.x+20,cw=C3.w-40;let yc=TOP+64;
+  const card=d.box(cx,yc,cw,{kind:'proc',title:'Memory card · `huygens/card.py`',lines:['built by a script before every episode and planning, not by a model','goal and steps · summary of the last episode · its last 10 game calls from the transcript ("if it broke off halfway, finish that first")','danger facts in full (the last 12) · index: facts by topic, disputed ones (up to 8) in full, skills, labelled places, projects, archive']});
+  yc=card.b+14;
+  const chg=d.box(cx,yc,cw,{kind:'file',title:'Tool changelog · `player/CHANGES.md`',lines:['written by the Developer: what was added, removed, behaves differently','once at the start of a session (planning and episode 1), only what is new since the last session (`changes_seen`); a new run: nothing']});
+  yc=chg.b+14;
+  const seenB=d.box(cx,yc,cw,{kind:'proc',title:'What was seen → places · `after_call()`',lines:['`machine`, `observe` → status, progress, energy, slots, tanks','a chest or machine screen after `use_block` → contents','`break_block` → the place is GONE · the way a person remembers what they saw without trying; thinking and writing conclusions down is still its job']});
+  yc=seenB.b+14;
+  const inst=d.box(cx,yc,cw,{kind:'proc',title:'Instincts · `huygens/instincts.py`',lines:['common failures get a `hint` field: what to check (reach, face, what is in between, a free slot, a stale mark), never a pointer into memory','the same failure a second time in an episode → "repeating will not help, change the approach"']});
+  yc=inst.b+14;
+  const toolsSeen=d.box(cx,yc,cw,{title:'When a tool appeared',lines:['from the tool list at the start of every transcript; the curator uses it to find skills a new tool made obsolete'],bullets:false});
+  const C3b=toolsSeen.b+22;
+
+  /* ---------- C4 · sleep and retro ---------- */
+  const dx=C4.x+20,dw=C4.w-40;let yd=TOP+64;
+  const ev=d.box(dx,yd,dw,{kind:'ext',title:'Evidence · `huygens/evidence.py`',lines:['every game call the Player made in the campaign and what came back, with the Player\'s words before it · cited as `run#episode.call`','memory calls and Referee data are not evidence']});
+  yd=ev.b+30;
+  const s0=d.box(dx,yd,dw,{kind:'proc',title:'A campaign session starts · sort',lines:['the curator sorts the memory unless the previous session\'s retro did; old notes are migrated first (migrate)','then `load_general()`; not active time']});
+  yd=s0.b+30;
+  const r0=d.box(dx,yd,dw,{kind:'cmd',title:'The run ended · `run.retro()`',lines:['by itself; not after interrupted / crashed, not with `--no-retro`'],bullets:false});
+  yd=r0.b+22;
+  const r1=d.box(dx,yd,dw,{kind:'proc',title:'1 · Sorting the run\'s memory',lines:['merge duplicates, settle disputes, verify or refute against the evidence, fold the journal, retire skills a new tool made obsolete']});
+  yd=r1.b+22;
+  const r2=d.box(dx,yd,dw,{kind:'proc',title:'2 · Promotion into the general level · promote',lines:['a rule picks the candidates: verified, seen in 2 different episodes, refuted, proven skills, general facts the run confirmed or disputed','each: a new general fact, into an existing one (adding its evidence), or skip "only about this world"']});
+  yd=r2.b+22;
+  const r3=d.box(dx,yd,dw,{kind:'human',title:'3 · Audit · a separate session',lines:['sees the decisions with their evidence and looks for the opposite; up to 10: refutations, merges, verifications, promotions','disagrees → the script puts it back as it was'],bullets:true});
+  yd=r3.b+22;
+  const r4=d.box(dx,yd,dw,{kind:'cmd',title:'4 · Commit',lines:['only `knowledge/huygens.json` and `GENERAL.md`; the public-repo hook refused → "COMMIT REFUSED" in the log, the files are not lost'],bullets:false});
+  flowDown(d,r0,r1);flowDown(d,r1,r2);flowDown(d,r2,r3);flowDown(d,r3,r4);
+  const C4b=r4.b+22;
+
+  /* ---------- C5 · general level ---------- */
+  const ex=C5.x+20,ew=C5.w-40;let ye=TOP+64;
+  const kb=d.box(ex,ye,ew,{kind:'file',title:'`knowledge/huygens.json` · `GENERAL.md`',lines:['facts and skills true in any world, in the same format as a run\'s memory','at db8a490: 85 facts (9 verified against transcripts), 3 skills; migrated from the markdown knowledge base (`arena kb-migrate`, b9ed537)','`GENERAL.md` is a readable copy, rewritten with every change']});
+  ye=kb.b+14;
+  const keep=d.box(ex,ye,ew,{kind:'deny',title:'Nothing is deleted',lines:['duplicates are merged with their evidence; what was wrong is marked refuted and stays'],bullets:false});
+  ye=keep.b+14;
+  const load=d.box(ex,ye,ew,{kind:'proc',title:'`load_general()` · into the Player\'s memory',lines:['a new run of category experience: everything, with a `kb` link, marked "from earlier runs"','a campaign session: only what is new or updated','category scratch: nothing']});
+  ye=load.b+14;
+  const lock=d.box(ex,ye,ew,{title:'One writer at a time',lines:['the two retros of a pair take turns (lock file `knowledge/.lock`)'],bullets:false});
+  const C5b=lock.b+22;
+
+  /* ---------- checks ---------- */
+  const Y1=Math.max(C1b,C2b,C3b,C4b,C5b);
+  const GT=Y1+70;const gx=C1.x+20,gw=C5.x+C5.w-20-gx;const gW=(gw-4*14)/5;
+  const guards=[
+    ['Queue · `huygens/review.py`','facts changed since they were reviewed; candidate duplicate pairs; topics to read whole; candidates to promote · while it is not empty, another pass (up to 3); what is left goes into the report'],
+    ['Duplicates in other words','a script finds pairs by word stems and shared ids; the model judges the meaning: merge, different, or contradicting · reads every topic whole · decisions are remembered, a pair is never asked twice'],
+    ['Citation check · `supports()`','"verified" and "refuted" are accepted only if the cited call exists and contains what is quoted (at least half of its words, numbers too)'],
+    ['Audit with rollback','a second model sees the same evidence and not the first one\'s reasoning; what it rejects goes back as it was, a merge of merges keeps all its sources'],
+    ['Reports','`<run>/curator/`: session transcripts, memory snapshots before, audit files, `report-*.md` · one line per step in `orchestrator.log`'],
+  ];
+  const gB=guards.map(([t,l],i)=>d.box(gx+i*(gW+14),GT+64,gW,{title:t,lines:[l],bullets:false}));
+  const GB=Math.max(...gB.map(b=>b.b))+22;
+
+  /* ---------- zones ---------- */
+  d.zone(C1.x,TOP,C1.w,Y1-TOP,'The Player writes','player','only with the memory tools; it can write at any moment of an episode');
+  d.zone(C2.x,TOP,C2.w,Y1-TOP,'Run memory','files','carried between episodes and campaign sessions');
+  d.zone(C3.x,TOP,C3.w,Y1-TOP,'The arena by itself','orch','scripts: no model and no effort of the Player');
+  d.zone(C4.x,TOP,C4.w,Y1-TOP,'Sleep and retro','ref','isolated sessions with the MCP `huygens/curator_mcp.py`; started by the orchestrator');
+  d.zone(C5.x,TOP,C5.w,Y1-TOP,'General level','repo','in the repository; for all future runs with experience');
+  d.zone(C1.x,GT,C5.x+C5.w-C1.x,GB-GT,'Nothing missed, nothing made up','deny','all of this is done by a script, not a model, and none of the checks depends on the curator being honest');
+
+  /* ---------- links ---------- */
+  const X12=(C1.x+C1.w+C2.x)/2;
+  d.link([[tB[2].r,tB[2].cy],[X12,tB[2].cy],[X12,pB[1].cy],[pB[1].x,pB[1].cy]],'write','fields and checks',{seg:1,t:.5});
+  d.link([[pB[0].x,pB[0].cy+6],[X12+12,pB[0].cy+6],[X12+12,rd.cy],[rd.r,rd.cy]],'read','on demand',{seg:1,t:.7});
+  const X23=(C2.x+C2.w+C3.x)/2;
+  d.link([[head.r,head.y+24],[X23,head.y+24],[X23,card.cy],[card.x,card.cy]],'read','builds',{seg:1,t:.5});
+  d.link([[seenB.x,seenB.cy],[X23+10,seenB.cy],[X23+10,pB[3].cy],[pB[3].r,pB[3].cy]],'write','what it saw',{seg:1,t:.5});
+  d.link([[card.cx,card.y],[card.cx,50],[C1.x+C1.w/2,50],[C1.x+C1.w/2,TOP]],'event','into every episode prompt',{seg:1,t:.5});
+  const X34=(C3.x+C3.w+C4.x)/2;
+  d.link([[s0.x,s0.cy],[X34,s0.cy],[X34,head.y+46],[head.r,head.y+46]],'write','sorts',{seg:1,t:.3,both:true});
+  d.link([[r1.x,r1.cy],[X34+12,r1.cy],[X34+12,pB[1].cy+8],[pB[1].r,pB[1].cy+8]],'write',null,{both:true});
+  d.link([[ev.cx,ev.b],[ev.cx,s0.y]],'read','evidence',{rot:false,dx:60});
+  const X45=(C4.x+C4.w+C5.x)/2;
+  d.link([[r2.r,r2.cy],[X45,r2.cy],[X45,kb.cy],[kb.x,kb.cy]],'write','promote',{seg:1,t:.4});
+  d.link([[load.x,load.cy],[X45+12,load.cy],[X45+12,Y1+30],[bx+bw-60,Y1+30],[bx+bw-60,stB[4].b]],'read','`load_general()`',{seg:2,t:.5});
+  d.link([[r4.r,r4.cy],[X45-12,r4.cy],[X45-12,keep.cy],[keep.x,keep.cy]],'write','commit',{seg:1,t:.6});
+  return d.fit(20);
+}
+
+/* ================================================================ pan / zoom */
+function panZoom(vp,svg,dim){
+  const W=dim.W,H=dim.H;let vb={x:0,y:0,w:W,h:H},touched=false;
+  const pts=new Map();const pct=vp.querySelector('[data-pct]');
+  const size=()=>{const r=vp.getBoundingClientRect();return {w:r.width||1,h:r.height||1,l:r.left,t:r.top};};
+  const u=()=>vb.w/size().w;
+  function apply(){svg.setAttribute('viewBox',`${vb.x.toFixed(1)} ${vb.y.toFixed(1)} ${vb.w.toFixed(1)} ${vb.h.toFixed(1)}`);if(pct)pct.textContent=Math.round(100/u())+'%';}
+  function fit(){const s=size();const k=Math.max(W/s.w,H/s.h)*1.02;vb={w:s.w*k,h:s.h*k,x:(W-s.w*k)/2,y:(H-s.h*k)/2};apply();}
+  function setU(k,px,py){const s=size();if(px==null){px=s.w/2;py=s.h/2;}const ux=vb.x+px*vb.w/s.w,uy=vb.y+py*vb.h/s.h;const maxK=Math.max(W/s.w,H/s.h)*1.5;k=Math.min(maxK,Math.max(0.3,k));vb.w=s.w*k;vb.h=s.h*k;vb.x=ux-px*k;vb.y=uy-py*k;apply();}
+  const zoom=(f,px,py)=>{touched=true;setU(u()/f,px,py);};
+  vp.addEventListener('pointerdown',e=>{if(e.target.closest('.ctrl'))return;vp.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});vp.classList.add('dragging');});
+  vp.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const prev=pts.get(e.pointerId),cur={x:e.clientX,y:e.clientY};
+    if(pts.size===1){const k=u();vb.x-=(cur.x-prev.x)*k;vb.y-=(cur.y-prev.y)*k;touched=true;apply();}
+    else if(pts.size===2){const o=[...pts.entries()].find(([id])=>id!==e.pointerId)[1];const d0=Math.hypot(prev.x-o.x,prev.y-o.y),d1=Math.hypot(cur.x-o.x,cur.y-o.y);const s=size();if(d0>0)zoom(d1/d0,(cur.x+o.x)/2-s.l,(cur.y+o.y)/2-s.t);}
+    pts.set(e.pointerId,cur);});
+  const up=e=>{pts.delete(e.pointerId);if(!pts.size)vp.classList.remove('dragging');};
+  vp.addEventListener('pointerup',up);vp.addEventListener('pointercancel',up);
+  vp.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const s=size();zoom(Math.exp(-e.deltaY*0.0022),e.clientX-s.l,e.clientY-s.t);},{passive:false});
+  vp.addEventListener('dblclick',e=>{if(e.target.closest('.ctrl'))return;const s=size();zoom(1.8,e.clientX-s.l,e.clientY-s.t);});
+  vp.addEventListener('keydown',e=>{const k=u(),st=80*k;
+    if(e.key==='+'||e.key==='=')zoom(1.25);else if(e.key==='-'||e.key==='_')zoom(0.8);
+    else if(e.key==='ArrowLeft'){vb.x-=st;apply();}else if(e.key==='ArrowRight'){vb.x+=st;apply();}
+    else if(e.key==='ArrowUp'){vb.y-=st;apply();}else if(e.key==='ArrowDown'){vb.y+=st;apply();}
+    else if(e.key==='0'){touched=false;fit();}else return;e.preventDefault();});
+  vp.querySelectorAll('[data-z]').forEach(b=>b.addEventListener('click',()=>{const z=b.dataset.z;
+    if(z==='in')zoom(1.35);else if(z==='out')zoom(1/1.35);else if(z==='fit'){touched=false;fit();}
+    else if(z==='one'){touched=true;setU(1);}
+    else if(z==='fs'){try{const p=document.fullscreenElement?document.exitFullscreen():vp.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}catch(_){}}}));
+  let last=size();
+  new ResizeObserver(()=>{const s=size();if(!touched){fit();}else{const k=vb.w/last.w,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2;vb.w=s.w*k;vb.h=s.h*k;vb.x=cx-vb.w/2;vb.y=cy-vb.h/2;apply();}last=s;}).observe(vp);
+  fit();
+}
+
+/* ================================================================ legend */
+function legend(){
+  const items=[['flow','sequence'],['call','call or HTTP request'],['spawn','starts a process'],['write','writes a file'],['read','reads a file (arrow towards the reader)'],['event','stream, poll or signal'],['deny','blocked']];
+  const zones=[['--z-op','operator'],['--z-orch','orchestrator / the arena by itself'],['--z-player','Player'],['--z-game','game'],['--z-ref','Referee / perception / sleep and retro'],['--z-files','run folder / run memory'],['--z-media','recording'],['--z-repo','repository / general level'],['--z-deny','forbidden / checks']];
+  document.querySelectorAll('[data-legend]').forEach(host=>{
+    items.forEach(([k,t])=>{const s=document.createElement('span');s.innerHTML=`<svg viewBox="0 0 38 12" aria-hidden="true"><line x1="1" y1="6" x2="29" y2="6" class="ln ln-${k}"/><path d="M28,1.5 L37,6 L28,10.5 Z" class="mk-${k}"/></svg>${t}`;host.appendChild(s);});
+    zones.forEach(([v,t])=>{const s=document.createElement('span');s.innerHTML=`<i class="sw" style="background:var(${v})"></i>${t}`;host.appendChild(s);});
+  });
+}
+
+function start(){
+  legend();
+  const m=buildMemory(document.getElementById('svg-m'));
+  panZoom(document.getElementById('vp-m'),document.getElementById('svg-m'),m);
+  const h=buildHarness(document.getElementById('svg-h'));
+  panZoom(document.getElementById('vp-h'),document.getElementById('svg-h'),h);
+  const p=buildPlayer(document.getElementById('svg-p'));
+  panZoom(document.getElementById('vp-p'),document.getElementById('svg-p'),p);
+}
+const fontsReady=(document.fonts&&document.fonts.load)?Promise.all(['12px "IBM Plex Sans"','600 13px "IBM Plex Sans"','12px "IBM Plex Mono"','600 16px "Exo 2"'].map(f=>document.fonts.load(f,'Aa').catch(()=>{}))):Promise.resolve();
+let started=false;const go=()=>{if(started)return;started=true;try{start();}catch(e){console.error(e);}};
+Promise.race([fontsReady,new Promise(r=>setTimeout(r,1800))]).then(go);
+})();
+</script>
+

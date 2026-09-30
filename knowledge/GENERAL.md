@@ -1,11 +1,10 @@
 # General knowledge (generated from huygens.json; do not edit by hand)
 
-90 facts, 0 refuted, 3 skills. Statuses: verified = checked against the Players' own tool calls; observed = seen in play, not checked; refuted = shown wrong (kept so it is not learned again).
+85 facts, 0 refuted, 3 skills. Statuses: verified = checked against the Players' own tool calls; observed = seen in play, not checked; refuted = shown wrong (kept so it is not learned again).
 
 ## tools
 F10 [tools, VERIFIED +1/-0] `set_circuit x y z N` sets a machine's programmed (ghost) circuit without opening it; N=0 clears it ("circuit":"none").
 F11 [tools, observed +1/-0] Keep 3-5 free inventory slots: with all 36 used, mined blocks and drops (incl. a broken machine's drop) stay on the ground or are lost, and tools/crafts get interrupted.
-F12 [tools, observed +1/-0] Every tool call counts toward the per-episode action budget (~300-400), including each parallel call and click_slot; results report actionsLeft. Use long waits (1 call) while machines or mining run.
 F15 [tools, observed +1/-0] keepInventory is on (a death costs no items) and `teleport` reaches own marks: home/set_mark marks, last death point, world spawn, places stood on, and mapped veins. New places are reached on foot.
 F21 [tools, observed +1/-0] place_block with sneak=true places the held block against a chest/machine without opening it, and works where use_block says "far side". A wandering trader or dropped item in the cell blocks placement.
 F24 [tools, observed +1/-0] Pickup radius is small (~1-5 blocks): walk onto drops, or use `pickup` nearby.
@@ -102,11 +101,6 @@ F61 [quests, observed +1/-0] Paper route: Journey to the Nether (7CAD6FF241A827F
 F62 [quests, observed +1/-0] Steam/LV quest rewards (per KB): Rubber saplings 5193DD03C0742548 -> 8 saplings; Sticky Resin 3144DC68B266730C hold 32 -> 24 redstone; Steam Extractor 1436DB89E21264F3 -> 64 resin; Steam alloy smelter 48AED37B4E20A99A -> 8 bronze plates; High Pressure -> 12 iron/WI/steel.
 F63 [quests, observed +1/-0] LV quest rewards (per KB): LV Assembler (hold it) -> 4 circuits + LV hull; LV Bender 10ECB471A77F5136 -> 4 steel plates; Electronics #4 4B979482EF026BFF hold 2 circuits + hull (claim before placing); Sapphire quest checkbox -> 12 green sapphire ore; Aluminium Dust -> 7 Al dust.
 F64 [quests, observed +1/-0] No quest rewards aluminium ingots, voltage coils, energy hatches or heating coils (short-24h-1-4 search).
-## time
-F13 [time, observed +1/-0] Episodes that do almost nothing (a handful of actions, or pure waiting) get the run ended as player_idle/stalled — happened 3 times. When blocked, still do real world work (mine, make steel, build power, explore).
-F88 [time, observed +1/-0] Milestones: an LV steam turbine running on a boiler and filling its buffer counted as M2; hulls/parts alone never counted. M1 counted from steam machine recipes (steam furnace, alloy smelter, compressor).
-F89 [time, observed +1/-0] Past pace (active min): best run M1 ~98, steel ~206, coke oven ~240, M2 ~398. With a written bill of materials a later session ran ~2x faster than planned (bender 104, EBF formed 497).
-F95 [time, observed +2/-0] The world advances only while the player is active: furnaces, PBF and other machines made little progress between episodes, even in a chunk-loaded base (chunk_load is meant to keep an area running while you are away).
 
 ## refuted
 none

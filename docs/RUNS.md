@@ -22,14 +22,14 @@ of session 1). The one exception is `short-24h-1`, whose second campaign session
 **Campaign sessions.** The budget of a long run is each session's budget: a session starts at zero active time with
 its own planning episode (the game paused), in which the Player reviews its notes, inventory and marks, sees what
 earlier sessions reached, and writes the plan for this session. A session ends as stalled under the stall rule of
-[RULES.md](RULES.md): a long stretch without growth of what the base produces, confirmed by the stall judge. A
+[RULES.md](RULES.md#budget): a long stretch without growth of what the base produces, confirmed by the stall judge. A
 session keeps its predecessor's milestone ruleset and stall settings unless the command line gives others
 (`--milestones`, `--stall-on`, `--stall-min`, `--stall-judge`); the quest rule of `short-24h-1-7` (a quest every
 180 active minutes) is gone, and a session continued from it stalls on production.
 
-**Knowledge.** The knowledge base (`knowledge/`) is universal: no coordinates or anything specific to one world. A
-campaign's own memory (coordinates, base layout, where things are) lives in its runs' notes, which a continuing
-session inherits.
+**Knowledge.** The general level of memory (`knowledge/huygens.json`) is universal: no coordinates, nothing specific
+to one world, and nothing about how runs are judged. A campaign's own memory (coordinates, base layout, where things
+are) lives in its runs' memory (`memory/huygens.json`), which a continuing session inherits.
 
 ## Registry
 

@@ -59,8 +59,11 @@ def check_isolation(cfg, model: str) -> bool:
     return ok
 
 
+# The Player's memory: notes (runs before Huygens) or the Huygens store with its archived notes, plus what the curator
+# and the auditor reported (the evidence that the retro was honest). Curator transcripts and snapshots are left out.
 PUBLISH_FILES = ["run.json", "summary.json", "protocol.jsonl", "orchestrator.log", "actions.jsonl", "episodes/*.jsonl",
-                 "memory/*.md", "judge/dossier-*.md", "judge/verdict-*.json"]
+                 "memory/*.md", "memory/huygens.json", "memory/archive/*.md", "curator/report-*.md",
+                 "curator/audit-*.json", "judge/dossier-*.md", "judge/verdict-*.json"]
 
 
 def deploy(cfg, build_only: bool = False):

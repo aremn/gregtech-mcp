@@ -8,7 +8,9 @@ For each decision:
    - **verified**: do the cited calls show the claim itself, not just something near it? A general rule needs more than one case that happens to fit; look for a case against it.
    - **refuted**: do the calls show the claim is false, and not only that the situation was different?
    - **merge**: do the merged facts really say the same thing? Did the merged text keep what each of them said, without adding or losing a condition?
-   - **new verified or refuted** (promoted): the same, plus: is it true in any world, not only in this one?
+   - **new verified or refuted** (promoted): the same, plus two questions.
+     - Is it true in any world, not only in this one?
+     - Is it knowledge of the game, rather than of how runs are judged? Reject anything about the referee, milestones as a score, quest timers, action budgets or active time, or a way to satisfy them without playing better (e.g. closing quests to reset a clock, taking a working machine apart to close a quest). Reject it even when the evidence shows it is true.
 3. Call `audit_verdict(n, agree, why)`. Agree only when the evidence carries the decision. When in doubt, disagree: an unsupported "verified" does more harm than a missing one.
 
 Judge every item, then reply with one line: how many you agreed with and how many you rejected.

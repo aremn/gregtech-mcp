@@ -1,10 +1,13 @@
 # Architecture
 
+The same in pictures: [diagrams/arena-schemes.html](diagrams/arena-schemes.html) (Russian:
+[arena-schemes.ru.html](diagrams/arena-schemes.ru.html)), a single HTML file to download and open in a browser.
+
 ## Components
 
 ```
 Operator (Claude Code, full tools)            Referee (python -m referee)
-   │ python -m arena run start                   │ polls /referee/* every few s
+   │ python -m arena run --id <run> ...          │ polls /referee/snapshot every 5 s
    ▼                                              │ hash-chained protocol.jsonl
 Orchestrator (python -m arena) ──────────────────┤
    │ launches game via arena.local.json           │
@@ -12,8 +15,8 @@ Orchestrator (python -m arena) ────────────────�
    │ spawns Player episodes             Game client + integrated server
    ▼                                     └ mod `arena` (127.0.0.1)
 Player (headless Claude Code)                  /state /baritone ...   ← player senses & hands
-   │ MCP stdio                                  /world/* /game/*       ← orchestrator only
-   ▼                                            /referee/*             ← referee only
+   │ MCP stdio                                  /world/* /game/* /hud  ← orchestrator only
+   ▼                                            /referee/*             ← referee (and pause checks)
 mcp/arena_mcp.py ── exposes only player endpoints + memory (huygens/)/recipes/quests
 ```
 
@@ -33,6 +36,7 @@ a headless Claude Code process with:
 | `CLAUDE_CONFIG_DIR=<run>/claude-config` | Fresh config: no host memory, no host CLAUDE.md, no history |
 | cwd `<runs_root>/<run>/player`, outside the user profile | No CLAUDE.md files are discovered from parent directories |
 | `CLAUDE_CODE_OAUTH_TOKEN` from `local/` | Auth without touching the host's config dir |
+| `HOME` = `USERPROFILE` = the Player's cwd; `PATH` = Windows system folders; other variables only from a short list (system, proxy) | Nothing of the host's profile or tools reaches the process |
 
 Everything the Player can do goes through `mcp/arena_mcp.py`, which forwards only the
 player endpoints of the mod. Those endpoints act like a player: slot clicks, use/attack,
@@ -42,8 +46,14 @@ circuit, and FTB Chunks force-loading; the Referee logs teleports and deletions.
 endpoints exist in the same mod but are not reachable through MCP.
 
 A pre-run smoke test (`python -m arena check-isolation`) asks a Player session to list its
-tools and quote its instructions; the run refuses to start if anything beyond `mcp__arena__*`
-shows up.
+tools and quote its instructions; it prints `ISOLATION FAIL` if anything beyond `mcp__arena__*`
+shows up, and the Operator does not start a run then (the orchestrator itself does not run the check).
+
+**Interrupts.** A reply that brings a new danger alert (death, lava, fire, low health, drowning, suffocating, an
+explosion, a burning cable) or a failed action cuts the batch: the rest of the calls the Player sent in that turn is
+refused with `INTERRUPTED`. While a danger lasts, counted game calls are refused with `DANGER` except the ones that
+get the Player out (`baritone`, `move`, `look`, `walk_to`, `teleport`); free calls such as `baritone_stop` and
+`respawn` always work. `alerts_ack` accepts the current dangers, `alerts_mute` silences one kind for up to 10 minutes.
 
 **The Operator has full tools and is not trusted to be honest; it is made accountable.**
 - The protocol records the repo commit; a dirty working tree marks the run unofficial.
@@ -61,8 +71,10 @@ shows up.
 GregTech does not fit into a context window. Instead of relying on automatic compaction,
 a run is split into **episodes**: each is a fresh Player session that starts from its
 memory and must leave it updated. An episode ends when the Player yields or runs out of game actions (the MCP
-server counts them: `--episode-actions`, 150 by default; lookups, memory tools, `wait_idle`, `close_screen` and
-`respawn` are free), or when the orchestrator asks it to wrap up (budget, stall, operator stop). The Orchestrator then
+server counts them: `--episode-actions`, 150 by default, 300 in the published runs since `pair-10h-1`; recipe and
+quest lookups, the maps, memory tools, `run_info`, `wait_idle`, `baritone_stop`, `close_screen`, `respawn` and the
+alert tools are free), or when the orchestrator asks it to wrap up (budget, stall, operator stop, the partner run
+ended, the game is down); a Player that does not stop within 3 minutes of that is ended. The orchestrator then
 starts the next one with the remaining budget. Losing everything not kept in memory is the design, not an
 accident: it forces the Player to keep real memory.
 
@@ -87,7 +99,8 @@ it next to the final memory to compare the plan with what happened.
 
 `memory_read` and `memory_search` read any of it. Every episode (and planning) opens with a **memory card** built by a
 script (`huygens/card.py`), not by a model: the goal and next steps, the last journal entry, the last game calls of
-the previous episode from its transcript, and an index of the rest (disputed facts in full). Failed calls that
+the previous episode from its transcript, and an index of the rest: up to 8 disputed facts in full, and the danger
+facts in full (the last 12), so what hurt the Player is remembered without looking it up. Failed calls that
 Players hit again and again get an **instinct** hint (`huygens/instincts.py`): what to check, never a pointer into
 memory; a failure repeated in one episode is pointed out.
 
@@ -133,8 +146,9 @@ per step. Curator time is not active time.
 **Parallel pairs.** `arena pair --id <pair> ...` plays two runs at once on one machine, each in its own copy of
 the game instance ("slot": directory, API port, window corner in `arena.local.json`), with the same settings and
 knowledge base and different random seeds. Each ends on its own (budget, idle Player, stall); an operator stop
-or a crash of one run also stops the other, in a way that still lets its Player bring its memory up to date. One retro then reads both runs' memory (prefixed with the run id)
-and is told they were parallel, so it can compare them and keep the best of each.
+or a crash of one run also stops the other, in a way that still lets its Player bring its memory up to date. Each run's retro then
+promotes from its own memory into the general level, one after the other (a lock, `knowledge/.lock`), so what both
+runs verified is merged there as one fact with the evidence of both.
 
 **Sessions.** `arena run --id <run> --resume [--budget-min N]` continues an ended run as a new session: the same
 world, memory and protocol (the Referee writes `session_start` and the hash chain goes on), active time and episode
@@ -157,15 +171,17 @@ Claude Code session and resumed with a question, in that episode's own context (
 every tool call is refused). The Player can tell what got in its way while it still remembers it; used to find tool
 problems after a session. Answers are kept next to the episodes.
 
-**Video.** The orchestrator only records: one file per client launch plus the game sound, listed in
-`<run>.segments.json` next to the videos. Adding the sound, joining the segments, voice-over, subtitles and cutting
+**Video.** The orchestrator only records: with ffmpeg, one file per client launch plus the game sound, listed in
+`<run>.segments.json` next to the videos; with `"backend": "obs"`, the local OBS records one file per session with
+the sound in it. Adding the sound, joining the segments, voice-over, subtitles and cutting
 into parts (at most 8 hours, at least 1) happen in a separate pipeline started after the run
 (`post_run` in `arena.local.json`), so it never holds up the next session.
 
 **Broadcast.** With an `obs` section in `arena.local.json` (obs-websocket of a local OBS), `arena stream setup`
 builds two scenes: the game window only, and a card that says why the game is not shown. The orchestrator starts
-`arena stream watch <run>` next to each run, which follows the orchestrator log and switches between them
-(an episode is running, or: loading, planning, between episodes, network, usage limit, session over). The game plays
+`arena stream watch <run>` next to each run, which follows the orchestrator log every 2 s and switches between them
+(the game while an episode runs or the client starts; a card for loading the world, sorting the memory, planning,
+waiting for the network, a usage limit, the session over; none between episodes, which follow each other at once). The game plays
 its sound into an output device nobody listens to (`soundDevice` in the instance's `options.txt`), which OBS
 captures; with `"audio": false` in the recording settings the local recording then has no sound.
 
@@ -190,8 +206,11 @@ from the pack authors, not as orders.
 
 ## Budget and scoring
 
-- Budget: **2 hours of active time** per run for now (5 hours planned), capped by `max_budget_min` in the machine-local config. Time spent waiting on subscription rate
-  limits or a crashed client is excluded; the game is paused during such waits.
+The rules (budget, stall, score) are in [RULES.md](RULES.md); this is how the orchestrator applies them.
+
+- Active time is counted per episode: `--budget-min` (120 by default), capped by `max_budget_min` in the
+  machine-local config. Time spent waiting on usage limits, the network or a crashed client is excluded; the game is
+  paused during such waits.
 - The game is **not** paused while the Player thinks: like a human, thinking costs game time.
 - Early stop (docs/RULES.md): what the stall rule counts does not grow for `--stall-min` active minutes. With
   `--stall-on production` (default with milestones v2, 300 min) that is the Referee's `growth_events`; with `progress`
@@ -209,15 +228,22 @@ from the pack authors, not as orders.
   budget and milestones) carries nothing about the stall rule; the orchestrator keeps that in `operator_status.json`,
   which the MCP server never reads. The orchestrator log gets a line for every quest completed and for what counted as
   growth.
+- End reasons in `summary.json`: `budget`, `stalled` (with `stall_judge`: the verdict and its dossier), `player_idle`
+  (3 near-empty episodes in a row without progress), `player_failing` (3 sessions in a row that failed without a single
+  call), `network_down` (the Claude API unreachable for 12 hours), `operator_stop` (`arena stop`), `partner_ended` (the
+  parallel run was stopped or crashed), `interrupted` (Ctrl+C or a closed console) and `crashed`. Every end but
+  `interrupted` and `crashed` is followed by the retro (unless `--no-retro`).
 - Score: the furthest milestone reached within budget, plus active time to each milestone.
 
 ## Referee
 
-The Referee reads authoritative server-side state through the mod's `/referee/*`
-endpoints and awards milestones defined in `docs/RULES.md`. It never exposes anything to the Player.
+The Referee (`python -m referee --run-dir <run> --port <api_port>`, started by the orchestrator and restarted if it
+dies) reads authoritative server-side state every 5 seconds through the mod's `/referee/*` endpoints and awards the
+milestones of the run's ruleset (tables in [RULES.md](RULES.md)). It never exposes anything to the Player.
 
-- `GET /referee/snapshot`: inventory, game mode, difficulty, cheats flag, command usage, quest progress, GregTech
-  machines running a recipe near the player, teleports and deletions.
+- `GET /referee/snapshot`: world, difficulty, cheats flag, keepInventory, every command executed, the teleport and
+  deletion log, and for the player its game mode, position, deaths, inventory, completed quests and the GregTech
+  machines running a recipe within 4 chunks (with what lies in their outputs).
 - `GET /referee/ledger?since=<seq>`: the **production ledger**, events the mod collects on the server thread in a ring
   buffer (50,000 events, a `boot` id per world load, a count of `dropped` events): `recipe` (a mixin at the head of
   GregTech's `RecipeLogic#onRecipeFinish`, the path every machine takes: machine, position, recipe, kind
@@ -226,12 +252,18 @@ endpoints and awards milestones defined in `docs/RULES.md`. It never exposes any
   craft that only reshapes one material) and `smelt` (taking items out of a furnace). Polling it is not written into
   the action log.
 
-The Referee keeps only aggregates of the ledger in `referee_state.json` (`referee/production.py`; they carry over a
-campaign's sessions): recipes and items produced for the first time, counts of produced items, processing time per
-tier per minute of game time for the last hour, the tier frontier. It computes both milestone rulesets: v1 from the
-snapshot, v2 from the ledger; the run's own (`run.json` `milestones`) writes `milestone`, the other one
-`milestone_shadow`, and a session that changes the ruleset swaps them so nothing is awarded twice. Protocol records
-beyond milestones: `recipe_first`, `produced_first`, `production` (per heartbeat: recipes and minutes per tier, for
-generators and by hand, per machine type), `ledger_gap` (buffer overflow, a restarted client, or machines running with
-no finished recipe arriving: the hook is broken), `quest`, `judge` (the stall judge's verdicts, copied from
-`<run>/judge/` so that the protocol keeps a single writer), `run_start`/`session_start`/`run_end` with the ruleset.
+The Referee keeps only aggregates of the ledger in `referee_state.json` (`referee/production.py`): recipes and items
+produced for the first time, counts of produced items, processing time per tier per minute of game time for the last
+hour, the tier frontier. It computes both milestone rulesets: v1 (`referee/milestones.json`) from the snapshot, v2
+(`referee/milestones_v2.json`) from the ledger; the run's own (`run.json` `milestones`) writes `milestone`, the other
+one `milestone_shadow`, and a session that changes the ruleset swaps them so nothing is awarded twice.
+
+Its protocol, `protocol.jsonl`, has one JSON line per event, each carrying the SHA-256 of the previous line
+(`arena verify <protocol.jsonl>` checks the chain): `run_start`, `session_start` (a `--resume`d run; both with the
+milestone ruleset), `milestone`, `milestone_shadow`, `quest`, `new_item`, `machine_first_run`, `recipe_first`,
+`produced_first`, `production` (per heartbeat: recipes and minutes per tier, for generators and by hand, per machine
+type), `ledger_gap` (buffer overflow, a restarted client, or machines running with no finished recipe arriving: the
+hook is broken), `judge` (the stall judge's verdicts, copied from `<run>/judge/` so that the protocol keeps a single
+writer), `death`, `teleport`, `trash`, `violation`, `heartbeat` (every minute), `world_unreachable` /
+`world_reachable`, `run_end`. Its working state (`referee_state.json`) feeds the stall rule (`progress_events`,
+`growth_events`) and is carried into the next campaign session, so a milestone is not awarded twice.
