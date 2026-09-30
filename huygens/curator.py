@@ -264,9 +264,9 @@ def _promote(cfg, run_id: str, model: str, log) -> str:
 def migrate_kb(cfg, model: str, log=print) -> str:
     """The old markdown knowledge base becomes the general level, checked against every run's transcripts."""
     kb_dir = general.KB_DIR
-    if general.exists() and general.general().data["facts"]:
-        raise SystemExit("the general level exists already")
-    kb = general.general()
+    if general.general().data.get("markdown_migrated"):
+        raise SystemExit("the markdown knowledge base is in the general level already")
+    kb = general.general()  # retros may have filled it already: the queue merges what repeats
     kb.data.update({"swept_now": [], "session_where": "kb-migrate#curator"})
     kb.save()
     runs = sorted(p for p in cfg.runs_root.iterdir() if (p / "episodes").exists() and any((p / "episodes").glob("ep-*")))
@@ -280,6 +280,8 @@ def migrate_kb(cfg, model: str, log=print) -> str:
     texts, left = s.passes("migrate-kb", kb_dir, runs, prompt, MIGRATE_MIN, {"ARENA_KNOWLEDGE_DIR": str(kb_dir)})
     audit = s.audit(kb_dir, before, runs)
     kb = general.general()
+    kb.data["markdown_migrated"] = True
+    kb.save()
     general.write_readable(kb)
     commit = general.commit("chore(knowledge): the markdown knowledge base becomes the general level of memory")
     body = f"Left {left}. Audit: {audit}\nGeneral level: {_stats(kb)}\nCommit: {commit}\n\n" + "\n\n".join(texts)

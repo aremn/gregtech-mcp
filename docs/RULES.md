@@ -7,7 +7,7 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
 - Pinned versions, published with each run: modpack, Forge, GTCEu, Baritone, arena commit, model.
 - New world. The seed is announced beforehand or drawn randomly and published. Empty inventory.
 - Difficulty: v1 peaceful (focus on tech), v2 normal.
-- Categories: **from scratch** (its own run memory only) and **with experience** (plus the knowledge base at a recorded commit).
+- Categories: **from scratch** (its own run memory only) and **with experience** (plus the general level of memory, what earlier runs verified, at a recorded commit).
 - Rulesets (`--rules`, recorded in `run.json` and the protocol; results of different rulesets are not compared):
   - **pack** (default since short-24h-1): what the pack's author allows in the quest book ("Feel free to also use
     /keepInventory, /sethome, and abuse minimap teleport"), limited to the player's own marks: keepInventory is on;

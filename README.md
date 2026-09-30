@@ -27,7 +27,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Rules: [docs/RULES.md](do
 | `referee/` | Referee process and its read-only in-game probe |
 | `arena/` | Run orchestration (`python -m arena ...`) |
 | `docs/` | Architecture, rules, prompts, human-input log |
-| `knowledge/` | Cross-run knowledge base (category "with experience") |
+| `knowledge/` | The general level of the Player's memory: facts and skills from earlier runs (category "with experience") |
 | `runs/` | Published runs: sanitised action logs, referee protocol, report |
 
 ## Setup

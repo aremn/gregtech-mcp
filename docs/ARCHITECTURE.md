@@ -68,7 +68,7 @@ accident: it forces the Player to keep real memory.
 
 Before the first episode, a **planning episode** (episode 0, `--plan-min`, default 30) lets the Player prepare the
 way a person does before a session: with the game paused and game actions refused, it reads the quest book, the
-recipe viewer and (with experience) the knowledge base, and writes its goal, next steps and a `strategy` project into
+recipe viewer and (with experience) what earlier runs verified, and writes its goal, next steps and a `strategy` project into
 memory. Its time counts as active time. The orchestrator keeps a copy as `<run>/strategy-initial.md`; the retro reads
 it next to the final memory to compare the plan with what happened.
 
@@ -96,17 +96,39 @@ change set: tools added or removed, behaviour that changed, in the Player's term
 tells the Player the entries since its previous session once, in the planning prompt and the first episode;
 `run.json` records the last entry told (`changes_seen`). A brand-new run is told nothing.
 
-**Curator** (`huygens/curator.py`, `player/CURATOR.md`, `arena curate <run> [--migrate]`): before the planning
-episode of a campaign session, an isolated session sorts the memory like sleep. It merges duplicates, settles disputed
-facts, verifies or refutes claims against the evidence, folds the journal and prunes. The evidence is every game call
-the Player made in the campaign and what came back (`huygens/evidence.py`; memory calls and Referee data are not
-evidence). A memory that is still old-style notes is migrated first. The memory before it and the curator's report
-stay in `<run>/curator/`; its time is not active time (`--no-curate` skips it).
+**Two levels.** A run's memory holds its world and what it learned. The **general level**
+(`knowledge/huygens.json`, readable copy `knowledge/GENERAL.md`, `huygens/general.py`) holds facts and skills true in
+any world, in the same format, and replaces the old markdown knowledge base. A run *with experience* starts with the
+general level inside its own memory, each entry linked by `kb` and marked "from earlier runs"; a campaign session
+pulls in what is new there. The Player reads, confirms and contradicts these like its own facts.
+
+**Curator and retro** (`huygens/curator.py`, `player/CURATOR.md`, `player/AUDITOR.md`). Isolated sessions with the
+curator MCP server (`huygens/curator_mcp.py`), started by the orchestrator; nobody has to start or check them:
+- *sort* before the planning episode of a campaign session (skipped when the previous session's retro sorted the
+  memory already; `--no-curate`): merges duplicates, settles disputed facts, verifies or refutes claims against the
+  evidence, folds the journal, prunes; a memory that is still old-style notes is migrated first;
+- *retro* after every run that ended normally (`--no-retro`; by hand: `arena retro <run>`): sorts the run's memory,
+  then promotes into the general level the candidates a rule picks (facts verified against the evidence or seen in
+  two episodes, refutations, proven skills, general facts the run confirmed or contradicted), and commits only
+  `knowledge/huygens.json` and `GENERAL.md`. Two retros of a pair take turns (a lock);
+- `arena kb-migrate`, once: the markdown knowledge base into the general level.
+
+The evidence is every game call the Player made and what came back (`huygens/evidence.py`; memory calls and Referee
+data are not evidence). Guards, all by script:
+- a queue (`huygens/review.py`): facts changed since they were reviewed, candidate duplicate pairs, topics to read
+  whole (where duplicates in other words show), candidates to promote; while it is not empty another pass starts
+  (three at most), and what is left goes into the report;
+- verified or refuted must cite calls (run#episode.call) that exist and contain what the verdict quotes;
+- an independent audit session judges a sample of the decisions (refutations, merges, verifications, promotions)
+  against the evidence, and those it rejects are put back;
+- nothing on the general level is deleted: merges keep all evidence, wrong facts are refuted and kept.
+Reports, transcripts and the memory before each session stay in `<run>/curator/`; the orchestrator log gets one line
+per step. Curator time is not active time.
 
 | Memory | Where | Tools | Lifetime |
 |---|---|---|---|
 | Run memory | `<run>/memory/huygens.json` | memory tools above | The run, and the campaign's later sessions |
-| Knowledge base | `knowledge/` in the repo, copied read-only into the run | `knowledge_read` | Across runs, category *with experience* only |
+| General level | `knowledge/huygens.json` in the repo, loaded into the run's memory | memory tools above | Across runs, category *with experience* only |
 
 **Parallel pairs.** `arena pair --id <pair> ...` plays two runs at once on one machine, each in its own copy of
 the game instance ("slot": directory, API port, window corner in `arena.local.json`), with the same settings and
@@ -147,8 +169,8 @@ builds two scenes: the game window only, and a card that says why the game is no
 its sound into an output device nobody listens to (`soundDevice` in the instance's `options.txt`), which OBS
 captures; with `"audio": false` in the recording settings the local recording then has no sound.
 
-After a run, a **retro** episode may propose updates to the knowledge base; the Operator
-commits them, and the next run records which knowledge-base commit it started from.
+After a run, the **retro** promotes what the run verified into the general level of memory and commits it
+(see Curator and retro); the next run records which knowledge commit it started from.
 
 Large reference data never lives in context. The Player looks it up on demand:
 `recipes` / `uses` (the in-game recipe viewer), `quests` (the quest book), `state` / `scan`.
