@@ -72,8 +72,8 @@ GregTech does not fit into a context window. Instead of relying on automatic com
 a run is split into **episodes**: each is a fresh Player session that starts from its
 memory and must leave it updated. An episode ends when the Player yields or runs out of game actions (the MCP
 server counts them: `--episode-actions`, 150 by default, 300 in the published runs since `pair-10h-1`; recipe and
-quest lookups, the maps, memory tools, `run_info`, `wait_idle`, `baritone_stop`, `close_screen`, `respawn` and the
-alert tools are free), or when the orchestrator asks it to wrap up (budget, stall, operator stop, the partner run
+quest lookups, the maps, memory tools, `run_info`, `wait_idle`, `baritone_status`, `baritone_stop`, `close_screen`,
+`respawn`, `chunk_load` list and the alert tools are free), or when the orchestrator asks it to wrap up (budget, stall, operator stop, the partner run
 ended, the game is down); a Player that does not stop within 3 minutes of that is ended. The orchestrator then
 starts the next one with the remaining budget. Losing everything not kept in memory is the design, not an
 accident: it forces the Player to keep real memory.
