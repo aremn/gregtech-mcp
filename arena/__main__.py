@@ -194,6 +194,8 @@ def main():
     r.add_argument("--dev", action="store_true", help="allow a dirty tree; the run is marked unofficial")
     r.add_argument("--slot", type=int, default=1, help="game slot (instance copy) from arena.local.json")
     r.add_argument("--partner", help="id of a parallel run: when either ends, the other is stopped too")
+    r.add_argument("--no-retro", action="store_true",
+                   help="no retro after the run (it sorts the memory and promotes into the general level)")
     r.add_argument("--no-curate", action="store_true",
                    help="a campaign session starts without the curator sorting the memory (huygens/curator.py)")
     r.add_argument("--memory-from", metavar="DIR",
@@ -216,9 +218,12 @@ def main():
     st = sub.add_parser("stop")
     st.add_argument("run_id")
 
-    rt = sub.add_parser("retro")
+    rt = sub.add_parser("retro", help="after a run (done by itself at its end): sort its memory, promote what it "
+                                         "verified into the general level of memory, audit, commit")
     rt.add_argument("run_id")
     rt.add_argument("--model", default="claude-opus-5-5")
+    km = sub.add_parser("kb-migrate", help="once: the markdown knowledge base into the general level of memory")
+    km.add_argument("--model", default="claude-opus-5-5")
     cu = sub.add_parser("curate", help="sort a run's memory against the evidence (the Player's memory, huygens/)")
     cu.add_argument("run_id")
     cu.add_argument("--migrate", action="store_true", help="build the memory from old free-text notes first")
@@ -281,8 +286,20 @@ def main():
             (cfg.runs_root / run_id / "stop").touch()
             print(f"stop requested; the orchestrator of {run_id} ends the run within a few seconds")
     elif args.cmd == "retro":
-        from .retro import retro
-        retro(cfg, args.run_id, args.model)
+        target = cfg.runs_root / args.run_id
+        runs = json.loads((target / "pair.json").read_text(encoding="utf-8"))["runs"] \
+            if (target / "pair.json").exists() else [args.run_id]
+        if all((cfg.runs_root / r / "memory" / "huygens.json").exists() for r in runs):
+            # Huygens: sort, promote into the general level, audit, commit (the orchestrator does this by itself)
+            from huygens.curator import retro
+            for r in runs:
+                print(retro(cfg, r, args.model))
+        else:
+            from .retro import retro
+            retro(cfg, args.run_id, args.model)
+    elif args.cmd == "kb-migrate":
+        from huygens.curator import migrate_kb
+        print(migrate_kb(cfg, args.model))
     elif args.cmd == "curate":
         from huygens.curator import curate
         print(curate(cfg, args.run_id, args.model, migrate=args.migrate))

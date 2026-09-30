@@ -17,9 +17,9 @@ from .config import load as load_config
 from .game import Game
 from .player import EpisodeResult, RunPaths, run_episode, write_mcp_config
 from .recorder import Recorder
-from huygens import changes
+from huygens import changes, general
 from huygens.card import card as memory_card, note_tools
-from huygens.curator import curate, needs_migration
+from huygens.curator import curate, needs_migration, retro
 from huygens.store import Memory
 
 CHANGES_FILE = ROOT / "player" / "CHANGES.md"  # what changed in the Player's tools, announced once per session
@@ -109,7 +109,10 @@ class Run:
         if dirty and not self.opts.dev:
             raise SystemExit("working tree is dirty: commit first, or pass --dev for an unofficial run")
         with_knowledge = self.opts.category == "experience"
-        if with_knowledge:
+        # The general level of memory (huygens/general.py) goes into the Player's own memory (load_general); the old
+        # markdown knowledge base is copied only while there is no general level yet.
+        self.general_in_memory = with_knowledge and general.exists()
+        if with_knowledge and not self.general_in_memory:
             shutil.copytree(ROOT / "knowledge", self.paths.knowledge, dirs_exist_ok=True)
         run = {
             "id": self.id, "world": self.world, "category": self.opts.category, "rules": self.opts.rules,
@@ -123,11 +126,23 @@ class Run:
             "started": datetime.now().astimezone().isoformat(timespec="seconds"),
         }
         (self.paths.root / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
+        with_knowledge = with_knowledge and not self.general_in_memory
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, with_knowledge, rules=self.opts.rules)
         self.with_knowledge = with_knowledge
         self.planned = False
         self.run_meta = run
         self.log(f"run {self.id} prepared at {self.paths.root} (official={run['official']})")
+        if not getattr(self.opts, "continue_from", None):  # a campaign session loads it after copying the memory
+            self.load_general()
+
+    def load_general(self):
+        """With experience: the general level's facts and skills into the Player's memory, linked to it (again after
+        a campaign session has copied its predecessor's memory: what is new there comes in, the rest is refreshed)."""
+        if not getattr(self, "general_in_memory", False) or needs_migration(self.paths.notes):
+            return  # old notes are migrated first (plan()), then this runs again
+        self.paths.notes.mkdir(parents=True, exist_ok=True)
+        stats = general.import_into(Memory(self.paths.notes), general.general(), f"{self.id}#0")
+        self.log(f"general level into memory: {stats['added']} added, {stats['refreshed']} refreshed")
 
     def prepare_resume(self) -> tuple[float, int]:
         """A new session of an ended run (a campaign day): same world, notes and protocol; the knowledge base is
@@ -154,7 +169,8 @@ class Run:
             self.opts.budget_min = run["budget_min"]
         run["budget_min"] = self.opts.budget_min
         with_knowledge = self.opts.category == "experience"
-        if with_knowledge:
+        self.general_in_memory = with_knowledge and general.exists()
+        if with_knowledge and not self.general_in_memory:
             shutil.rmtree(self.paths.knowledge, ignore_errors=True)
             shutil.copytree(ROOT / "knowledge", self.paths.knowledge)
         sessions.append({
@@ -164,8 +180,10 @@ class Run:
             "active_minutes_before": ended.get("active_minutes"), "previous_end": ended.get("end_reason"),
         })
         (self.paths.root / "run.json").write_text(json.dumps(run, indent=2), encoding="utf-8")
+        with_knowledge = with_knowledge and not self.general_in_memory
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, with_knowledge, rules=self.opts.rules)
         self.with_knowledge = with_knowledge
+        self.load_general()
         self.planned = True
         self.run_meta = run
         self.world = run["world"]
@@ -215,6 +233,7 @@ class Run:
         if not (source / "huygens.json").exists() and source != prev / "memory":
             raise SystemExit(f"--memory-from {source}: no huygens.json there")
         shutil.copytree(source, self.paths.notes, dirs_exist_ok=True)
+        self.load_general()
         if (prev / "referee_state.json").exists():
             state = json.loads((prev / "referee_state.json").read_text(encoding="utf-8"))
             state["violations"] = []  # a new protocol; teleports_seen stays, or old teleports would be logged again
@@ -479,7 +498,9 @@ class Run:
         return template.read_text(encoding="utf-8").format(
             budget=self.opts.budget_min, plan_min=self.opts.plan_min, **extra,
             milestones="\n".join(f"- {m['id']}: {m['name']}" for m in milestones),
-            knowledge=("A knowledge base written by earlier Players in this pack is available (`knowledge_list`, "
+            knowledge=("What earlier Players in this pack verified is in your memory: facts and skills marked as from "
+                       "earlier runs." if getattr(self, "general_in_memory", False) else
+                       "A knowledge base written by earlier Players in this pack is available (`knowledge_list`, "
                        "`knowledge_read`)." if self.with_knowledge else "There is no knowledge base in this category.")
             + " " + RULES_NOTE[self.opts.rules]) + (f"\n\n{news}" if (news := self.tool_changes()) else "") \
             + "\n\n" + self.memory_card()
@@ -488,13 +509,16 @@ class Run:
         """Episode 0: with the game paused, the Player reads the quest book (and the knowledge base) and writes
         a plan into its memory. Its time counts as active time. Returns the seconds used.
         A campaign session first lets the curator sort the memory (huygens/curator.py); that time is not counted."""
-        if getattr(self, "continued", False) and not getattr(self.opts, "no_curate", False):
+        prev_run = (self.run_meta.get("continues") or {}).get("run")
+        sorted_already = Memory(self.paths.notes).data.get("curated") == prev_run  # its retro sorted it at the end
+        if getattr(self, "continued", False) and not getattr(self.opts, "no_curate", False) and not sorted_already:
             self.game.api("POST", "/hud", {"status": "Between sessions: the Player's memory is being sorted"}, timeout=3)
             try:
                 curate(self.cfg, self.id, self.opts.model, migrate=needs_migration(self.paths.notes), log=self.log,
                       tool_changes=self.tool_changes())
             except Exception as e:  # noqa: BLE001 - the session can go on with the memory as it was
                 self.log(f"curator failed: {e}")
+            self.load_general()  # a memory migrated just now had no general facts yet
         if self.opts.plan_min <= 0:
             return 0.0
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, planning=True,
@@ -530,6 +554,21 @@ class Run:
         else:
             self.log("planning episode wrote no plan into memory")
         return res.seconds
+
+    def retro(self):
+        """After the run: its memory is sorted and what it verified goes into the general level (huygens/curator.py),
+        audited and committed, with nobody to start or check it. Not after an interrupt, or with --no-retro."""
+        summary = self.paths.root / "summary.json"
+        end = json.loads(summary.read_text(encoding="utf-8")).get("end_reason") if summary.exists() else None
+        if getattr(self.opts, "no_retro", False) or end in (None, "interrupted", "crashed"):
+            self.log(f"retro skipped (end: {end})")
+            return
+        if not (self.paths.notes / "huygens.json").exists():
+            return
+        try:
+            retro(self.cfg, self.id, self.opts.model, log=self.log)
+        except Exception as e:  # noqa: BLE001 - the run is over; a failed retro is logged and can be run again
+            self.log(f"retro failed: {e}; run it again with: python -m arena retro {self.id}")
 
     def plan_snapshot(self) -> str:
         """The plan in memory: the goal and next steps, and the `strategy` project."""
@@ -987,4 +1026,5 @@ def start(cfg: Config, opts):
         run.recorder.stop(final=True)
         run.stop_broadcast()
         run.post_run()
+    run.retro()
     return run

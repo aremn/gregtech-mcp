@@ -155,3 +155,26 @@ class Evidence:
             mark = ">>" if j == i else "  "
             out.append(f"{mark} {c.ref}\n   Player said before: {c.said}\n   {c.tool} {c.args}\n   -> {c.result[:2500]}")
         return "\n".join(out)
+
+
+def supports(ev: "Evidence", seen: str) -> tuple[bool, str]:
+    """Does `seen` cite real calls and quote what they showed? Every ref in it must exist, and most of its own words
+    (numbers included) must occur in the cited calls. The check a curator cannot talk its way around."""
+    refs = re.findall(r"[\w.-]+#\d+\.\d+", seen)
+    if not refs:
+        return False, "cite the call it rests on (run#episode.call)"
+    text_words: set[str] = set()
+    for ref in refs:
+        if ref not in ev.by_ref:
+            return False, f"there is no game call {ref}"
+        c = ev.calls[ev.by_ref[ref]]
+        text_words |= set(c.words) | words(c.said)
+    quoted = words(re.sub(r"[\w.-]+#\d+\.\d+", " ", seen))
+    if len(quoted) < 2:
+        return False, "say what the call showed, in its own terms (values, messages)"
+    found = len(quoted & text_words) / len(quoted)
+    if found < 0.5:
+        missing = ", ".join(sorted(quoted - text_words)[:8])
+        return False, (f"the cited calls do not show that: only {found:.0%} of its words are in them (not found: "
+                       f"{missing}). Quote what they actually showed")
+    return True, ""

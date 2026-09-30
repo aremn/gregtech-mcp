@@ -156,7 +156,7 @@ class Memory:
         seen = _clip(seen, SEEN_MAX, "what you saw")
         if not text:
             raise Refused("a fact needs its text")
-        live = [f for f in self.data["facts"] if f["status"] != "refuted"]
+        live = [f for f in self.data["facts"] if f["status"] != "refuted" and not f.get("kb")]  # own facts only
         if len(live) >= FACTS_MAX:
             raise Refused(f"{FACTS_MAX} facts already: retract or merge old ones first (fact_update)")
         similar = self.similar_facts(text)
@@ -167,7 +167,8 @@ class Memory:
         if status is None:
             status = "observed" if seen else "hypothesis"
         fact = {"id": self._next_id("F"), "topic": topic, "text": text, "status": status,
-                "evidence": [{"where": where, "seen": seen, "by": by, "says": "for"}] if seen else [],
+                "evidence": [{"where": where, "seen": seen, "by": by,
+                              "says": "against" if status == "refuted" else "for"}] if seen else [],
                 "confirm": 1 if seen else 0, "contradict": 0, "created": where, "updated": where}
         self.data["facts"].append(fact)
         self.save()
@@ -510,7 +511,8 @@ class Memory:
 
 def render_fact(f: dict[str, Any], evidence: bool = False) -> str:
     mark = {"verified": "VERIFIED", "refuted": "REFUTED", "disputed": "DISPUTED"}.get(f["status"], f["status"])
-    line = f"{f['id']} [{f['topic']}, {mark} +{f['confirm']}/-{f['contradict']}] {f['text']}"
+    origin = ", from earlier runs" if f.get("kb") else ""
+    line = f"{f['id']} [{f['topic']}, {mark} +{f['confirm']}/-{f['contradict']}{origin}] {f['text']}"
     if evidence:
         for e in f["evidence"]:
             line += f"\n   {e['says']} ({e['by']}, {e['where']}): {e['seen']}"

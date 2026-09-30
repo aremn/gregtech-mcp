@@ -1,0 +1,107 @@
+"""The general level of memory: facts and skills true in any world, kept in the repo (`knowledge/huygens.json`).
+
+It replaces the old markdown knowledge base. The retro after every run promotes what the run verified into it
+(huygens/curator.py); a run of the *with experience* category starts with it inside its own memory, each entry
+linked by `kb` to the general one, so the Player reads and confirms or contradicts it like its own facts. A campaign
+session pulls in what is new there. `knowledge/GENERAL.md` is a readable copy, rewritten with every change.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+from pathlib import Path
+
+from .store import Memory, render_fact, render_skill
+
+ROOT = Path(__file__).resolve().parents[1]
+KB_DIR = Path(os.environ.get("HUYGENS_KB_DIR") or ROOT / "knowledge")  # another folder only for tests
+READABLE = "GENERAL.md"
+
+
+def general() -> Memory:
+    return Memory(KB_DIR)
+
+
+def exists() -> bool:
+    return (KB_DIR / "huygens.json").exists()
+
+
+def import_into(run: Memory, kb: Memory, where: str) -> dict[str, int]:
+    """Brings the general facts and skills into a run's memory, or refreshes the copies it has. Refuted ones come too:
+    they keep a false claim from being learned again."""
+    added = refreshed = 0
+    by_kb = {f.get("kb"): f for f in run.data["facts"] if f.get("kb")}
+    for g in kb.data["facts"]:
+        mine = by_kb.get(g["id"])
+        if mine is None:
+            run.data["facts"].append({
+                "id": run._next_id("F"), "kb": g["id"], "kb_version": g["updated"], "topic": g["topic"],
+                "text": g["text"], "status": g["status"], "evidence": g["evidence"][-3:], "confirm": g["confirm"],
+                "contradict": g["contradict"], "created": where, "updated": where})
+            added += 1
+        elif mine.get("kb_version") != g["updated"]:
+            mine.update({"text": g["text"], "status": g["status"], "topic": g["topic"], "kb_version": g["updated"]})
+            refreshed += 1
+    names = {s.get("kb") for s in run.data["skills"]}
+    for g in kb.data["skills"]:
+        if g["id"] in names or g["status"] == "retired":
+            continue
+        if any(s["name"].lower() == g["name"].lower() for s in run.data["skills"]):
+            continue
+        run.data["skills"].append({**{k: g[k] for k in ("name", "when", "steps", "expect", "pitfalls", "status")},
+                                   "id": run._next_id("S"), "kb": g["id"], "uses": 0, "ok": 0, "failures": [],
+                                   "created": where, "updated": where})
+        added += 1
+    run.save()
+    return {"added": added, "refreshed": refreshed}
+
+
+def write_readable(kb: Memory):
+    live = [f for f in kb.data["facts"] if f["status"] != "refuted"]
+    lines = ["# General knowledge (generated from huygens.json; do not edit by hand)", "",
+             f"{len(live)} facts, {len(kb.data['facts']) - len(live)} refuted, {len(kb.data['skills'])} skills. "
+             "Statuses: verified = checked against the Players' own tool calls; observed = seen in play, not checked; "
+             "refuted = shown wrong (kept so it is not learned again).", "", kb.render("facts"), "", "## refuted",
+             kb.render("refuted"), "", "## skills", ""]
+    lines += [render_skill(s, full=True) + "\n" for s in kb.data["skills"]]
+    (KB_DIR / READABLE).write_text("\n".join(lines), encoding="utf-8")
+
+
+def commit(message: str) -> str:
+    """Commits only the general level's files; nothing else in the shared working tree."""
+    if KB_DIR != ROOT / "knowledge":
+        return "not committed (test folder)"
+    files = [str(KB_DIR / "huygens.json"), str(KB_DIR / READABLE)]
+    subprocess.run(["git", "add", *files], cwd=ROOT, capture_output=True)
+    res = subprocess.run(["git", "commit", "-m", message, "-m", "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+                          "--", *files], cwd=ROOT, capture_output=True, text=True)
+    return (res.stdout + res.stderr).strip().splitlines()[0] if (res.stdout + res.stderr).strip() else ""
+
+
+__all__ = ["general", "exists", "import_into", "write_readable", "commit", "render_fact"]
+
+
+class lock:
+    """One writer of the general level at a time: the two runs of a pair end together and both promote."""
+
+    def __init__(self, wait_s: float = 4 * 3600):
+        self.path = KB_DIR / ".lock"
+        self.wait_s = wait_s
+
+    def __enter__(self):
+        import time
+        started = time.monotonic()
+        while True:
+            try:
+                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                os.write(fd, str(os.getpid()).encode())
+                os.close(fd)
+                return self
+            except FileExistsError:
+                if time.monotonic() - started > self.wait_s:
+                    raise TimeoutError(f"the general level is locked by another retro ({self.path})")
+                time.sleep(10)
+
+    def __exit__(self, *exc):
+        self.path.unlink(missing_ok=True)

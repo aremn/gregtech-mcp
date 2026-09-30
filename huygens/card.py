@@ -28,7 +28,9 @@ def overview(mem: Memory) -> str:
     by_topic = Counter(f["topic"] for f in live)
     if live:
         verified = sum(1 for f in live if f["status"] == "verified")
-        out.append(f"- facts: {len(live)} ({verified} verified), by topic: "
+        earlier = sum(1 for f in live if f.get("kb"))
+        out.append(f"- facts: {len(live)} ({verified} verified"
+                   + (f"; {earlier} from earlier runs, in any world" if earlier else "") + "), by topic: "
                    + ", ".join(f"{t} {by_topic[t]}" for t in TOPICS if by_topic[t])
                    + " -> memory_read(\"facts:<topic>\")")
     else:
