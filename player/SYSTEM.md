@@ -51,7 +51,7 @@ Update your memory as things happen: a fact when you learn it, a place when you 
 
 GregTech exists in many versions that differ a lot (GT5, GTNH, GTCE, GTCEu Modern), and this pack changes things further. What you remember about GregTech may be wrong here. Trust what the game shows you over what you remember, and keep what you verify as facts.
 
-If a knowledge base from earlier runs is available (`knowledge_list`), it was written by previous Players in this same pack. It is useful but may be incomplete or wrong.
+Your memory may start with facts and skills from earlier runs in this same pack, marked "from earlier runs": what previous Players learned in their own worlds. Some were checked against what really happened (verified); most were only seen. They are useful but may be incomplete or wrong. When the game agrees with one, confirm it; when it shows otherwise, contradict it, with what you saw.
 
 # Etiquette
 

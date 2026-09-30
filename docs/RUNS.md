@@ -57,5 +57,5 @@ The table is rewritten by `python -m arena registry`; the Status column is kept 
 | `short-24h-1-4` | 2026-09-28 | 1440 | experience | pack | short-24h-1-3 | 612.9 | player_idle | M2 | published; dev: campaign session 4, first one streamed live; idle at a built EBF (no tool pressed its maintenance button) |
 | `short-24h-1-5` | 2026-09-29 | 1440 | experience | pack | short-24h-1-4 | 94.3 | stalled | M2 | published; dev: campaign session 5; the maintenance fix worked, the EBF made 3 aluminium ingots; stopped by a false stall (output-bus items were not progress) |
 | `short-24h-1-6` | 2026-09-29 | 1440 | experience | pack | short-24h-1-5 | 685.4 | operator_stop | M3 | published (campaign report in its folder); dev: campaign session 6, first M3 (an MV machine); stopped by the operator for new tools and memory |
-| `short-24h-1-7` | 2026-09-30 | 1440 | experience | pack | short-24h-1-6 | - | running | - | not published |
+| `short-24h-1-7` | 2026-09-30 | 1440 | experience | pack | short-24h-1-6 | 1047.2 | operator_stop | M3 | published; dev: campaign session 7, first on the structured memory; quest rule gamed by rationing tick-only quests; stopped by the operator to switch to progress v2 |
 <!-- registry:end -->

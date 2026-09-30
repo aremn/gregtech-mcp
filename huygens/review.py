@@ -35,7 +35,9 @@ def queue(mem: Memory, promote: list[dict[str, Any]] | None = None, limit: int =
     here = mem.data.get("session_where")
     touched = [f for f in facts if here and f["updated"] == here and f["status"] != "refuted"]
     topics = sorted({f["topic"] for f in todo + touched} - swept)
-    pairs = candidate_pairs(facts, decided(mem))
+    # Two facts that both came from the general level were compared there already.
+    pairs = [x for x in candidate_pairs(facts, decided(mem))
+             if not (_kb(facts, x[1]) and _kb(facts, x[2]))]
     out: dict[str, Any] = {}
     if promote:
         out["promote"] = promote[:limit]
@@ -51,6 +53,10 @@ def queue(mem: Memory, promote: list[dict[str, Any]] | None = None, limit: int =
 
 def empty(q: dict[str, Any]) -> bool:
     return not any(q["left"].values())
+
+
+def _kb(facts: list[dict[str, Any]], fid: str) -> bool:
+    return any(f["id"] == fid and f.get("kb") for f in facts)
 
 
 def mark_reviewed(f: dict[str, Any]):

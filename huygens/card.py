@@ -123,7 +123,7 @@ def card(mem: Memory, previous: Path | None) -> str:
     # nothing made it read the fact before the second.)
     dangers = [f for f in mem.data["facts"] if f["topic"] == "danger" and f["status"] != "refuted"]
     if dangers:
-        parts += ["", "## Dangers you learned (each one hurt or killed you before): check them before a risky move",
+        parts += ["", "## Dangers learned (each hurt or killed you, or a Player before you): check them before a risky move",
                   *[f"- {render_fact(f)}" for f in dangers[-DANGERS_SHOWN:]]]
     if previous is not None and previous.exists():
         calls = last_calls(previous)

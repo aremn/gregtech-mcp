@@ -231,7 +231,8 @@ def _record(ctx: Context, method: str, path: str, body: dict[str, Any], res: dic
                                     summarize_machine(res))
     elif path == "/screen" and method == "GET" and ctx._opened_at:
         text = summarize_screen(res)
-        if text:
+        # A crafting table holds nothing between uses: "Crafting: empty" at every table is noise, not a memory.
+        if text and not str(res.get("title") or res.get("screen") or "").lower().startswith("crafting"):
             ctx.memory().seen_place(ctx.where(), ctx.minute(), ctx._opened_at, "", text)
     elif path == "/break":
         pos = _pos(body)

@@ -38,10 +38,12 @@ def import_into(run: Memory, kb: Memory, where: str) -> dict[str, int]:
             run.data["facts"].append({
                 "id": run._next_id("F"), "kb": g["id"], "kb_version": g["updated"], "topic": g["topic"],
                 "text": g["text"], "status": g["status"], "evidence": g["evidence"][-3:], "confirm": g["confirm"],
-                "contradict": g["contradict"], "created": where, "updated": where})
+                "contradict": g["contradict"], "created": where, "updated": where,
+                "reviewed": where})  # sorted on the general level already; the run's curator looks at it only once changed
             added += 1
         elif mine.get("kb_version") != g["updated"]:
-            mine.update({"text": g["text"], "status": g["status"], "topic": g["topic"], "kb_version": g["updated"]})
+            mine.update({"text": g["text"], "status": g["status"], "topic": g["topic"], "kb_version": g["updated"],
+                         "updated": where, "reviewed": where})
             refreshed += 1
     names = {s.get("kb") for s in run.data["skills"]}
     for g in kb.data["skills"]:
