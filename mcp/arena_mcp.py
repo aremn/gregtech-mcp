@@ -126,7 +126,7 @@ def _interrupted(escape: bool) -> dict[str, Any] | None:
     live = {k: a for k, a in _armed.items() if _muted.get(k, 0) <= now}
     if live and not escape:
         return {"ok": False, "error": f"DANGER: {'; '.join(live.values())}. Get safe first (teleport, walk_to, move, "
-                                      "respawn, baritone_stop, state, look), or alerts_ack() if you accept the risk "
+                                      "look, baritone, respawn, baritone_stop, state), or alerts_ack() if you accept the risk "
                                       f"(alerts_mute(kind, minutes) silences one kind for up to {MUTE_MAX_MIN} min)."}
     return None
 
@@ -261,7 +261,8 @@ async def state() -> dict[str, Any]:
     The inventory lists "<slot>: <item> x<count>" for what you carry. Slots: 0-8 hotbar, 9-35 main, 36-39 armor
     (feet..head), 40 offhand.
     """
-    if not PLANNING and (refused := _gate()) is not None:  # it only reads, so it also works while planning
+    # It only reads, so it also works while planning, and during a danger (looking is part of getting safe).
+    if not PLANNING and (refused := _gate(escape=True)) is not None:
         return refused
     return await _call("GET", "/state")
 

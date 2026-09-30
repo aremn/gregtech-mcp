@@ -52,8 +52,8 @@ shows up, and the Operator does not start a run then (the orchestrator itself do
 **Interrupts.** A reply that brings a new danger alert (death, lava, fire, low health, drowning, suffocating, an
 explosion, a burning cable) or a failed action cuts the batch: the rest of the calls the Player sent in that turn is
 refused with `INTERRUPTED`. While a danger lasts, counted game calls are refused with `DANGER` except the ones that
-get the Player out (`baritone`, `move`, `look`, `walk_to`, `teleport`); free calls such as `baritone_stop` and
-`respawn` always work. `alerts_ack` accepts the current dangers, `alerts_mute` silences one kind for up to 10 minutes.
+get the Player out (`baritone`, `move`, `look`, `walk_to`, `teleport`) and `state`; free calls such as `baritone_stop`
+and `respawn` always work. `alerts_ack` accepts the current dangers, `alerts_mute` silences one kind for up to 10 minutes.
 
 **The Operator has full tools and is not trusted to be honest; it is made accountable.**
 - The protocol records the repo commit; a dirty working tree marks the run unofficial.
