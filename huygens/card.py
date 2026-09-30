@@ -113,8 +113,18 @@ def last_calls(transcript: Path, n: int = HANDOFF_CALLS) -> list[str]:
     return calls[-n:]
 
 
+DANGERS_SHOWN = 12
+
+
 def card(mem: Memory, previous: Path | None) -> str:
     parts = ["# Your memory", overview(mem)]
+    # What hurt you is remembered without looking it up, the way a burn is: every danger fact, in full, every episode.
+    # (short-24h-1-7 died twice the same way in Nether lava 1.5 h apart, with the fact written after the first death:
+    # nothing made it read the fact before the second.)
+    dangers = [f for f in mem.data["facts"] if f["topic"] == "danger" and f["status"] != "refuted"]
+    if dangers:
+        parts += ["", "## Dangers you learned (each one hurt or killed you before): check them before a risky move",
+                  *[f"- {render_fact(f)}" for f in dangers[-DANGERS_SHOWN:]]]
     if previous is not None and previous.exists():
         calls = last_calls(previous)
         if calls:
