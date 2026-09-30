@@ -121,7 +121,7 @@ svg.dia .lb-deny text,svg.dia .lb-deny .m{fill:var(--c-deny)}
 
 <div class="wrap" lang="ru">
   <header>
-    <p class="eyebrow">GregTech Arena · сверено с кодом на коммите db8a490</p>
+    <p class="eyebrow">GregTech Arena · сверено с кодом на коммите a7d3ea8</p>
     <h1>Схемы GregTech Arena</h1>
     <p class="dek">Три схемы арены, снятые с того, что реально делает код. Первая — память Игрока (Huygens): что он записывает, что арена помнит за него, как память проверяется между сессиями и что переходит в общий уровень для всех будущих забегов. Вторая — взгляд самого Игрока: что ему сообщают, что он может увидеть и сделать. Третья ведёт забег от командной строки до последней части видео.</p>
     <div class="ladder" aria-label="Вехи, которые присуждает рефери (набор v2, по тому, что производит база)">
@@ -454,7 +454,7 @@ function buildHarness(svg){
     ['`arena game up | down | pause | resume | lock | unlock`','клиент и окно вручную, вне забега'],
     ['`arena seance <run> <episode> "вопрос"`','транскрипт эпизода снова становится сессией и отвечает на вопрос; все инструменты отклоняются'],
     ['`arena retro <run | pair>` · `curate <run>` · `kb-migrate`','ретро и сортировка идут сами; руками — для забегов на старом коде · `kb-migrate` уже сделан (b9ed537)'],
-    ['`arena publish <run>`','run.json, сводка, протокол, лог, `actions.jsonl`, эпизоды, `memory/*.md` (без `huygens.json`) → `runs/<run>/`, домашние пути вычищены, `check_public.py`'],
+    ['`arena publish <run>`','run.json, сводка, протокол, лог, `actions.jsonl`, эпизоды, `memory/huygens.json` и старые заметки, отчёты и аудиты куратора, досье и вердикты судьи застоя → `runs/<run>/`, домашние пути вычищены, `check_public.py`'],
     ['`arena registry` · `arena verify <protocol>`','переписывает таблицу в docs/RUNS.md · перепроверяет цепочку хешей'],
   ];
   const moreB=more.map(([t,l])=>{const b=cmdAt(ya,t,l);ya=b.b+10;return b;});
@@ -530,12 +530,12 @@ function buildHarness(svg){
      ['`player/` · `claude-config/`',['cwd и HOME для CLI; чистый конфиг CLI, без истории сессий']]],
     [['`curator/`',['сессии куратора, ретро и аудита: транскрипты, снимки памяти до, файлы аудита, `report-*.md`','З `huygens/curator.py` · Ч человек, если захочет']],
      ['`protocol.jsonl`',['доказательства в цепочке хешей','З рефери (только дописывает) · Ч `arena verify`, publish']]],
-    [['`run.json`',['id, world, category, rules, official, commit, dirty, knowledge_commit, seed, seed_value, budget, stall, model, slot, partner, continues, sessions[]','З оркестратор · Ч рефери, реестр, следующая сессия']],
+    [['`run.json`',['id, world, category, rules, official, commit, dirty, knowledge_commit, seed, seed_value, budget, milestones, stall_on, stall_min, stall_judge, model, effort, episode_actions, changes_seen, slot, partner, continues, sessions[]','З оркестратор · Ч рефери, реестр, следующая сессия']],
      ['`referee_state.json`',['milestones (+ набор, тень), items_seen, quests_done, machines_seen, progress_events, growth_events, ledger (фронтир, первые, счётчики, минуты по тирам), violations, deaths, teleports_seen','З рефери на каждом опросе · Ч оркестратор (застой, статус, HUD); копируется `--continue-from`']]],
     [['`mcp.json`',['`mcpServers.arena`: python + `mcp/arena_mcp.py` + env `ARENA_*`; вариант планирования для эпизода 0','З оркестратор · Ч CLI']],
      ['`referee.log`',['stdout и stderr рефери']]],
     [['`episodes/`',['`ep-000-plan-*.jsonl`, `ep-NNN-HHMMSS.jsonl`: stream-json без частичных сообщений','`index.jsonl`: seconds, exit, tool_calls, stopped_by, usage','З оркестратор · Ч publish']],
-     ['`summary.json`',['end_reason, episodes, active_minutes, milestones, violations, official, recordings (`summary-sessionN.json` после resume)','З `finish()`, `crash_summary()` · Ч continue, resume, реестр, ретро']]],
+     ['`summary.json`',['end_reason, episodes, active_minutes, milestones, milestones_ruleset, milestones_shadow, stall_judge, violations, official, recordings (`summary-sessionN.json` после resume)','З `finish()`, `crash_summary()` · Ч continue, resume, реестр, ретро']]],
     [['`strategy-initial.md`',['план в том виде, как он написан в эпизоде 0, до игры','З `plan()` · Ч ретро']],
      ['`stop` · `restart_client` · `referee.stop`',['управляющие флаги: `stop` может назвать причину (partner_ended)','З `arena stop`, `restart-client`, парный забег, `finish()` · Ч оркестратор, рефери']]],
     [['`actions.jsonl`',['часть журнала действий мода за эту сессию','З `finish()` → `copy_action_log()` · Ч publish']],
@@ -559,8 +559,8 @@ function buildHarness(svg){
   const rLog=d.box(rx+2*(w3+12),yq,w3,{title:'Также пишется',lines:['`death`','`teleport` (правила pack), `trash` (удаление предметов)','`heartbeat` раз в 60 с: позиция, измерение, пауза, `inventory_sha256`','`world_unreachable` после 3 промахов, `world_reachable`','`recipe_first`, `produced_first`, `production` (раз в heartbeat, по тирам), `ledger_gap`, `judge`']});
   yq=Math.max(rRule.b,rProg.b,rLog.b)+14;
   const rLife=d.box(rx,yq,rw,{title:'Границы сессий в протоколе',lines:[
-    'пустой протокол → `run_start` {run, commit, dirty, category, world, seed, difficulty, budget, model, rules, continues}',
-    '`--resume` добавил запись в `run.json.sessions[]` → `session_start` {session, commit, dirty, knowledge_commit, budget_min, previous_end: run_end или «no run_end (crashed)»}',
+    'пустой протокол → `run_start` {run, commit, dirty, category, world, seed, difficulty, budget, model, rules, continues, milestones}',
+    '`--resume` добавил запись в `run.json.sessions[]` → `session_start` {session, commit, dirty, knowledge_commit, budget_min, milestones, previous_end: run_end или «no run_end (crashed)»}',
     'сессия кампании начинает новую цепочку (первый `prev` = 64 нуля) и указывает последний хеш старой в `continues.protocol_last_hash`']});
   yq=rLife.b+14;
   const rHash=d.box(rx,yq,rw,{kind:'proc',title:'`Protocol.write()`',lines:['entry = {seq, ts, type, data, prev} → hash = SHA-256 записи как JSON с сортированными ключами → одна дописанная строка; `prev` следующей записи — этот хеш · `arena verify` пересчитывает цепочку'],bullets:false});
@@ -758,7 +758,7 @@ function buildPlayer(svg){
       'цель и шаги (`now_set`), проект `strategy`; снимок → `strategy-initial.md`',
       'пишет факты с доказательством, места, навыки, итог эпизода; арена пишет увиденное у машин и в сундуках',
       'то же; повтор факта отклоняется, похожие приходят в ответе',
-      'остаётся в `<run>/memory/`; `arena publish` берёт только `memory/*.md`, не `huygens.json`',
+      'остаётся в `<run>/memory/`; `arena publish` копирует его в `runs/<run>/`',
       'куратор сортирует и проверяет по транскриптам; аудит откатывает неподтверждённое',
       'копируется `--continue-from`; сортировка, если ретро её не сделало']],
     ['Карточка памяти','собирает скрипт перед каждым эпизодом',[

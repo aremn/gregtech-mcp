@@ -121,7 +121,7 @@ svg.dia .lb-deny text,svg.dia .lb-deny .m{fill:var(--c-deny)}
 
 <div class="wrap" lang="en">
   <header>
-    <p class="eyebrow">GregTech Arena · checked against the code at commit db8a490</p>
+    <p class="eyebrow">GregTech Arena · checked against the code at commit a7d3ea8</p>
     <h1>GregTech Arena diagrams</h1>
     <p class="dek">Three diagrams of the arena, drawn from what the code actually does. The first is the Player's memory (Huygens): what the Player writes, what the arena remembers for it, how the memory is checked between sessions and what moves into the general level for all future runs. The second is the Player's own view: what it is told, what it can see and do. The third follows a run from the command line to the last part of the video.</p>
     <div class="ladder" aria-label="Milestones awarded by the Referee (ruleset v2, from what the base produces)">
@@ -454,7 +454,7 @@ function buildHarness(svg){
     ['`arena game up | down | pause | resume | lock | unlock`','the client and its window by hand, outside a run'],
     ['`arena seance <run> <episode> "question"`','an episode\'s transcript becomes a session again and answers a question; every tool is refused'],
     ['`arena retro <run | pair>` · `curate <run>` · `kb-migrate`','retro and sorting run by themselves; by hand for runs on older code · `kb-migrate` is done (b9ed537)'],
-    ['`arena publish <run>`','run.json, summary, protocol, log, `actions.jsonl`, episodes, `memory/*.md` (not `huygens.json`) → `runs/<run>/`, home paths redacted, `check_public.py`'],
+    ['`arena publish <run>`','run.json, summary, protocol, log, `actions.jsonl`, episodes, `memory/huygens.json` and old notes, the curator\'s reports and audits, the stall judge\'s dossiers and verdicts → `runs/<run>/`, home paths redacted, `check_public.py`'],
     ['`arena registry` · `arena verify <protocol>`','rewrites the table in docs/RUNS.md · re-checks the hash chain'],
   ];
   const moreB=more.map(([t,l])=>{const b=cmdAt(ya,t,l);ya=b.b+10;return b;});
@@ -530,12 +530,12 @@ function buildHarness(svg){
      ['`player/` · `claude-config/`',['cwd and HOME of the CLI; a clean CLI config, no session history']]],
     [['`curator/`',['curator, retro and audit sessions: transcripts, memory snapshots before, audit files, `report-*.md`','W `huygens/curator.py` · R a person, if they want']],
      ['`protocol.jsonl`',['hash-chained evidence','W Referee (append only) · R `arena verify`, publish']]],
-    [['`run.json`',['id, world, category, rules, official, commit, dirty, knowledge_commit, seed, seed_value, budget, stall, model, slot, partner, continues, sessions[]','W orchestrator · R Referee, registry, the next session']],
+    [['`run.json`',['id, world, category, rules, official, commit, dirty, knowledge_commit, seed, seed_value, budget, milestones, stall_on, stall_min, stall_judge, model, effort, episode_actions, changes_seen, slot, partner, continues, sessions[]','W orchestrator · R Referee, registry, the next session']],
      ['`referee_state.json`',['milestones (+ ruleset, shadow), items_seen, quests_done, machines_seen, progress_events, growth_events, ledger (frontier, firsts, counts, minutes per tier), violations, deaths, teleports_seen','W Referee on every poll · R orchestrator (stall, status, HUD); copied by `--continue-from`']]],
     [['`mcp.json`',['`mcpServers.arena`: python + `mcp/arena_mcp.py` + env `ARENA_*`; a planning variant for episode 0','W orchestrator · R CLI']],
      ['`referee.log`',['the Referee\'s stdout and stderr']]],
     [['`episodes/`',['`ep-000-plan-*.jsonl`, `ep-NNN-HHMMSS.jsonl`: stream-json without partial messages','`index.jsonl`: seconds, exit, tool_calls, stopped_by, usage','W orchestrator · R publish']],
-     ['`summary.json`',['end_reason, episodes, active_minutes, milestones, violations, official, recordings (`summary-sessionN.json` after a resume)','W `finish()`, `crash_summary()` · R continue, resume, registry, retro']]],
+     ['`summary.json`',['end_reason, episodes, active_minutes, milestones, milestones_ruleset, milestones_shadow, stall_judge, violations, official, recordings (`summary-sessionN.json` after a resume)','W `finish()`, `crash_summary()` · R continue, resume, registry, retro']]],
     [['`strategy-initial.md`',['the plan as written in episode 0, before play','W `plan()` · R retro']],
      ['`stop` · `restart_client` · `referee.stop`',['control flags: `stop` may name a reason (partner_ended)','W `arena stop`, `restart-client`, the paired run, `finish()` · R orchestrator, Referee']]],
     [['`actions.jsonl`',['this session\'s part of the mod\'s action log','W `finish()` → `copy_action_log()` · R publish']],
@@ -559,8 +559,8 @@ function buildHarness(svg){
   const rLog=d.box(rx+2*(w3+12),yq,w3,{title:'Also written',lines:['`death`','`teleport` (pack rules), `trash` (deleted items)','`heartbeat` every 60 s: position, dimension, paused, `inventory_sha256`','`world_unreachable` after 3 misses, `world_reachable`','`recipe_first`, `produced_first`, `production` (per heartbeat, per tier), `ledger_gap`, `judge`']});
   yq=Math.max(rRule.b,rProg.b,rLog.b)+14;
   const rLife=d.box(rx,yq,rw,{title:'Session boundaries in the protocol',lines:[
-    'empty protocol → `run_start` {run, commit, dirty, category, world, seed, difficulty, budget, model, rules, continues}',
-    '`--resume` added an entry to `run.json.sessions[]` → `session_start` {session, commit, dirty, knowledge_commit, budget_min, previous_end: run_end or "no run_end (crashed)"}',
+    'empty protocol → `run_start` {run, commit, dirty, category, world, seed, difficulty, budget, model, rules, continues, milestones}',
+    '`--resume` added an entry to `run.json.sessions[]` → `session_start` {session, commit, dirty, knowledge_commit, budget_min, milestones, previous_end: run_end or "no run_end (crashed)"}',
     'a campaign session starts a new chain (the first `prev` = 64 zeros) and names the old one\'s last hash in `continues.protocol_last_hash`']});
   yq=rLife.b+14;
   const rHash=d.box(rx,yq,rw,{kind:'proc',title:'`Protocol.write()`',lines:['entry = {seq, ts, type, data, prev} → hash = SHA-256 of the entry as JSON with sorted keys → one appended line; the next entry\'s `prev` is this hash · `arena verify` recomputes the chain'],bullets:false});
@@ -758,7 +758,7 @@ function buildPlayer(svg){
       'goal and steps (`now_set`), the `strategy` project; snapshot → `strategy-initial.md`',
       'writes facts with evidence, places, skills, the episode summary; the arena writes what was seen at machines and chests',
       'the same; a repeated fact is refused, similar ones come back in the reply',
-      'stays in `<run>/memory/`; `arena publish` takes only `memory/*.md`, not `huygens.json`',
+      'stays in `<run>/memory/`; `arena publish` copies it into `runs/<run>/`',
       'the curator sorts it and checks it against the transcripts; the audit rolls back what is not supported',
       'copied by `--continue-from`; sorted unless the retro did it']],
     ['Memory card','built by a script before every episode',[
