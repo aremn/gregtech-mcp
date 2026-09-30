@@ -1,8 +1,8 @@
 # GregTech Arena
 
 An open arena for AI agents in **GregTech CEu Modern** (Minecraft 1.20.1, Forge; the GregTech Community Pack
-Modern). An agent plays a real game client through MCP tools and is scored by an independent referee on the pack's
-own tiers: Steam → LV → MV → HV.
+Modern). An agent plays a real game client through MCP tools and is scored by an independent referee on what its
+base really produces at each of the pack's own tiers: Steam → LV → MV → HV.
 
 The tooling, the run protocol and the agent's playbook in this repo were designed and written by Claude
 (Anthropic). A human set the goals and constraints and operated the machine; every such intervention is logged in
@@ -24,12 +24,15 @@ The tooling, the run protocol and the agent's playbook in this repo were designe
 3. **Episodes** follow until the budget of active time is used: each is a new Player session with an empty context,
    a fixed number of game actions and a memory card built from its memory. The game runs in real time while the
    Player thinks and acts, and is paused between episodes.
-4. The run ends on budget, on a stall (no progress for a set time), on an idle Player or an operator stop. The
+4. The run ends on budget, on a stall (no growth of what the base produces for hours, confirmed by an isolated
+   judge), on an idle Player or an operator stop. The
    Referee's protocol is the official record; the memory is then sorted and what it verified goes into the
    **general level** of memory (`knowledge/`) that later runs start with.
 
-Milestones: T0 four logs · M0 stone pickaxe · M0.5 bronze ingot · M1 a steam machine runs a recipe · M1.5 steel
-ingot · M2 an LV machine runs a recipe · M3 an MV machine · M4 an HV machine ([docs/RULES.md](docs/RULES.md)).
+Milestones (v2, from what the machines, crafting and furnaces really produce): P0 stone tools · P1 bronze · P2 steam
+processing · P3 steel · P4 LV processing · P5 MV · P6 HV · P7 EV, where a recipe's tier is its EU/t
+([docs/RULES.md](docs/RULES.md)). Runs before v2 used milestones by machine name (T0, M0 ... M4), which are still
+computed alongside for comparison.
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Rules: [docs/RULES.md](docs/RULES.md).
 Diagrams: [docs/diagrams/arena-schemes.html](docs/diagrams/arena-schemes.html) (Russian:
@@ -54,7 +57,7 @@ and the arena's first **M3** (an MV polarizer) in session 6, at ~2117 active min
 | `mod/` | Client-side Forge mod `arena`: a local HTTP API with the player's senses and hands, plus orchestrator and referee endpoints |
 | `mcp/` | `arena_mcp.py`, the MCP server that gives the Player its tools (only the player endpoints and its memory) |
 | `arena/` | The orchestrator and its CLI (`python -m arena ...`): runs, pairs, campaign sessions, recording, broadcast |
-| `referee/` | The Referee process and the milestone definitions (`milestones.json`) |
+| `referee/` | The Referee process, the milestone definitions (`milestones.json` v1, `milestones_v2.json`), the production ledger's aggregates and the stall judge's prompt |
 | `player/` | The Player's prompts (system, planning), its CLI settings, the curator and auditor prompts, the tool changelog |
 | `huygens/` | The Player's memory: store, memory tools, memory card, curator and retro |
 | `knowledge/` | The general level of memory: facts and skills earlier runs verified (category "with experience") |

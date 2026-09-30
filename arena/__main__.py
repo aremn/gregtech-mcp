@@ -63,7 +63,7 @@ def check_isolation(cfg, model: str) -> bool:
 # and the auditor reported (the evidence that the retro was honest). Curator transcripts and snapshots are left out.
 PUBLISH_FILES = ["run.json", "summary.json", "protocol.jsonl", "orchestrator.log", "actions.jsonl", "episodes/*.jsonl",
                  "memory/*.md", "memory/huygens.json", "memory/archive/*.md", "curator/report-*.md",
-                 "curator/audit-*.json"]
+                 "curator/audit-*.json", "judge/dossier-*.md", "judge/verdict-*.json"]
 
 
 def deploy(cfg, build_only: bool = False):
@@ -188,12 +188,18 @@ def main():
                    help="a new campaign session in the world of an ended run, with its notes (docs/RUNS.md)")
     r.add_argument("--resume", action="store_true",
                    help="continue an ended run (same world, notes and protocol) as a new session; needs --id")
-    r.add_argument("--stall-on", choices=["progress", "quests"], default=None,
-                   help="what counts against a stall: any progress (new item, machine, quest, milestone; default for "
-                        "new runs) or only a completed quest or milestone (default for campaign sessions)")
+    r.add_argument("--milestones", choices=["v1", "v2"], default=None,
+                   help="milestone ruleset (docs/RULES.md): v2 from the production ledger (default for new runs), v1 "
+                        "from machine names; a continued or resumed run keeps its previous one unless given")
+    r.add_argument("--stall-on", choices=["progress", "production"], default=None,
+                   help="what counts against a stall: growth of what the base produces (default with milestones v2) "
+                        "or any progress: new item, machine, quest, milestone (default with v1)")
     r.add_argument("--stall-min", type=int, default=None,
-                   help="end the run after this many active minutes without progress (default 90; a continued or "
+                   help="active minutes without it before a stop (production 300, progress 90; a continued or "
                         "resumed run keeps its previous value unless given)")
+    r.add_argument("--stall-judge", choices=["on", "off"], default=None,
+                   help="an isolated judge confirms a stall from game evidence before the run is stopped (default on "
+                        "for production, off for progress)")
     r.add_argument("--effort", choices=["low", "medium", "high", "xhigh", "max"],
                    help="reasoning effort of the Player's sessions (default: the CLI's)")
     r.add_argument("--seed", default="")

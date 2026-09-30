@@ -21,9 +21,11 @@ of session 1). The one exception is `short-24h-1`, whose second campaign session
 
 **Campaign sessions.** The budget of a long run is each session's budget: a session starts at zero active time with
 its own planning episode (the game paused), in which the Player reviews its notes, inventory and marks, sees what
-earlier sessions reached, and writes the plan for this session. Under the quest stall rule (`--stall-on quests`,
-[RULES.md](RULES.md#budget)) a session ends as stalled when it completes no quest of the quest book (and reaches no
-milestone) for 180 active minutes.
+earlier sessions reached, and writes the plan for this session. A session ends as stalled under the stall rule of
+[RULES.md](RULES.md#budget): a long stretch without growth of what the base produces, confirmed by the stall judge. A
+session keeps its predecessor's milestone ruleset and stall settings unless the command line gives others
+(`--milestones`, `--stall-on`, `--stall-min`, `--stall-judge`); the quest rule of `short-24h-1-7` (a quest every
+180 active minutes) is gone, and a session continued from it stalls on production.
 
 **Knowledge.** The general level of memory (`knowledge/huygens.json`) is universal: no coordinates, nothing specific
 to one world, and nothing about how runs are judged. A campaign's own memory (coordinates, base layout, where things
@@ -55,5 +57,5 @@ The table is rewritten by `python -m arena registry`; the Status column is kept 
 | `short-24h-1-4` | 2026-09-28 | 1440 | experience | pack | short-24h-1-3 | 612.9 | player_idle | M2 | published; dev: campaign session 4, first one streamed live; idle at a built EBF (no tool pressed its maintenance button) |
 | `short-24h-1-5` | 2026-09-29 | 1440 | experience | pack | short-24h-1-4 | 94.3 | stalled | M2 | published; dev: campaign session 5; the maintenance fix worked, the EBF made 3 aluminium ingots; stopped by a false stall (output-bus items were not progress) |
 | `short-24h-1-6` | 2026-09-29 | 1440 | experience | pack | short-24h-1-5 | 685.4 | operator_stop | M3 | published (campaign report in its folder); dev: campaign session 6, first M3 (an MV machine); stopped by the operator for new tools and memory |
-| `short-24h-1-7` | 2026-09-30 | 1440 | experience | pack | short-24h-1-6 | - | running | - | not published |
+| `short-24h-1-7` | 2026-09-30 | 1440 | experience | pack | short-24h-1-6 | 1047.2 | operator_stop | M3 | published; dev: campaign session 7, first on the structured memory; quest rule gamed by rationing tick-only quests; stopped by the operator to switch to progress v2 |
 <!-- registry:end -->

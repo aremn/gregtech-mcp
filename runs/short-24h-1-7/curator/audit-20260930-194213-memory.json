@@ -1,0 +1,327 @@
+[
+ {
+  "kind": "merge",
+  "id": "F184",
+  "text": "In LV/MV GT machine screens (bender, assembler, wiremill, mixer, extractor, MV electrolyzer) menu slot 36 does not take items (the stack stays on the cursor); the first item input is slot 37. Check `screen` for the layout.",
+  "status": "observed",
+  "from": [
+   "F35: In LV GT machine screens (bender, assembler, extractor) menu slot 36 does not take items; the first item input is slot 37.",
+   "F167: In LV/MV machine screens (wiremill, assembler) menu slot 36 is not an input slot (clicks do nothing); the first item input is slot 37.",
+   "F177: LV bender screen: menu slot 36 does NOT take items (click leaves the stack on the cursor); the item input is slot 37 (36-39 listed, 40 = programmed circuit).",
+   "F140: LV assembler, wiremill and mixer screens: menu slot 36 rejects items; the first real input slot is 37. MV electrolyzer: inputs are slots 37-38 (2 inputs); 36 also rejects."
+  ],
+  "evidence": [
+   {
+    "where": "short-24h-1-7#42",
+    "seen": "s7ep42: click_slot 36 with 9 steel carried -> still carried; click_slot 37 -> slotNow steel x9",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#34",
+    "seen": "s7ep34: click_slot 36 with Cu wire/cobaltite carried kept them on the cursor; slot 37/38 accepted",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#39",
+    "seen": "s7ep39 wiremill click 36 kept the Cu ingots on the cursor; 37 took them",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": true,
+   "why": "All four facts say slot 36 is not an input and 37 is the first. Ep42.150/155 confirm it: at 36 the steel stays on the cursor, at 37 it goes in."
+  }
+ },
+ {
+  "kind": "merge",
+  "id": "F185",
+  "text": "GT machine (ModularUI) input slots ignore cursor placement: left/right click of a carried stack onto the input leaves it empty. Load with quick_move (shift-click) from an inventory slot; to load a few, first split them into a free inventory slot, then quick_move.",
+  "status": "observed",
+  "from": [
+   "F55: In GT machine screens, left-clicking a carried stack onto an input slot sometimes does nothing, and right-click (one item) does not work at all; shift-click (quick_move) from my inventory reliably loads the input.",
+   "F75: GT machine input slots (LV bender) ignore cursor placement: click_slot/right-click/spread onto the input slot leaves it empty. Put items in with quick_move from an inventory slot (or transfer); to load just 1, first split 1 into a free inventory slot, then quick_move it.",
+   "F171: In GT machine screens (ModularUI), clicking a carried stack onto the machine's input slot does nothing (left or right click). Put items in with quick_move (shift-click) from an inventory slot; split a stack first by right-clicking it (half) onto an empty inventory slot."
+  ],
+  "evidence": [
+   {
+    "where": "short-24h-1-7#16",
+    "seen": "s7ep16: spread [36,19] one_each -> slot 36 stayed null, slot 19 got 1; quick_move of slot 19 then loaded it and the bender made 1 steel plate",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#40",
+    "seen": "s7ep40: bender and wiremill ignored carried Cu ingots on slot 36; quick_move from inv loaded them",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#40",
+    "seen": "s7ep40: bender/wiremill slot 36 left+right click with Cu ingots carried -> slotNow null, carried unchanged; quick_move from inv slot worked",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": false,
+   "why": "The merge turns F55's \"sometimes does nothing\" into \"always ignores\" and drops F75's LV-bender scope. The evidence also contradicts the merged claim. In ep42.155 and 42.165, left-clicking a carried stack onto slot 37 loaded it (steel x9, tin x4). The failures came from clicking slot 36, which is not an input."
+  }
+ },
+ {
+  "kind": "merge",
+  "id": "F186",
+  "text": "use_tool leaves the tool selected in hand. A later use_block while holding it does not open the block: a soft mallet toggles the machine's pause, a wrench rotates/sets sides (on a furnace: no screen, durability lost). select_hotbar a plain item or empty slot before use_block.",
+  "status": "observed",
+  "from": [
+   "F32: After use_tool (e.g. soft_mallet) the tool stays selected in the hotbar; a following use_block then right-clicks with it (the mallet pauses the machine instead of opening it). select_hotbar a harmless item before use_block.",
+   "F70: use_block on a GT machine while HOLDING the soft mallet toggles pause instead of opening the screen. use_tool soft_mallet leaves the mallet SELECTED afterwards, so select_hotbar a non-tool slot before the next use_block.",
+   "F77: use_tool leaves the tool (mallet/wrench) selected in hand. A later use_block on a GT machine with that in hand does NOT open it: the mallet pauses it (status 'suspended'), the wrench rotates/sets sides. Always select_hotbar a plain item before use_block.",
+   "F135: use_block on a GT machine while HOLDING the soft mallet does not open it: it toggles pause (screen null, mallet loses durability). Select a plain item (ingots) before opening machines.",
+   "F157: use_block on a vanilla furnace while HOLDING A WRENCH opens no screen (returns success, screen null) and costs wrench durability. Select an empty hotbar slot before opening furnaces/chests."
+  ],
+  "evidence": [
+   {
+    "where": "short-24h-1-7#17",
+    "seen": "use_block steam furnace -> screen null; machine() -> status suspended with 7 iron nuggets in; holding wood_mallet. Output bus: screen null while holding iron_wrench, opened after selecting a rod.",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#32",
+    "seen": "use_block electrolyzer twice with wood_mallet selected -> screen null, mallet 19->16; with iron ingots held it opened",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#38",
+    "seen": "s7ep38: 3 furnace clicks with wrench held -> screen null, wrench 231->229; with empty hand -> FurnaceScreen opened",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": true,
+   "why": "The merged text keeps both cases, the mallet pausing GT machines and the wrench on a furnace, along with the fix of selecting a plain item. The cited episodes support it."
+  }
+ },
+ {
+  "kind": "merge",
+  "id": "F188",
+  "text": "Sand does NOT smelt to glass in a vanilla furnace in this pack. Glass dust by hand: quartz sand (sand + mortar) + tiny flint dust (2x2); glass = glass dust + block casting mold in an alloy smelter (steam works), or arc furnace sand + O2.",
+  "status": "observed",
+  "from": [
+   "F41: Vanilla furnace does NOT smelt sand into glass in this pack; glass = glass dust + block casting mold in an alloy smelter (steam works), or arc furnace sand+O2.",
+   "F60: Sand does NOT smelt to glass in a furnace in this pack (shift-click won't even put it in). Glass dust by hand: quartz sand (sand + mortar) + tiny flint dust (2x2). Glass tube: LP steam alloy smelter glass dust + ball mold."
+  ],
+  "evidence": [
+   {
+    "where": "short-24h-1-7#5",
+    "seen": "Furnace with 48 sand + coke stayed unlit across episodes; recipes(minecraft:glass) lists only alloy_smelter/arc_furnace/chem bath/solidifier/forming press.",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#12",
+    "seen": "s7ep12: furnace with sand + coke never smelted; recipes(minecraft:glass) lists no furnace recipe; crafted 2 glass dust -> alloy smelter made glass_tube",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": true,
+   "why": "Both facts say there is no furnace sand-to-glass recipe, and the merge keeps the other glass routes. The dropped glass-tube detail is kept in F189."
+  }
+ },
+ {
+  "kind": "merge",
+  "id": "F189",
+  "text": "Vacuum tubes: LP steam alloy smelter + ball mold turns 1 glass dust into 1 glass tube (320 t); LV assembler circ 1: 1 glass tube + 1 steel bolt + 2 Cu single wire -> 2 vacuum tubes (120 t).",
+  "status": "observed",
+  "from": [
+   "F86: Vacuum tubes: LP steam alloy smelter glass dust + ball mold -> glass tube (2 glass dust gave 2 tubes, 320 t each); LV assembler circ 1: glass tube + steel bolt + 2 Cu single wire -> 2 VT (120 t).",
+   "F153: Glass tube: LP alloy smelter + ball mold takes 1 glass dust per tube (2 dust -> 2 tubes). Assembler circ 1: 2 tubes + 2 steel bolts + 4 Cu wire -> 4 vacuum tubes."
+  ],
+  "evidence": [
+   {
+    "where": "short-24h-1-7#19",
+    "seen": "alloy smelter out 2x glass_tube; assembler slot 46 2x vacuum_tube, Cu wire consumed",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#37",
+    "seen": "alloy smelter output 1 glass_tube per dust; assembler slot showed vacuum_tube x4",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": true,
+   "why": "F153's ratio (2 tubes to 4 VT) scales exactly to F86's per-recipe amounts. The merge keeps the ball-mold and circuit 1 conditions."
+  }
+ },
+ {
+  "kind": "merge",
+  "id": "F190",
+  "text": "Water cauldron washing: use_block on a water cauldron holding a stack of crushed ore or impure dust converts the whole stack in 1 click (crushed -> purified, impure -> clean dust); the cauldron then runs dry, refill with a water bucket. Crushed -> impure dust by hand: hammer + cr",
+  "status": "observed",
+  "from": [
+   "F15: Water cauldron washing: holding a stack of crushed ore or impure dust and use_block on the water cauldron converts the whole stack in 1 click (crushed -> purified, impure -> clean dust). The cauldron runs dry: refill it with a water bucket.",
+   "F42: Right-clicking a water cauldron with a stack of impure ore dust washes the WHOLE stack into clean dust in one click (cauldron then empty). Crushed ore -> impure dust by hand: hammer + crushed ore in the 2x2 grid."
+  ],
+  "evidence": [
+   {
+    "where": "huygens-test-1#curator",
+    "seen": "Player notes s6 ep19 and ep30 (lessons4, log5).",
+    "by": "curator",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#9",
+    "seen": "s7ep9: empty cauldron gave 'pass'; after pouring a water bucket, one use_block with 32 crushed_emerald_ore turned all 32 into purified_emerald_ore.",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#5",
+    "seen": "6 impure cobaltite -> 6 cobaltite_dust from one use_block on the cauldron; cauldron shown as minecraft:cauldron after.",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": false,
+   "why": "The merged text is cut off mid-sentence (\"hammer + cr\"), so F42's hand-hammering method (hammer + crushed ore in the 2x2 grid) is lost."
+  }
+ },
+ {
+  "kind": "merge",
+  "id": "F191",
+  "text": "The LP steam macerator gives ONLY the first output when recycling machines or cables (LV sifter -> steel dust only; chem bath -> 28 rubber dust only; Cu cable -> rubber only). Check `uses` for the first output, or use an LV macerator/extractor to get the metals.",
+  "status": "observed",
+  "from": [
+   "F78: LP steam macerator recycling a machine gives ONLY the first output (steel dust); the other outputs (rubber, tin, copper dust) are lost. Takes ~4 min at full steam for an LV sifter.",
+   "F80: LP steam macerator recycling an LV chemical bath gives only 28 rubber dust (its first output), no steel. Before recycling a machine in a steam macerator, check that steel dust is the FIRST output in `uses`.",
+   "F160: LP steam macerator on copper single cables gives ONLY rubber dust (first output); the small copper dust is lost. Never macerate cables/machines in a steam macerator for their metal (confirms F80). Use an LV macerator or extractor (cable -> 72 mB molten Cu + rubber ingot)."
+  ],
+  "evidence": [
+   {
+    "where": "short-24h-1-7#17",
+    "seen": "lv_sifter recipe lists 20 steel + 12 rubber + 6 tin + 4 Cu dust; LP steam macerator output slots after finishing: only 20x steel_dust",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#18",
+    "seen": "macerator output slot after lv_chemical_bath: 28x gtceu:rubber_dust, nothing else (s7ep18)",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#38",
+    "seen": "s7ep38: 15 Cu single cables in LP macerator 930 68 523 -> output slots: rubber_dust x15, nothing else",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": true,
+   "why": "All three facts describe the same first-output-only behavior of the LP macerator, and the merged text keeps each case and the alternative. Ep17, 18 and 38 support it."
+  }
+ },
+ {
+  "kind": "merge",
+  "id": "F192",
+  "text": "Cell 925 68 523 (south of tin double cable 925 68 522) gave NO power: chem reactor and centrifuge sat at 0 EU although the cable's south side showed connected. The CR re-placed on top of T1's quad wire (923 69 522) was powered at once. Use cells touching T1's quad wire.",
+  "status": "observed",
+  "from": [
+   "F146: Chem reactor at 925 68 523 got 0 EU even with lathe/bender idle and the double cable's south side connected (cable carried 0.9A toward polarizer/EBF). Re-placed ON TOP of T1's quad wire (923 69 522): powered at once and working.",
+   "F147: Cell 925 68 523 (south of tin double cable 925 68 522) gives NO power to machines: CR and a centrifuge both sat at 0 EU there although the cable's south side shows connected. Use cells touching T1's quad wire 923 68 522 instead."
+  ],
+  "evidence": [
+   {
+    "where": "short-24h-1-7#35",
+    "seen": "s7ep35 machine chem reactor: 'Insufficient Inputs: GTCEu Energy', stored 2/2048, progress 1/600; rubber stuck at 624 mB for ~30 min.",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#36",
+    "seen": "s7ep36: centrifuge observe 5 s at 925 68 523: EU 0->0; same centrifuge on quad wire south cell: 1996/2048 EU, working.",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": true,
+   "why": "F146 and F147 describe the same dead cell and the fix of using a quad-wire cell. The merge keeps both, and ep35/36 support it."
+  }
+ },
+ {
+  "kind": "merge",
+  "id": "F193",
+  "text": "Nether lava: never break a block next to hidden lava or next to a source you scoop; the flowing lava enters your cell within seconds (and placing a block into it put the Player IN lava): died twice. Only scoop sources visible without breaking blocks, from 2+ blocks away.",
+  "status": "observed",
+  "from": [
+   "F88: Never break a block next to hidden lava in the Nether to 'expose' it: lava flowed through the opened cell onto me and I died within one call. Nether lava hunting blind costs ~15 actions for nothing; old nether lava marks are scooped out.",
+   "F100: Nether: opening a block next to a lava source, then scooping, leaves flowing lava that spreads into your cell within seconds; placing a block into it put me IN lava and I died. Only scoop sources you can see without breaking blocks, and stand 2+ blocks away."
+  ],
+  "evidence": [
+   {
+    "where": "short-24h-1-7#20",
+    "seen": "s7ep20: broke netherrack 440 14 13 beside lava source 441 14 13 at beryllium vein mark; next call 'YOU ARE DEAD (tried to swim in lava)'",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#23",
+    "seen": "s7ep23: broke 437 18 12 beside source 436 18 12, scooped OK, then flow at 437 17 13; place_block there -> ON FIRE, IN LAVA, dead",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": true,
+   "why": "Both facts are the same nether lava lesson, and the two deaths in ep20 and ep23 support it. The dropped side notes are minor."
+  }
+ },
+ {
+  "kind": "merge",
+  "id": "F194",
+  "text": "Bulk steel comes from the primitive blast furnace: iron ingots + coke (1 coke per steel) turn into steel unattended, even unloaded (20-26 steel waiting after long gaps), while EBF steel (iron + O2, 120 EU/t) stalls on the steam plant. Check the PBF before using the EBF for steel.",
+  "status": "observed",
+  "from": [
+   "F18: EBF steel (iron + 200 mB O2, 120 EU/t, 500 t) stalls on the steam plant and burns power; the PBF with coke (~75 s per steel) is the bulk steel source.",
+   "F104: PBF 935 64 538 with coke gems turns iron ingots into steel fast: 5 iron -> 5 steel within ~10 min, 1 coke each. Best steel route while the EBF is busy.",
+   "F145: The PBF makes steel unattended and far faster than the power-starved EBF: 26 steel sat in the PBF output while the EBF made <1 steel in ~27 min (2.3 ticks/s). Use PBF (iron + coke) for bulk steel.",
+   "F172: The primitive blast furnace keeps working unattended (chunk loaded or not): at min 980 it had turned its loaded iron into 20 steel ingots with 44 coke left. Check the PBF for steel before running the power-hungry EBF for steel."
+  ],
+  "evidence": [
+   {
+    "where": "short-24h-1-7#24",
+    "seen": "PBF screen: coke 32->27, 5 steel_ingot in output after loading 5 iron at ~min 650",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#35",
+    "seen": "s7ep35: PBF 935 64 538 had steel_ingot x26; EBF observe progress 342->356 in 6 s.",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#41",
+    "seen": "PBF 935 64 538 screen: slot 3 steel_ingot x20, slot 1 coke_gem x44, input empty",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": true,
+   "why": "All four facts say the PBF is the bulk steel source compared with the power-starved EBF. The merge keeps 1 coke per steel, the unattended/unloaded running, and the EBF recipe. The PBF screens in ep24, 35 and 41 support it."
+  }
+ }
+]

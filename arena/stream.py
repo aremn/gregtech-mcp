@@ -38,6 +38,8 @@ STATES = [
     (r"paused until the Player starts", "pause", "Loading the world…"),
     (r"curator: (migrating|sorting)", "pause", "Between sessions: the Player's memory is being sorted\n(game paused; "
                                                "this time is not counted)"),
+    (r"stall judge: reviewing", "pause", "Between episodes: the referee reviews the session\n(game paused; this time "
+                                         "is not counted)"),
     (r"planning episode starting", "pause", "The Player is planning this session\n(game paused while it reads its "
                                             "memory, the quest book and the recipes)"),
     # No card between episodes: the next one starts within a second or two, a card there only flickered.

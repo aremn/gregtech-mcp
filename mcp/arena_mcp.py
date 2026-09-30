@@ -1073,14 +1073,19 @@ async def quest_submit(quest: str, choice: int | None = None) -> dict[str, Any]:
 
 # ---------------------------------------------------------------- run
 
+RUN_INFO_FIELDS = ("session", "episode", "active_minutes_used", "active_minutes_budget", "milestones_reached")
+
+
 @mcp.tool()
 @_hud_line('check run info')
 async def run_info() -> dict[str, Any]:
-    """Run status: episode number, active time used and left, milestones reached, actions left in this episode."""
+    """Run status: session and episode, active time used and the budget, milestones reached, actions left in this
+    episode."""
     status = _status()
-    status.pop("wrap_up", None)
-    status["episode_actions_left"] = max(0, ACTION_CAP - _actions)
-    return status
+    # Only these: the status file also carries the orchestrator's signals to this server (wrap_up, quiet_min).
+    info = {k: status[k] for k in RUN_INFO_FIELDS if k in status}
+    info["episode_actions_left"] = max(0, ACTION_CAP - _actions)
+    return info
 
 
 # ---------------------------------------------------------------- memory: huygens/ (the Player's own) and the knowledge base
