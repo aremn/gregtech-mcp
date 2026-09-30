@@ -1,0 +1,66 @@
+[
+ {
+  "kind": "new refuted",
+  "id": "F97",
+  "text": "GT machines do NOT accept energy on their FRONT face (an LV machine whose front faces its cable gets no power).",
+  "evidence": [
+   {
+    "where": "huygens-test-1#curator",
+    "seen": "short-24h-1-6#30.18: LV centrifuge with front NORTH, facing its only cable neighbour, was working 48/160 with 2026/2048 EU. The 'unpowered bender, front to cable' case (#25.29) also had its wire side re-opened when fixed.",
+    "by": "curator",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": true,
+   "why": "Refutation holds: at 1-6#30.18 the LV centrifuge (front north) was working at 2026/2048 EU. Many machine reports (e.g. 1-7#43.19 assembler front west, 43.14 bender front south, 38.48 centrifuge front east) list energyInSides as all six sides, the front included. The bender counter-case was an empty buffer, not a front-face rule. This is game mechanics, not scoring."
+  }
+ },
+ {
+  "kind": "verified",
+  "id": "F49",
+  "text": "A machine's output slot holds one item type: a leftover different item blocks the next recipe (every machine incl. vanilla furnace). Check outputs first when a machine seems stuck.",
+  "was": "observed",
+  "evidence": [
+   {
+    "where": "short-24h-1-7#1",
+    "seen": "s7ep1: assembler idle with 2 tin cables in output while motors+cable+circ1 waited; after taking them out it made 2 conveyors. Alloy smelter idle with a rubber ingot in output until removed.",
+    "by": "player",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#6",
+    "seen": "s7ep6: coke oven idle 'Insufficient Inputs' with 13 oak logs + 9 coke in output; after taking the coke out it started (progress 70/900). Also the LV wiremill blocked by fine wire in its output.",
+    "by": "player",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": true,
+   "why": "Several independent cases: the assembler sat idle with tin cables in its output until they were removed. The alloy smelter went idle with a rubber ingot in its output (1.68), and after clearing it (1.75) it was working on glass (1.78). The player also saw this on the coke oven and the wiremill. No case found of a different item in the output while a recipe ran."
+  }
+ },
+ {
+  "kind": "new verified",
+  "id": "F96",
+  "text": "use_tool wrench with sneak on a side sets the machine's FRONT to that side (HP liquid boiler, LV machines); a plain wrench click on a side sets the output side for the wrench mode (items/fluids). The reply's `now` shows the result. (An old note said it failed on a bender.)",
+  "evidence": [
+   {
+    "where": "huygens-test-1#curator",
+    "seen": "short-24h-1-6#1.10 boiler 926 67 521 front east -> #1.222 sneak use_block face north with wrench -> #1.224 front north. short-24h-1-6#25.28 sneak wrench on bender west face -> #25.29 front still east; #25.30/31 plain click, still east.",
+    "by": "curator",
+    "says": "for"
+   },
+   {
+    "where": "short-24h-1-7#curator",
+    "seen": "short-24h-1-7#37.307 sneak wrench side south -> \"front\":\"south\" (37.306 had \"front\":\"west\"); short-24h-1-7#38.51 sneak side north -> \"front\":\"north\"; short-24h-1-7#38.52 plain wrench side east, mode fluids -> \"fluidOutputSide\":\"east\", front stayed north.",
+    "by": "curator",
+    "says": "for"
+   }
+  ],
+  "verdict": {
+   "agree": false,
+   "why": "Horizontal sides are supported (37.307 south, 38.51 north; 38.52 plain click set fluidOutputSide). But the rule says \"on a side\" in general, and there are cases against it. Sneak-wrench on side up (37.306) and side down (38.50) left the front unchanged. A plain click on the current front side (38.49 east) changed nothing. The cited boiler case used use_block, not use_tool. Missing the up/down and "
+  }
+ }
+]
