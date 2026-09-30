@@ -192,6 +192,8 @@ async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
     except httpx.TimeoutException:
         return {"ok": False, "error": "the game did not answer in time; retry"}
     res = resp.json()
+    if isinstance(res, dict):
+        _remember_lava(res)
     if isinstance(res, dict) and not PLANNING:
         # What the Player saw at a place goes into its memory; a failure gets an instinct hint (huygens/).
         sent = kwargs.get("json") or kwargs.get("params") or {}
@@ -210,6 +212,23 @@ async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
             res["budget"] = (f"{left} game actions left in this episode: finish the current step, close any screen "
                              "and bring your memory up to date (journal_write, now_set) before they run out.")
     return res
+
+
+# Lava the alerts have named in this episode (one MCP process is one episode). Breaking a block next to such a cell
+# opens the way for it: short-24h-1-7 died twice so, the second time 1.5 h after writing down the lesson.
+_lava_seen: set[tuple[int, int, int]] = set()
+_CELL = re.compile(r"\((-?\d+) (-?\d+) (-?\d+)\)")
+
+
+def _remember_lava(res: dict[str, Any]):
+    for alert in res.get("alerts") or []:
+        if isinstance(alert, str) and alert.startswith("LAVA NEARBY"):
+            _lava_seen.update(tuple(int(v) for v in m.groups()) for m in _CELL.finditer(alert))
+
+
+def _lava_next_to(x: int, y: int, z: int) -> list[tuple[int, int, int]]:
+    around = {(x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)}
+    return sorted(around & _lava_seen)
 
 
 def _hud_line(template: str):
@@ -849,16 +868,31 @@ async def place_nearby() -> dict[str, Any]:
 
 
 @mcp.tool()
-async def break_block(x: int, y: int, z: int, force: bool = False) -> dict[str, Any]:
+async def break_block(x: int, y: int, z: int, force: bool = False, risky: bool = False) -> dict[str, Any]:
     """Break the block at x y z with the held item, like holding the attack button (up to 30 s).
 
     The block must be within reach and visible. Drops land on the ground; walk over them (e.g. Baritone goto) to pick them up.
     Refuses if the held item cannot harvest the block (it would be destroyed without a drop, e.g. a machine
     that needs a wrench); `state.lookingAt.harvest` and `machine` tell you which tool it needs. force=True breaks anyway.
+    Refuses a block right next to lava that a LAVA NEARBY alert named in this episode (the lava flows into the
+    opening); risky=True breaks it anyway.
     """
+    global _cut
+    lava = [] if PLANNING else _lava_next_to(x, y, z)
+    where = "; ".join(f"{a} {b} {c}" for a, b, c in lava)
+    if lava and not risky:
+        if (pending := _interrupted(False)) is not None:
+            return pending
+        error = f"lava was reported at {where} next to this block; pass risky=True to break it anyway"
+        if _cut is None:
+            _cut = (_turn(), f"break_block refused: {error}")  # the rest of this turn assumed the block was gone
+        return {"ok": False, "error": error}
     if (refused := _gate()) is not None:
         return refused
-    return await _call("POST", "/break", json={"x": x, "y": y, "z": z, "force": force}, timeout=40.0)
+    res = await _call("POST", "/break", json={"x": x, "y": y, "z": z, "force": force}, timeout=40.0)
+    if lava and res.get("ok"):
+        res["warning"] = f"lava was reported at {where}, right next to this block"
+    return res
 
 
 @mcp.tool()
