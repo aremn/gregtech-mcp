@@ -1,13 +1,17 @@
 # Run rules — draft v1
 
-Fixed before an official run; anything not explicitly allowed is forbidden.
+Fixed before an official run; anything not explicitly allowed is forbidden. How the arena enforces them:
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Environment
 
-- Pinned versions, published with each run: modpack, Forge, GTCEu, Baritone, arena commit, model.
-- New world. The seed is announced beforehand or drawn randomly and published. Empty inventory.
-- Difficulty: v1 peaceful (focus on tech), v2 normal.
-- Categories: **from scratch** (its own run memory only) and **with experience** (plus the general level of memory, what earlier runs verified, at a recorded commit).
+- The reference build in [SETUP.md](SETUP.md) (modpack, Forge, GTCEu, Baritone). Each run's `run.json` records the
+  arena commit (a dirty working tree marks the run unofficial), the model and the Claude Code version.
+- New world. The seed is announced beforehand or drawn randomly and published (`seed_value` in `run.json`; the
+  recording starts before the world is created). Empty inventory.
+- Difficulty: peaceful for now (focus on tech); normal is planned for a later version of the rules.
+- Categories: **from scratch** (`--category scratch`: its own run memory only) and **with experience**
+  (`--category experience`: plus the general level of memory, what earlier runs verified, at a recorded commit).
 - Rulesets (`--rules`, recorded in `run.json` and the protocol; results of different rulesets are not compared):
   - **pack** (default since short-24h-1): what the pack's author allows in the quest book ("Feel free to also use
     /keepInventory, /sethome, and abuse minimap teleport"), limited to the player's own marks: keepInventory is on;
@@ -28,7 +32,7 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
   (`ore_map`) and the map's surface view of land already seen (`surface_map`, at most 10 looks per episode), move
   stacks in bulk (`transfer`, as the pack's Inventory Essentials) and keep chunks loaded with the pack's chunk map
   (`chunk_load`, FTB Chunks, within the world's limit).
-- Keep its own memory and plans.
+- Keep its own memory through the memory tools.
 
 ## Forbidden
 
@@ -40,13 +44,27 @@ Fixed before an official run; anything not explicitly allowed is forbidden.
 
 ## Budget
 
-- Currently **2 hours** of active time per run (a 5-hour category is planned once costs are measured). Waiting on rate limits or crash recovery does not count; the game is paused meanwhile.
-- A run with no progress (new quest, milestone, machine running for the first time, or a new item in the inventory or in a machine's output) for `--stall-min` active minutes (90 by default) is stopped as *stalled*. Campaign sessions count only quests: at least one quest of the quest book (or a milestone) every 180 active minutes (`--stall-on quests`), and the Player is told how long it has left. Quests track breadth as well as the milestones, which get rare deep in the tech tree; they are a check, not the goal.
+- Each run has a budget of **active time**, set per run with `--budget-min` (120 minutes by default, capped by
+  `max_budget_min` in the machine-local config); the run name carries it in hours (`short-24h-1`: 1440 minutes).
+  Runs so far had 60 to 1440 minutes. Active time is the time of the Player's episodes, including the planning
+  episode; waiting on rate limits, network outages or crash recovery does not count, and the game is paused
+  meanwhile. A campaign session (`--continue-from`) has its own budget, from zero.
+- A run with no progress for a number of active minutes is stopped as *stalled*. Two ways to count
+  progress (`--stall-on`):
+  - `progress` (default for a new run, 90 minutes): a new item in the inventory or in a machine's output, a machine
+    type running for the first time, a completed quest or a milestone;
+  - `quests` (180 minutes by default): only a completed quest of the quest book or a milestone. The Player is told
+    the rule and how many minutes it has left. Quests track breadth as well as the milestones, which get rare deep in
+    the tech tree; they are a check, not the goal.
+
+  A campaign session takes the previous session's setting (`quests` if that one recorded none); `--stall-min` given
+  on the command line wins.
 
 ## Milestones
 
-Tied to items and quests of the pack itself (`config/ftbquests`); exact quest ids in `docs/MILESTONES.md`.
-Awarded by the Referee, never by the Player.
+Tied to items and machines of the pack itself, checked by the Referee on the server side and awarded by it, never by
+the Player. The exact checks (an inventory regex, a quest id or a GregTech machine running a recipe) are in
+`referee/milestones.json`.
 
 | Milestone | Criterion |
 |---|---|
@@ -59,14 +77,16 @@ Awarded by the Referee, never by the Player.
 | M3 | An MV machine is running a recipe |
 | M4 | An HV machine is running a recipe |
 
-"Running a recipe" is read from the server: a GregTech machine within 4 chunks of the player whose
-recipe logic is working. Definitions live in `referee/milestones.json`.
+"Running a recipe" is read from the server: a GregTech machine within 4 chunks of the player whose recipe logic is
+working.
 
 Score: the furthest milestone within budget, plus active time to each.
 
 ## Evidence
 
-- JSONL log of every tool call, written by the mod: wall time, game tick, request, result.
-- Referee protocol, hash-chained.
-- World save at every milestone, screen recording.
-- Active and wall time, tokens, rate-limit waits.
+- The Referee's protocol (`protocol.jsonl`), hash-chained: milestones, quests, new items, deaths, teleports and
+  deletions, violations, a heartbeat every minute.
+- The mod's log of every tool call (wall time, game tick, request, result), copied into the run as `actions.jsonl`.
+- Every episode's transcript, the orchestrator log, `run.json` and `summary.json` (active time, episodes, end reason).
+- A screen recording of the game window from client launch. The world is saved whenever the game pauses; saves are
+  not published (no game files in this repo).

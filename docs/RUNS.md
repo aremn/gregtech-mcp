@@ -21,8 +21,9 @@ of session 1). The one exception is `short-24h-1`, whose second campaign session
 
 **Campaign sessions.** The budget of a long run is each session's budget: a session starts at zero active time with
 its own planning episode (the game paused), in which the Player reviews its notes, inventory and marks, sees what
-earlier sessions reached, and writes the plan for this session. A session ends as stalled when it completes no quest
-of the quest book (and reaches no milestone) for 180 active minutes.
+earlier sessions reached, and writes the plan for this session. Under the quest stall rule (`--stall-on quests`,
+[RULES.md](RULES.md#budget)) a session ends as stalled when it completes no quest of the quest book (and reaches no
+milestone) for 180 active minutes.
 
 **Knowledge.** The knowledge base (`knowledge/`) is universal: no coordinates or anything specific to one world. A
 campaign's own memory (coordinates, base layout, where things are) lives in its runs' notes, which a continuing

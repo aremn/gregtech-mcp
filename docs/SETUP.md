@@ -3,6 +3,10 @@
 The arena does not distribute Minecraft, the modpack or any launcher. Install them yourself
 with a licensed copy of Minecraft Java Edition.
 
+The orchestrator was built and runs on Windows: placing and locking the game window, process control and the
+recording use Windows APIs. It also needs Python 3.10+ with `websockets` (only for the OBS broadcast), git, and the
+Claude Code CLI with a Claude subscription for the Player.
+
 ## Reference build
 
 Results in `runs/` were produced on exactly this build. Other versions may work but are
@@ -32,17 +36,38 @@ not comparable.
 5. Copy `arena.example.json` to `arena.local.json` and fill in:
    - `game_dir`: the instance directory (the one containing `mods/`, `saves/`, `config/`)
    - `launch_command`: whatever starts that instance on your machine, as an argv list
+   - `runs_root`: where run folders go (default `C:/arena-runs`, outside the user profile on purpose: the Player's
+     working directory must have no CLAUDE.md above it); `api_port` (default 25590); `java_home` for
+     `python -m arena deploy`; `max_budget_min`, the largest `--budget-min` the orchestrator accepts;
+     `window` (corner and size of the game window); `claude`, the path of the Claude CLI if it is not on `PATH`
    - `proxy` (optional): if your network needs an HTTP proxy to reach the Claude API. The Claude CLI
      ignores OS proxy settings and only reads `HTTPS_PROXY`; the arena passes this value to the Player.
      Game traffic on 127.0.0.1 never goes through a proxy.
    - `recording` (optional): an ffmpeg 8+ build with Windows Graphics Capture (`gfxcapture`) and a folder for
      videos. The orchestrator records the game window for the whole run (other windows on top do not
      show up) and closes the file cleanly at the end. It leaves the game sound as a separate file per segment;
-     `arena.recorder.mux_sound` adds it to the video, which a post-run pipeline is expected to call.
-6. MCP server dependencies:
+     `arena.recorder.mux_sound` adds it to the video, which a post-run pipeline is expected to call. With
+     `"backend": "obs"` the local OBS records instead.
+   - `post_run` (optional): a command started detached after each run with the run id appended (e.g. video
+     processing).
+   - `obs` (optional): `{"host", "port", "password"}` of obs-websocket in a local OBS, for the broadcast scenes
+     (`python -m arena stream setup`).
+   - `slots` (optional): further copies of the instance for parallel runs (`python -m arena pair`), each with its own
+     `game_dir`, `api_port` and window corner; the launch command then gets `--game-dir` and `--port`.
+6. MCP server dependencies (the server uses the `mcp` 2.x API):
    ```bash
    cd mcp && python -m venv .venv && .venv/Scripts/python -m pip install "mcp[cli]" httpx
    ```
+7. The Player's login: run `claude setup-token` yourself and save the token into `local/claude-oauth-token`
+   (gitignored). The Player uses it with its own empty config directory, never your Claude config.
+8. Check the isolation: `python -m arena check-isolation` must print `ISOLATION PASS`, and part 2 of the Player's
+   answer must say NONE.
+9. If you commit to a fork: `git config core.hooksPath .githooks` enables the public-repo check
+   (`tools/check_public.py`).
+
+Then a run: `python -m arena run --id <name> --budget-min <minutes> --category scratch|experience` (names follow
+[RUNS.md](RUNS.md); all options: `python -m arena run --help`). The Operator's full procedure is
+[prompts/OPERATOR.md](prompts/OPERATOR.md).
 
 ## Memory for long or parallel runs
 

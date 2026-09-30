@@ -23,18 +23,26 @@ If something is broken in a way that needs a code change, stop the run and repor
 1. **Preflight.**
    - `git status` must be clean (otherwise the run is unofficial; ask the human whether to continue with `--dev`).
    - `arena.local.json` and `local/claude-oauth-token` must exist. If not, stop and ask the human.
-   - `python -m arena deploy` to build and install the current mod; then `python -m arena game down` so the next start loads it.
+   - `python -m arena game down` (a running game keeps the old mod), then `python -m arena deploy` to build the current mod and install it into every slot.
 2. **Isolation check.** `python -m arena check-isolation`. It must print `ISOLATION PASS`, and part 2 of the Player's answer must say NONE. If either fails, stop and report.
-3. **Start the run** in the background and remember the run id it prints:
-   `python -m arena run --budget-min 120 --stall-min 45 --category scratch`
+3. **Start the run** in the background:
+   `python -m arena run --id <run-id> --budget-min <minutes> --category experience`
+   The run id follows `docs/RUNS.md` (e.g. `trial-2h-3`; the orchestrator refuses a name outside the scheme or one
+   already used). Defaults: pack rules, 150 game actions per episode, a 30-minute planning episode, the stall rule
+   of `docs/RULES.md`; recent runs used `--episode-actions 300 --effort high`. A campaign session is
+   `--id <run-id> --continue-from <previous run>`; two parallel runs are `python -m arena pair --id <pair> ...`.
    Do not raise the budget beyond `max_budget_min` in `arena.local.json`; the orchestrator refuses anyway.
    The orchestrator launches the game, creates the world, starts the Referee and runs Player episodes by itself.
-4. **Watch** `<runs_root>/<run-id>/orchestrator.log` every 10–20 minutes. Only intervene if the orchestrator process itself died: then report, do not restart the run.
+4. **Watch** `<runs_root>/<run-id>/orchestrator.log` every 10–20 minutes. Only intervene if the orchestrator process itself died: then `python -m arena close <run-id>` closes the run as crashed (it stops what is left and writes the summary); report it, do not restart the run.
    From launch to the end of the run the game window sits in a screen corner with its mouse/keyboard input disabled, so nobody at the computer can disturb it. If the human asks to stop early: `python -m arena stop <run-id>` (clean end with summary). `python -m arena game unlock` gives the window back if a run crashed while locked.
 5. **When the run finishes:**
    - `python -m arena verify <runs_root>/<run-id>/protocol.jsonl` must print `ok`.
+   - The retro runs by itself right after the run (it sorts the Player's memory and commits `knowledge/`); do not
+     start it again. If the log says `retro failed`, report it.
    - `python -m arena publish <run-id>` copies the public artifacts into `runs/<run-id>/`.
-   - Write `runs/<run-id>/REPORT.md` (see below), then commit with `chore(runs): add run <run-id>`. Do not push.
+   - `python -m arena registry` updates the run table in `docs/RUNS.md` (the Status column is kept by hand).
+   - Write `runs/<run-id>/REPORT.md` (see below), then commit with `docs(runs): publish <run-id> with its report`.
+     Do not push.
 
 ## REPORT.md
 

@@ -14,6 +14,11 @@ Categories:
 - **bug**: a problem report
 - **game**: GregTech/Minecraft knowledge
 - **process**: how to work (commit style etc.)
+- **request**: a change asked for
+- **question**: a question that led to a change or a decision
+- **idea**: a direction for later, not built yet
+- **experiment**: a one-off trial outside the runs
+- **note**: a finding recorded for the log
 
 Human-written lines of code: 0.
 
