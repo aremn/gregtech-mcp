@@ -15,7 +15,9 @@ import re
 SCORING = re.compile(
     r"referee|judge|valve|stall_min|player_idle|while (?:the )?player is (?:active|away)|\bidle\b.*\brun\b|awarded|counted as|\bsampl|\bscore|\bmetric|"
     r"quest (?:timer|rule|clock)|timer|active (?:min|minute|time)|action (?:budget|limit|cap)|actions? left|"
-    r"\bbudget|episode (?:cap|limit)|per[- ]episode|so (?:that )?the (?:referee|judge) (?:sees|counts)",
+    r"\bbudget|episode (?:cap|limit)|per[- ]episode|so (?:that )?the (?:referee|judge) (?:sees|counts)|"
+    # progress-v2: milestones by sustained production, a session may be ended when the base stops growing
+    r"organi[sz]er|(?:session|run) (?:is |may be |gets |will be )?(?:ended|stopped)|stops? growing|sustained (?:for|long)",
     re.I)
 # Mentions of milestones, quests, episodes: the curator decides whether it is the game (a quest's reward, a recipe)
 # or the scoring (a milestone taken with a token build, a quest closed only to reset a clock).
