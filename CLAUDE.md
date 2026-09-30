@@ -16,7 +16,8 @@ Read `docs/ARCHITECTURE.md` and `docs/RULES.md` first.
 - **No game files, no launcher specifics.** The repo states which modpack build was used and nothing about
   how a particular machine obtains or launches Minecraft. Machine-specific launch lives in the gitignored
   `arena.local.json` / `local/`.
-- **Commits follow Conventional Commits 1.0.0**, scope = component (`mod`, `mcp`, `arena`, `referee`, `docs`, `tools`).
+- **Commits follow Conventional Commits 1.0.0**, scope = component (`mod`, `mcp`, `arena`, `referee`, `huygens`, `player`,
+  `knowledge`, `runs`, `docs`, `tools`).
 - **Log human input.** Every message from the human that shapes the project gets a line in `docs/HUMAN_INPUT.md`.
 - The Player's advantage must never come from outside the game: no web, no host files, no Referee data.
 
