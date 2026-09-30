@@ -176,10 +176,13 @@ final class BaritoneBridge {
         }
         IBaritone b = BaritoneAPI.getProvider().getPrimaryBaritone();
         Goal goal = b.getPathingBehavior().getGoal();
-        if (!b.getMineProcess().isActive() || !(goal instanceof baritone.api.pathing.goals.GoalRunAway)) {
+        boolean mining = b.getMineProcess().isActive();
+        if (!mining || !(goal instanceof baritone.api.pathing.goals.GoalRunAway)) {
             runAwaySince = 0;
+            watchUnreachable(b, mining, goal);
             return;
         }
+        unreachableSince = 0;
         long now = System.currentTimeMillis();
         if (runAwaySince == 0) {
             runAwaySince = now;
@@ -189,6 +192,38 @@ final class BaritoneBridge {
             b.getPathingBehavior().cancelEverything();
             remember("[Arena] mine stopped: no target in sight (about 10 blocks, line of sight). Baritone does not "
                     + "search blindly here; go where the target may be, then mine again.");
+        }
+    }
+
+    private static final long UNREACHABLE_MS = 6000;
+    private static long unreachableSince;
+    private static net.minecraft.world.phys.Vec3 unreachablePos;
+
+    /**
+     * `mine` with targets in sight that it has no way to reach (logs up in the leaves): Baritone stands there with no
+     * path, neither walking nor digging, and says nothing; the Player waited on it for up to a minute (short-24h-1-7).
+     * After 6 s of that it is cancelled with a message, so wait_idle returns at once. Digging a block in reach also
+     * stands still without a path, so it restarts the clock, as does any step.
+     */
+    private static void watchUnreachable(IBaritone b, boolean mining, Goal goal) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        var p = mc.player;
+        long now = System.currentTimeMillis();
+        boolean going = !mining || goal == null || p == null || mc.isPaused() || b.getPathingBehavior().isPathing()
+                || (mc.gameMode != null && mc.gameMode.isDestroying());
+        if (going || unreachablePos == null || unreachableSince == 0
+                || Math.hypot(p.getX() - unreachablePos.x, p.getZ() - unreachablePos.z) > 1.0
+                || Math.abs(p.getY() - unreachablePos.y) > 1.0) {
+            unreachablePos = p == null ? null : p.position();
+            unreachableSince = now;
+            return;
+        }
+        if (now - unreachableSince >= UNREACHABLE_MS) {
+            unreachableSince = 0;
+            b.getMineProcess().cancel();
+            b.getPathingBehavior().cancelEverything();
+            remember("[Arena] mine stopped: targets in sight but no way to reach them (e.g. logs up in the leaves); "
+                    + "get closer another way, or pick other targets.");
         }
     }
 

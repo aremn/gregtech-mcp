@@ -255,7 +255,10 @@ async def baritone(command: str) -> dict[str, Any]:
       goto <x> <y> <z> | goto <x> <z>   walk to coordinates (to reach a block, `scan` for it first)
       mine [count] <block_id>...   e.g. `mine 4 oak_log birch_log`: mines targets in sight (about 10 blocks, line
                                    of sight; no x-ray). With none in sight it stops ("mine stopped: no target in
-                                   sight") instead of searching. count = how many you want to HOLD in total
+                                   sight") instead of searching; with targets in sight it cannot reach (logs up in
+                                   leaves) it stops after a few seconds ("mine stopped: targets in sight but no way
+                                   to reach them"). count = how many you want to HOLD in total. A `hint` says when
+                                   you have no axe (for wood) or no pickaxe (for stone and ores)
       set <setting> <value>        other Baritone settings (see `help set`); legitMine stays on
       explore                      walk into unexplored terrain
       farm [radius]                harvest and replant crops
@@ -276,6 +279,8 @@ async def baritone(command: str) -> dict[str, Any]:
         later = await _call("GET", "/baritone/status", params={"since": result["seqBefore"]})
         result["messages"] = later.get("messages", result.get("messages", []))
         result.pop("seqBefore", None)
+    if result.get("accepted") and (hint := await _mine_hint(command)):
+        result["hint"] = f"{result['hint']}; {hint}" if result.get("hint") else hint
     return result
 
 
@@ -651,13 +656,44 @@ def _inventory(state: dict[str, Any]) -> list[tuple[int, str, int]]:
     return out
 
 
+def _has_pickaxe(ids: list[str]) -> bool:
+    return any("pickaxe" in i or "mining_hammer" in i or "drill" in i for i in ids)
+
+
+def _has_axe(ids: list[str]) -> bool:
+    return any("_axe" in i or i.endswith(":axe") or "chainsaw" in i for i in ids)
+
+
+_WOOD = re.compile(r"log|wood|stem|hyphae")
+_STONE = re.compile(r"ore|stone|cobble|deepslate|netherrack|granite|diorite|andesite|basalt|tuff|calcite|obsidian")
+
+
 async def _no_pickaxe() -> str | None:
     """A stuck Baritone often just has nothing to dig with; it does not say so itself."""
     state = await _call("GET", "/state", params={"quiet": 1})
     ids = [item for _slot, item, _count in _inventory(state)]
-    if ids and not any("pickaxe" in i or "mining_hammer" in i or "drill" in i for i in ids):
+    if ids and not _has_pickaxe(ids):
         return "you have no pickaxe: Baritone cannot dig through stone"
     return None
+
+
+async def _mine_hint(command: str) -> str | None:
+    """`mine` with nothing to cut or dig its targets with: Baritone goes on by hand and says nothing, as a player
+    would notice at once (it chopped trees by hand for minutes in short-24h-1-7)."""
+    words = command.strip().lstrip("#").lower().split()
+    targets = [w for w in words[1:] if not w.isdigit()]
+    if not words or words[0] != "mine" or not targets:
+        return None
+    state = await _call("GET", "/state", params={"quiet": 1})
+    if "inventory" not in state:
+        return None
+    ids = [item for _slot, item, _count in _inventory(state)]
+    hints = []
+    if any(_WOOD.search(t) for t in targets) and not _has_axe(ids):
+        hints.append("no axe in your inventory: Baritone chops by hand, which is slow")
+    if any(_STONE.search(t) for t in targets) and not _has_pickaxe(ids):
+        hints.append("you have no pickaxe: stone and ores dug by hand drop nothing and take long")
+    return "; ".join(hints) or None
 
 
 @mcp.tool()
