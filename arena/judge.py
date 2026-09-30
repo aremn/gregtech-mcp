@@ -128,6 +128,7 @@ def _actions(game_dir: Path, since: datetime, until: datetime) -> list[str]:
     """The Player's game calls from the mod's action log: counts by endpoint, where they acted, what they crafted and
     deleted. Nothing free-form: no text, no mark names, no replies."""
     acting, looking, places, crafted, deleted, baritone = Counter(), Counter(), Counter(), Counter(), Counter(), Counter()
+    polls = 0
     for f in sorted((game_dir / "arena" / "logs").glob("actions-*.jsonl")):
         if f.stem.removeprefix("actions-") < (since - timedelta(days=1)).strftime("%Y-%m-%d"):
             continue
@@ -138,7 +139,11 @@ def _actions(game_dir: Path, since: datetime, until: datetime) -> list[str]:
                 continue
             req = d.get("request") if isinstance(d.get("request"), dict) else {}
             if d.get("method") != "POST":
-                looking[path] += 1
+                # The MCP server polls Baritone's status by itself while the Player waits: not the Player's looks.
+                if path == "/baritone/status":
+                    polls += 1
+                else:
+                    looking[path] += 1
                 continue
             acting[path] += 1
             xyz = [req.get(k) for k in ("x", "y", "z")]
@@ -151,12 +156,16 @@ def _actions(game_dir: Path, since: datetime, until: datetime) -> list[str]:
             if path == "/trash" and ok and isinstance(item, str) and ITEM_ID.match(item):
                 deleted[item] += 1
             if path == "/baritone" and isinstance(req.get("command"), str):
-                verb = req["command"].strip().split(" ")[0].lower()
+                words = req["command"].strip().split()
+                verb = words[0].lower() if words else ""
                 baritone[verb if verb in BARITONE_VERBS else "(other)"] += 1
+                if verb == "goto" and len(words) == 4 and all(re.fullmatch(r"-?\d+", w) for w in words[1:]):
+                    places[(int(words[1]) // 16 * 16, int(words[3]) // 16 * 16)] += 1
     out = [f"- acting calls: {sum(acting.values())}; by endpoint: "
            + (", ".join(f"{p} {n}" for p, n in acting.most_common(30)) or "none"),
            f"- looking calls: {sum(looking.values())}; by endpoint: "
-           + (", ".join(f"{p} {n}" for p, n in looking.most_common(20)) or "none"),
+           + (", ".join(f"{p} {n}" for p, n in looking.most_common(20)) or "none")
+           + f" (and {polls} Baritone status polls made while waiting)",
            "- Baritone commands: " + (", ".join(f"{v} {n}" for v, n in baritone.most_common()) or "none"),
            "- where acting calls with coordinates went (16-block cells, x z: calls): "
            + (", ".join(f"{x} {z}: {n}" for (x, z), n in places.most_common(LIST_MAX)) or "none"),

@@ -856,6 +856,8 @@ class Run:
                            log=self.log)
         self.judge_verdicts = [*getattr(self, "judge_verdicts", []),
                                {"n": n, "verdict": record["verdict"], "active_min": round(active_s / 60, 1)}]
+        if hasattr(self, "last_status"):
+            self.write_status(*self.last_status)  # operator_status.json shows the verdict even if the run ends here
         if self.stall.after(record["verdict"], active_s):
             self.stall_verdict = {"n": n, "verdict": record["verdict"], "reasons": record["reasons"],
                                   "dossier": f"judge/dossier-{n}.md"}

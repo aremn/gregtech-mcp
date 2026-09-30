@@ -119,6 +119,8 @@ class Dossier(unittest.TestCase):
         actions = [
             {"ts": ts(60), "method": "POST", "path": "/place_block", "code": 200, "request": {"x": 100, "y": 64, "z": -40}},
             {"ts": ts(59), "method": "POST", "path": "/baritone", "code": 200, "request": {"command": "mine iron_ore"}},
+            {"ts": ts(59), "method": "POST", "path": "/baritone", "code": 200, "request": {"command": "goto 300 70 -200"}},
+            {"ts": ts(59), "method": "GET", "path": "/baritone/status", "code": 200, "request": {}},
             {"ts": ts(58), "method": "POST", "path": "/baritone", "code": 200, "request": {"command": f"{MARKER} go"}},
             {"ts": ts(57), "method": "POST", "path": "/mark", "code": 200, "request": {"name": MARKER}},
             {"ts": ts(56), "method": "POST", "path": "/screen/type", "code": 200, "request": {"text": MARKER}},
@@ -156,6 +158,9 @@ class Dossier(unittest.TestCase):
         self.assertIn("LV 30 recipes 5.0 min", text)
         self.assertIn("/place_block 1", text)
         self.assertIn("mine 1", text)
+        self.assertIn("goto 1", text)
+        self.assertIn("288 -208: 1", text)  # the goto target's cell
+        self.assertIn("and 1 Baritone status polls", text)
         self.assertIn("gtceu:iron_plate x1", text)
         self.assertIn("minecraft:cobblestone x12", text)
         self.assertIn("journal_write 1", text)
