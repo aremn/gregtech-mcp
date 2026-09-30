@@ -124,16 +124,16 @@ svg.dia .lb-deny text,svg.dia .lb-deny .m{fill:var(--c-deny)}
     <p class="eyebrow">GregTech Arena · checked against the code at commit db8a490</p>
     <h1>GregTech Arena diagrams</h1>
     <p class="dek">Three diagrams of the arena, drawn from what the code actually does. The first is the Player's memory (Huygens): what the Player writes, what the arena remembers for it, how the memory is checked between sessions and what moves into the general level for all future runs. The second is the Player's own view: what it is told, what it can see and do. The third follows a run from the command line to the last part of the video.</p>
-    <div class="ladder" aria-label="Milestones awarded by the Referee">
-      <span class="lab">Referee milestones</span>
-      <span class="chip"><b>T0</b>Four logs</span><span class="sep">›</span>
-      <span class="chip"><b>M0</b>Stone pickaxe</span><span class="sep">›</span>
-      <span class="chip"><b>M0.5</b>Bronze ingot</span><span class="sep">›</span>
-      <span class="chip"><b>M1</b>A steam machine runs</span><span class="sep">›</span>
-      <span class="chip"><b>M1.5</b>Steel ingot</span><span class="sep">›</span>
-      <span class="chip"><b>M2</b>An LV machine runs</span><span class="sep">›</span>
-      <span class="chip"><b>M3</b>An MV machine runs</span><span class="sep">›</span>
-      <span class="chip"><b>M4</b>An HV machine runs</span>
+    <div class="ladder" aria-label="Milestones awarded by the Referee (ruleset v2, from what the base produces)">
+      <span class="lab">Referee milestones · v2</span>
+      <span class="chip"><b>P0</b>Stone tools</span><span class="sep">›</span>
+      <span class="chip"><b>P1</b>Bronze</span><span class="sep">›</span>
+      <span class="chip"><b>P2</b>Steam processing</span><span class="sep">›</span>
+      <span class="chip"><b>P3</b>Steel</span><span class="sep">›</span>
+      <span class="chip"><b>P4</b>LV processing</span><span class="sep">›</span>
+      <span class="chip"><b>P5</b>MV processing</span><span class="sep">›</span>
+      <span class="chip"><b>P6</b>HV processing</span><span class="sep">›</span>
+      <span class="chip"><b>P7</b>EV processing</span>
     </div>
   </header>
 
@@ -281,7 +281,7 @@ function buildHarness(svg){
     'category experience: the general level of memory `knowledge/huygens.json` → into the Player\'s memory (`load_general()`), `knowledge_commit` recorded · writes `run.json`, `mcp.json`']});
   y=mN.b+12;
   const mC=d.box(bx,y,bw,{title:'Campaign session · `--continue-from <prev>` · `prepare_continue()`',lines:[
-    'prev has no `summary.json` → `close_crashed(prev)` first · same slot · inherits category, rules, action limit, effort, model · `stall_on` and `stall_min` as in prev (none recorded: quests, 180 min); command-line flags win',
+    'prev has no `summary.json` → `close_crashed(prev)` first · same slot · inherits category, rules, action limit, effort, model · the milestone ruleset (`milestones`, v1 if none recorded) and `stall_on`, `stall_min`, `stall_judge` as in prev (`quests` becomes `production`, logged); command-line flags win',
     '`prepare()`, then a copy of `memory/` from prev (or `--memory-from`), `load_general()` and `referee_state.json` (violations cleared, milestones kept) · the same world `arena-<first run>`',
     '`run.json.continues` = {run, protocol_last_hash, active_minutes, end_reason} · the session budget starts from 0']});
   y=mC.b+12;
@@ -315,9 +315,9 @@ function buildHarness(svg){
   y=e2.b+16;
   const e3=d.box(lx,y,lw,{title:'`should_stop()` · every 3 s',lines:[
     '`network_ok()` once a minute (any HTTP answer of the Claude API, through the proxy): no network → `/game/pause`, time not counted; back → `/game/resume`',
-    '`progress_count()` ← `referee_state.json`: `progress_events`, or `quests_done` + milestones with `stall_on = quests`',
+    '`progress_count()` ← `referee_state.json`: `growth_events` with `stall_on = production`, `progress_events` with `progress` · a log line for each quest completed and each growth',
     '`guard_window()` keeps the corner and the input lock · `guard_referee()` restarts a dead Referee',
-    'reasons: the `stop` file (operator_stop, partner_ended) · budget · stall (no progress for `stall_min`: 90 with progress, 180 with quests) · game_down (`/ping` silent for 300 s with a live listener, 60 s without)',
+    'reasons: the `stop` file (operator_stop, partner_ended) · budget · stall (no growth for `stall_min`: 300 with production, 90 with progress; with the stall judge on, the episode is wrapped up only 30 min past the window, `stall_check`) · game_down (`/ping` silent for 300 s with a live listener, 60 s without)',
     'every poll: `write_status(wrap_up = reason)` and `POST /hud {status}`']});
   y=e3.b+16;
   const e4=d.box(lx,y,lw,{title:'After the episode',lines:[
@@ -331,7 +331,7 @@ function buildHarness(svg){
   y+=28;
   const s7=d.box(bx,y,bw,{title:'`finish(reason)`',lines:[
     '`POST /hud {clear}` · pause (the world is saved) · unlock the window · create `referee.stop`, wait ≤ 30 s',
-    '`summary.json` {end_reason, episodes, active_minutes, milestones, violations, official, recordings} · operator_stop or crashed → the paired run gets `stop` = "partner_ended"']});
+    '`summary.json` {end_reason, episodes, active_minutes, milestones, milestones_ruleset, milestones_shadow, stall_judge, violations, official, recordings} · operator_stop or crashed → the paired run gets `stop` = "partner_ended"']});
   y=s7.b+28;
   const s8=d.box(bx,y,bw,{title:'`finally`, then `run.retro()`',lines:['unlock · `game.kill()` (the client closes, its sound file is complete) · `recorder.stop(final=True)` · `stop_broadcast()` · `post_run()` as a separate process','memory retro (not after interrupted / crashed, not with `--no-retro`): sort → promote into the general level → audit → commit `knowledge/` (knowledge loop)']});
   y=s8.b+18;
@@ -392,7 +392,7 @@ function buildHarness(svg){
     'every reply of a Player endpoint gets `alerts` · `RunLog.record()` · `Hud.action()` shows the call on screen']});
   yg=g1.b+14;
   const gO=d.box(gx,yg,gw,{title:'Orchestrator and Referee endpoints · the MCP server never forwards them',lines:[
-    '`/ping` `/world/create` `/world/load` `/game/pause` `/game/resume` `/hud` `/hud/log` · `/referee/snapshot` (read on the server thread)',
+    '`/ping` `/world/create` `/world/load` `/game/pause` `/game/resume` `/hud` `/hud/log` · `/referee/snapshot` (read on the server thread) · `/referee/ledger?since=` (the production ledger)',
     '`/dev/command` works only in a world with cheats (itself a violation for the Referee) · no authentication: only loopback protects them']});
   yg=gO.b+14;
   const gP=d.box(gx,yg,gw,{title:'Player endpoints · reachable through the MCP server',lines:[
@@ -431,7 +431,7 @@ function buildHarness(svg){
   yg=srv.b+14;
   const Y1pre=Math.max(Bbot,Cbot);
   const probeY=Math.max(yg+30,Y1pre-150);
-  const probe=d.box(gx,probeY,colW,{kind:'proc',title:'`RefereeProbe` · `RefereeQuests` · `RefereeMachines`',lines:['`/referee/snapshot` on the server thread: world name, difficulty, allowCommands, keepInventory, game time, paused · per player: game mode, dimension, position, health, deaths, inventory, completed quests, GregTech machines running a recipe within 4 chunks and their outputs · every command executed · the teleport log'],bullets:false});
+  const probe=d.box(gx,probeY,colW,{kind:'proc',title:'`RefereeProbe` · `RefereeQuests` · `RefereeMachines` · `RefereeLedger`',lines:['`/referee/ledger`: a ring buffer of finished GregTech recipes (a mixin at the head of `RecipeLogic#onRecipeFinish`: machine, recipe, signed EU/t of the original recipe, duration, outputs), crafts and smelts','`/referee/snapshot` on the server thread: world name, difficulty, allowCommands, keepInventory, game time, paused · per player: game mode, dimension, position, health, deaths, inventory, completed quests, GregTech machines running a recipe within 4 chunks and their outputs · every command executed · the teleport log']});
   const win=d.box(gx+colW+16,probeY,colW,{title:'Game window',lines:['a 1280×720 picture moved into a screen corner, input disabled (`EnableWindow`) by arena/desktop.py; focus handed back · captured by ffmpeg `gfxcapture` or an OBS window capture · sound → WAV (`ALSOFT_CONF`) or an output device nobody listens to'],bullets:false});
   d.link([[probe.cx,probe.y],[probe.cx,srv.b]],'read','reads',{rot:false,dx:0});
   const Dbot=Math.max(probe.b,win.b)+22;
@@ -439,7 +439,7 @@ function buildHarness(svg){
   /* ---------- A · operator + repository ---------- */
   const ax=A.x+20,aw=A.w-40;
   const cmdAt=(yy,title,line)=>d.box(ax,yy,aw,{kind:'cmd',title,lines:[line],bullets:false});
-  const cRun=cmdAt(mN.y,'`arena run --id <run>`','options `--category scratch|experience` `--rules pack|strict` `--budget-min 120` `--plan-min 30` `--episode-actions 150` `--stall-on` `--stall-min` `--effort` `--seed` `--slot` `--dev`');
+  const cRun=cmdAt(mN.y,'`arena run --id <run>`','options `--category scratch|experience` `--rules pack|strict` `--budget-min 120` `--plan-min 30` `--episode-actions 150` `--milestones v1|v2` `--stall-on production|progress` `--stall-min` `--stall-judge` `--effort` `--seed` `--slot` `--dev`');
   const cCont=cmdAt(Math.max(mC.y,cRun.b+10),'`arena run --id <run> --continue-from <prev>`','campaign session: a new run in the world of the previous one');
   const cRes=cmdAt(Math.max(mR.y,cCont.b+10),'`arena run --id <run> --resume`','repair session of an ended run');
   let ya=cRes.b+14;
@@ -462,10 +462,10 @@ function buildHarness(svg){
   const repoTop=opBot+26;let yr=repoTop+60;
   const repo=[
     ['`player/SYSTEM.md`','the Player\'s system prompt'],
-    ['`player/PLANNING.md` · `PLANNING-SESSION.md`','episode 0 prompt templates: {budget} {plan_min} {milestones} {knowledge} {history} {quest_rule}'],
+    ['`player/PLANNING.md` · `PLANNING-SESSION.md`','episode 0 prompt templates: {budget} {plan_min} {milestones} {knowledge} {history}'],
     ['`player/settings.json`','deny list of the CLI\'s built-in tools'],
     ['`player/CURATOR.md` · `AUDITOR.md` · `CHANGES.md`','curator and auditor prompts · the tool changelog for the Player'],
-    ['`referee/milestones.json`','T0 … M4 with checks: inventory regex, quest id, machine_working regex'],
+    ['`referee/milestones.json` · `milestones_v2.json` · `JUDGE.md`','v1: T0 … M4 by machine name · v2: P0 … P7 from the production ledger (EU/t tiers, minutes of processing in 60) · the stall judge\'s prompt'],
     ['`knowledge/huygens.json` · `GENERAL.md`','the general level of memory (counts at the top of `GENERAL.md`); written only by the retro, as a commit · the old `*.md` are an archive'],
     ['`mcp/arena_mcp.py` · `huygens/`','the Player\'s MCP server · the memory package: store, tools, card, curator, evidence, audit'],
     ['`docs/RUNS.md`','run registry; a name is never reused'],
@@ -525,13 +525,13 @@ function buildHarness(svg){
   const T=(xx,yy,title,lines)=>d.box(xx,yy,fW,{kind:'file',title,lines,bullets:lines.length>1,pad:10});
   const rows=[
     [['`orchestrator.log`',['lifecycle lines: prepared, episode N starting / ended, rate limited, network, run finished','W orchestrator · R stream watch, `close_crashed`']],
-     ['`status.json`',['episode, active minutes used and budget, milestones, `wrap_up`, `quiet_min`, `quest_rule`','W orchestrator every 3 s · R MCP `_gate`, `run_info`; `crash_summary`']]],
+     ['`status.json`',['session, episode, active minutes used and budget, milestones, `wrap_up`, `quiet_min`; the stall state goes to `operator_status.json`, which the MCP server never reads','W orchestrator every 3 s · R MCP `_gate`, `run_info`; `crash_summary`']]],
     [['`memory/huygens.json`',['the Player\'s memory: goal, facts, skills, places, projects, journal · `archive/`: old notes','RW memory tools, `after_call()`, curator · copied by `--continue-from` · R card, retro, publish']],
      ['`player/` · `claude-config/`',['cwd and HOME of the CLI; a clean CLI config, no session history']]],
     [['`curator/`',['curator, retro and audit sessions: transcripts, memory snapshots before, audit files, `report-*.md`','W `huygens/curator.py` · R a person, if they want']],
      ['`protocol.jsonl`',['hash-chained evidence','W Referee (append only) · R `arena verify`, publish']]],
     [['`run.json`',['id, world, category, rules, official, commit, dirty, knowledge_commit, seed, seed_value, budget, stall, model, slot, partner, continues, sessions[]','W orchestrator · R Referee, registry, the next session']],
-     ['`referee_state.json`',['milestones, items_seen, quests_done, machines_seen, progress_events, violations, deaths, teleports_seen','W Referee on every poll · R orchestrator (stall, status, HUD); copied by `--continue-from`']]],
+     ['`referee_state.json`',['milestones (+ ruleset, shadow), items_seen, quests_done, machines_seen, progress_events, growth_events, ledger (frontier, firsts, counts, minutes per tier), violations, deaths, teleports_seen','W Referee on every poll · R orchestrator (stall, status, HUD); copied by `--continue-from`']]],
     [['`mcp.json`',['`mcpServers.arena`: python + `mcp/arena_mcp.py` + env `ARENA_*`; a planning variant for episode 0','W orchestrator · R CLI']],
      ['`referee.log`',['the Referee\'s stdout and stderr']]],
     [['`episodes/`',['`ep-000-plan-*.jsonl`, `ep-NNN-HHMMSS.jsonl`: stream-json without partial messages','`index.jsonl`: seconds, exit, tool_calls, stopped_by, usage','W orchestrator · R publish']],
@@ -550,13 +550,13 @@ function buildHarness(svg){
   let yq=R2+80;
   const rP=d.box(rx,yq,rw,{kind:'proc',title:'`referee/__main__.py` · poll loop',lines:[
     'arguments `--run-dir`, `--port`, `--player Claude` · after a restart it continues the chain from the protocol\'s last line',
-    'every 5 s: `GET /referee/snapshot`, then the checks below · state → `referee_state.json` on every poll',
+    'every 5 s: `GET /referee/snapshot` and `GET /referee/ledger`, then the checks below · state → `referee_state.json` on every poll · the stall judge\'s `judge/verdict-*.json` → `judge`',
     'stops when `referee.stop` appears, after writing `run_end`']});
   yq=rP.b+14;
   const w3=(rw-2*12)/3;
   const rRule=d.box(rx,yq,w3,{title:'Rule checks → `violation`',lines:['wrong world','cheats enabled (allowCommands)','difficulty changed','keepInventory ≠ the ruleset','a teleport under strict rules','any command executed','game mode ≠ survival','player missing for 12 polls in a row']});
-  const rProg=d.box(rx+w3+12,yq,w3,{title:'Progress → `progress_events`',lines:['`new_item`: first time in the inventory','`new_item` from a machine\'s output','`machine_first_run`: a machine type ran','`quest`: id of a completed quest','`milestone`: a check from milestones.json passed']});
-  const rLog=d.box(rx+2*(w3+12),yq,w3,{title:'Also written',lines:['`death`','`teleport` (pack rules), `trash` (deleted items)','`heartbeat` every 60 s: position, dimension, paused, `inventory_sha256`','`world_unreachable` after 3 misses, `world_reachable`']});
+  const rProg=d.box(rx+w3+12,yq,w3,{title:'Progress → `progress_events`',lines:['`new_item`: first time in the inventory','`new_item` from a machine\'s output','`machine_first_run`: a machine type ran','`quest`: id of a completed quest','`milestone`: v1 from the snapshot, v2 from the ledger; the other ruleset → `milestone_shadow`','growth → `growth_events`: a milestone, a first recipe or item at most one tier below the frontier']});
+  const rLog=d.box(rx+2*(w3+12),yq,w3,{title:'Also written',lines:['`death`','`teleport` (pack rules), `trash` (deleted items)','`heartbeat` every 60 s: position, dimension, paused, `inventory_sha256`','`world_unreachable` after 3 misses, `world_reachable`','`recipe_first`, `produced_first`, `production` (per heartbeat, per tier), `ledger_gap`, `judge`']});
   yq=Math.max(rRule.b,rProg.b,rLog.b)+14;
   const rLife=d.box(rx,yq,rw,{title:'Session boundaries in the protocol',lines:[
     'empty protocol → `run_start` {run, commit, dirty, category, world, seed, difficulty, budget, model, rules, continues}',
@@ -565,7 +565,7 @@ function buildHarness(svg){
   yq=rLife.b+14;
   const rHash=d.box(rx,yq,rw,{kind:'proc',title:'`Protocol.write()`',lines:['entry = {seq, ts, type, data, prev} → hash = SHA-256 of the entry as JSON with sorted keys → one appended line; the next entry\'s `prev` is this hash · `arena verify` recomputes the chain'],bullets:false});
   yq=rHash.b+14;
-  const msW=(rw-3*10)/4;const ms=[['T0','four logs'],['M0','stone pickaxe'],['M0.5','bronze ingot'],['M1','steam machine'],['M1.5','steel ingot'],['M2','LV machine runs'],['M3','MV machine runs'],['M4','HV machine runs']];
+  const msW=(rw-3*10)/4;const ms=[['P0','stone tools'],['P1','bronze ×9'],['P2','steam processing'],['P3','steel ×16'],['P4','LV processing'],['P5','MV processing'],['P6','HV processing'],['P7','EV processing']];
   const msB=ms.map(([a,b],i)=>d.box(rx+(i%4)*(msW+10),yq+Math.floor(i/4)*60,msW,{kind:'chip',title:'`'+a+'` '+b,h:52,pad:9}));
   const refBot=msB[7].b+22;
 
@@ -595,7 +595,7 @@ function buildHarness(svg){
   d.link([[bx+bw,s3.y+46],[1348,s3.y+46],[1348,32],[2560,32],[2560,TOP]],'spawn','Popen `launch_command` (+ `--game-dir`, `--port` for slot ≥ 2) · env `ALSOFT_CONF`',{seg:2,t:.76,dy:0,rot:false});
   d.link([[bx+bw,s4.cy],[1324,s4.cy],[1324,18],[2690,18],[2690,rP.y+30],[rP.r,rP.y+30]],'spawn','Popen `python -m referee --run-dir <run> --port <api_port>` · restarted by `guard_referee()`',{seg:3,t:.5});
   d.link([[mcp.r,mcp.y+34],[1895,mcp.y+34],[1895,gP.cy],[gP.x,gP.cy]],'call','HTTP `127.0.0.1:<api_port>` · Player endpoints and `/hud/log`',{seg:1});
-  d.link([[probe.cx,rP.y],[probe.cx,probe.b]],'call','`GET /referee/snapshot` every 5 s',{rot:false,dx:0,t:.45});
+  d.link([[probe.cx,rP.y],[probe.cx,probe.b]],'call','`GET /referee/snapshot` · `/referee/ledger` every 5 s',{rot:false,dx:0,t:.45});
   d.link([[bx,s2.cy],[478,s2.cy],[478,sw.cy],[sw.x,sw.cy]],'spawn','Popen `arena stream watch`',{seg:1,t:.9});
   d.link([[bx+bw,s8.cy],[1312,s8.cy],[1312,rec.cy],[rec.r,rec.cy]],'spawn','ffmpeg per window or OBS StartRecord',{seg:1,t:.55});
   d.link([[tLog.x,tLog.cy],[1328,tLog.cy],[1328,Y1+26],[sw.cx,Y1+26],[sw.cx,sw.y]],'read','reads `orchestrator.log` every 2 s',{seg:2,t:.5});
@@ -619,7 +619,7 @@ function buildPlayer(svg){
   const P1={x:30,w:540},P2={x:610,w:600},P3={x:1250,w:560},P4={x:1850,w:580},P5={x:2500,w:430};
   const ix=P1.x+20,iw=P1.w-40;let y=TOP+64;
   const i1=d.box(ix,y,iw,{kind:'file',title:'System prompt · `player/SYSTEM.md`',lines:[
-    'goal: climb Stone → Steam → LV → MV → HV; the score is the furthest milestone plus the active time to it',
+    'goal: grow what the base can produce (new processes, higher voltage tiers, production that keeps running); milestones mark sustained production at a tier; quests are hints; a session that stops growing may be ended',
     'the game reaches it as it reaches a player: Baritone is asynchronous (`wait_idle`), `mine` only on targets in sight, hands within ~4.5 blocks',
     'narrate: one short line per task, at least once a minute',
     'the memory rule: whatever is not in memory is gone; the parts of memory and their tools: goal and steps, journal, facts with evidence, skills, places, projects; all free',
@@ -634,13 +634,12 @@ function buildPlayer(svg){
     '"Episode n." · "Active time used: X of B minutes." (in a campaign: the budget is the session\'s; build to last)',
     '"Milestones reached: …" from `referee_state.json`',
     'the ruleset: pack (keepInventory, teleport to own marks) or strict',
-    'campaign only: the quest rule and the minutes left until the next quest is due',
     '"Your memory is below: it is all you remember." Variants: a brand-new world; a new session',
     'at the start of a session the tool changelog (once, only what is new); at the end the script-built memory card']});
   y=i3.b+14;
   const i4=d.box(ix,y,iw,{title:'Planning prompt · episode 0',lines:[
     'new run, `PLANNING.md`: read the quest book and recipes; goal and steps (`now_set`), the `strategy` project (route, amounts, checkpoints, risks)',
-    'campaign, `PLANNING-SESSION.md`: the history of sessions and the quest rule; the memory is already sorted by the curator; review it, the inventory and marks; rewrite the plan',
+    'campaign, `PLANNING-SESSION.md`: the history of sessions (milestones of another ruleset not named); the memory is already sorted by the curator; review it, the inventory and marks; rewrite the plan',
     '`ARENA_MODE=planning`: game paused; every counted tool is refused except `state`; up to `plan_min` = 30 min of active time']});
   y=i4.b+14;
   const i5=d.box(ix,y,iw,{title:'Tool list',lines:['53 game and lookup tools `mcp__arena__*` under pack rules; `set_mark`, `set_home`, `marks`, `teleport` exist only there (49 under strict)','plus 10 memory tools, also `mcp__arena__*` · what changed since the last session: the `player/CHANGES.md` changelog at the start of a session']});
@@ -695,7 +694,7 @@ function buildPlayer(svg){
     ['Machines and screens',['`machine(x, y, z)`: within reach and in sight, no screen open, turns the head: status, progress, slots, tanks, energy, boiler heat, vents','`observe(x, y, z, 1–30 s)`: how the readings of a machine, cable or pipe change (min, max, average, rate); `machine` also reads pipes and cables','`screen`: every slot with its menu index and owner, the carried item, tanks, buttons']],
     ['Recipe viewer, as in EMI / JEI',['`search_items`, `recipes(item, type, offset)`, `uses`, `item_info` (tooltip), `multiblock(controller)`','from the client\'s recipe list; no crafting-tree calculator']],
     ['Quest book',['`quests()` chapters → `quests(chapter)` → `quests(quest)`: text, tasks, progress, rewards; hidden quests stay hidden','hints from the pack\'s authors, not orders']],
-    ['Run and memory',['`run_info` = `status.json`: episode, active minutes used and budget, milestones reached, the quest rule, plus `episode_actions_left`','`memory_read(what)`: goal, facts by topic, refuted ones, skills, places nearby, projects, journal, archive · `memory_search(query)`']],
+    ['Run and memory',['`run_info`: only session, episode, active minutes used and budget, milestones reached, plus `episode_actions_left`; no rule, no countdown','`memory_read(what)`: goal, facts by topic, refuted ones, skills, places nearby, projects, journal, archive · `memory_search(query)`']],
   ];
   const pBoxes=pB.map(([t,l])=>{const b=d.box(qx,yq,qw,{title:t,lines:l});yq=b.b+14;return b;});
   const alerts=d.box(qx,yq,qw,{kind:'human',title:'Arrives by itself: `alerts` in every game reply',lines:['YOU ARE DEAD (with the cause) · DROWNING · LOW HEALTH · ON FIRE · IN LAVA · LAVA NEARBY · INVENTORY FULL · SUFFOCATING · MACHINE EXPLODED · EXPLOSION NEARBY · CABLE BURNED · CABLE OVERHEATING · CABLE INSULATION MELTED','a new danger or a failed action → `INTERRUPTED`: the rest of the batch is not done; while a danger lasts, `DANGER` for everything but the way out (`baritone`, `move`, `look`, `walk_to`, `teleport`) and free calls; `alerts_ack`, `alerts_mute(kind, ≤ 10 min)`','`wait` adds BARITONE STUCK; `wait_idle` returns `stuck`, `interrupted: alerts`, `moved` from → to','silent for a minute → `note`: "write one short line"','a common failure gets a `hint`, an "instinct": what to check (reach, face, inventory); the same failure again → "repeating will not help"']});
@@ -723,7 +722,7 @@ function buildPlayer(svg){
     ['Shell and file system','no Bash, PowerShell, Read, Write, Edit, Glob, Grep; memory only through its tools, with fixed fields'],
     ['The host','a fresh `CLAUDE_CONFIG_DIR`, HOME = `<run>/player`, a system-only PATH: no CLAUDE.md, memory, settings or history of the host'],
     ['Other agents and connectors','`--strict-mcp-config`; Task and Agent denied'],
-    ['Orchestrator and Referee endpoints','`/world/*`, `/game/*`, `/hud`, `/dev/command`, `/referee/snapshot` are not forwarded by the MCP server'],
+    ['Orchestrator and Referee endpoints','`/world/*`, `/game/*`, `/hud`, `/dev/command`, `/referee/snapshot`, `/referee/ledger` are not forwarded by the MCP server'],
     ['Referee data','`protocol.jsonl`, `referee_state.json`, violations; only milestone names reach it'],
     ['Sight beyond a player\'s','blocks behind walls, unseen and unloaded areas; no x-ray `find`; `mine` only on what is in sight'],
     ['Commands and cheats','none for it; a command or the cheats flag is a violation in the protocol'],

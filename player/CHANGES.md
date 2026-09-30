@@ -6,3 +6,9 @@ added since its previous session (huygens/changes.py). A brand-new run is told n
 How to add an entry, after changing tools: a heading `## <id>` with ids in order (e.g. `## 2026-09-30a`), then one
 bullet per change, in the Player's terms: a tool added or removed, or something that now behaves differently.
 Nothing about how the arena works inside. This text above the first entry is never shown.
+
+## 2026-10-01a
+
+- Quests no longer keep the session going: there is no quest rule and no countdown. Quests are the pack authors' hints and rewards.
+- Milestones now mark sustained production at a voltage tier, and have new names: Stone tools, Bronze, Steam processing, Steel, LV processing, MV processing, HV processing, EV processing. They are awarded from what your machines, crafting and furnaces really produce.
+- `run_info` shows the session, the episode, active time and budget, the milestones reached and the actions left in the episode; nothing else.

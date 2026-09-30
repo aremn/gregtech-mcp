@@ -212,25 +212,58 @@ The rules (budget, stall, score) are in [RULES.md](RULES.md); this is how the or
   machine-local config. Time spent waiting on usage limits, the network or a crashed client is excluded; the game is
   paused during such waits.
 - The game is **not** paused while the Player thinks: like a human, thinking costs game time.
-- The stall rule reads the Referee's state (`referee_state.json`) every few seconds; episodes are not started with
-  under 2 minutes of budget left.
-- End reasons in `summary.json`: `budget`, `stalled`, `player_idle` (3 near-empty episodes in a row without progress),
-  `player_failing` (3 sessions in a row that failed without a single call), `network_down` (the Claude API unreachable for 12 hours),
-  `operator_stop` (`arena stop`), `partner_ended` (the parallel run was stopped or crashed), `interrupted` (Ctrl+C or a
-  closed console) and `crashed`. Every end but `interrupted` and `crashed` is followed by the retro (unless `--no-retro`).
+- Early stop (docs/RULES.md): what the stall rule counts does not grow for `--stall-min` active minutes. With
+  `--stall-on production` (default with milestones v2, 300 min) that is the Referee's `growth_events`; with `progress`
+  (v1, 90 min) any progress event. With the stall judge on, such a window is a candidate: the orchestrator
+  (`arena/stall.py`) looks at it between episodes, where the game is paused anyway, and wraps up an episode that runs
+  on 30 min past it. The **stall judge** (`arena/judge.py`) builds a dossier of game evidence only (the protocol of the
+  window and the one before, the Player's calls from the mod's action log counted by endpoint with coordinates, tool
+  names from the transcripts, never their text or inputs; at most 30k characters) and asks an isolated Claude session
+  (`run_episode` with an empty MCP config and `--tools ""`: no tool at all; prompt `referee/JUDGE.md`; 10 min timeout;
+  the Player's model and effort; its cost goes into the log). `no_growth` closes the run as *stalled*
+  (`summary.json` `stall_judge`); `growth`, `unclear`, an error or a timeout start a new window. Its files are in
+  `<run>/judge/`; the Referee copies each verdict into the protocol. Episodes are not started with under 2 minutes
+  left.
+- The Player's status file (`status.json`, read by the MCP server: `run_info` shows the session, episode, active time,
+  budget and milestones) carries nothing about the stall rule; the orchestrator keeps that in `operator_status.json`,
+  which the MCP server never reads. The orchestrator log gets a line for every quest completed and for what counted as
+  growth.
+- End reasons in `summary.json`: `budget`, `stalled` (with `stall_judge`: the verdict and its dossier), `player_idle`
+  (3 near-empty episodes in a row without progress), `player_failing` (3 sessions in a row that failed without a single
+  call), `network_down` (the Claude API unreachable for 12 hours), `operator_stop` (`arena stop`), `partner_ended` (the
+  parallel run was stopped or crashed), `interrupted` (Ctrl+C or a closed console) and `crashed`. Every end but
+  `interrupted` and `crashed` is followed by the retro (unless `--no-retro`).
 - Score: the furthest milestone reached within budget, plus active time to each milestone.
 
 ## Referee
 
 The Referee (`python -m referee --run-dir <run> --port <api_port>`, started by the orchestrator and restarted if it
-dies) reads authoritative server-side state every 5 seconds through the mod's `/referee/snapshot` endpoint: world,
-difficulty, cheats flag, keepInventory, every command executed, the teleport and deletion log, and for the player its
-game mode, position, deaths, inventory, completed quests and the GregTech machines running a recipe within 4 chunks
-(with what lies in their outputs). It awards the milestones of `referee/milestones.json` (table in
-[RULES.md](RULES.md)) and never exposes anything to the Player.
+dies) reads authoritative server-side state every 5 seconds through the mod's `/referee/*` endpoints and awards the
+milestones of the run's ruleset (tables in [RULES.md](RULES.md)). It never exposes anything to the Player.
+
+- `GET /referee/snapshot`: world, difficulty, cheats flag, keepInventory, every command executed, the teleport and
+  deletion log, and for the player its game mode, position, deaths, inventory, completed quests and the GregTech
+  machines running a recipe within 4 chunks (with what lies in their outputs).
+- `GET /referee/ledger?since=<seq>`: the **production ledger**, events the mod collects on the server thread in a ring
+  buffer (50,000 events, a `boot` id per world load, a count of `dropped` events): `recipe` (a mixin at the head of
+  GregTech's `RecipeLogic#onRecipeFinish`, the path every machine takes: machine, position, recipe, kind
+  electric/steam/primitive, signed EU/t of the original recipe, + consumed and - generated, EU/t and duration actually
+  run, parallels, overclocks, guaranteed outputs), `craft` (Forge's crafting event, server side, with a flag for a
+  craft that only reshapes one material) and `smelt` (taking items out of a furnace). Polling it is not written into
+  the action log.
+
+The Referee keeps only aggregates of the ledger in `referee_state.json` (`referee/production.py`): recipes and items
+produced for the first time, counts of produced items, processing time per tier per minute of game time for the last
+hour, the tier frontier. It computes both milestone rulesets: v1 (`referee/milestones.json`) from the snapshot, v2
+(`referee/milestones_v2.json`) from the ledger; the run's own (`run.json` `milestones`) writes `milestone`, the other
+one `milestone_shadow`, and a session that changes the ruleset swaps them so nothing is awarded twice.
 
 Its protocol, `protocol.jsonl`, has one JSON line per event, each carrying the SHA-256 of the previous line
-(`arena verify <protocol.jsonl>` checks the chain): `run_start`, `session_start` (a `--resume`d run), `milestone`,
-`quest`, `new_item`, `machine_first_run`, `death`, `teleport`, `trash`, `violation`, `heartbeat` (every minute),
-`world_unreachable` / `world_reachable`, `run_end`. Its working state (`referee_state.json`) feeds the stall rule
-and is carried into the next campaign session, so a milestone is not awarded twice.
+(`arena verify <protocol.jsonl>` checks the chain): `run_start`, `session_start` (a `--resume`d run; both with the
+milestone ruleset), `milestone`, `milestone_shadow`, `quest`, `new_item`, `machine_first_run`, `recipe_first`,
+`produced_first`, `production` (per heartbeat: recipes and minutes per tier, for generators and by hand, per machine
+type), `ledger_gap` (buffer overflow, a restarted client, or machines running with no finished recipe arriving: the
+hook is broken), `judge` (the stall judge's verdicts, copied from `<run>/judge/` so that the protocol keeps a single
+writer), `death`, `teleport`, `trash`, `violation`, `heartbeat` (every minute), `world_unreachable` /
+`world_reachable`, `run_end`. Its working state (`referee_state.json`) feeds the stall rule (`progress_events`,
+`growth_events`) and is carried into the next campaign session, so a milestone is not awarded twice.

@@ -124,16 +124,16 @@ svg.dia .lb-deny text,svg.dia .lb-deny .m{fill:var(--c-deny)}
     <p class="eyebrow">GregTech Arena · сверено с кодом на коммите db8a490</p>
     <h1>Схемы GregTech Arena</h1>
     <p class="dek">Три схемы арены, снятые с того, что реально делает код. Первая — память Игрока (Huygens): что он записывает, что арена помнит за него, как память проверяется между сессиями и что переходит в общий уровень для всех будущих забегов. Вторая — взгляд самого Игрока: что ему сообщают, что он может увидеть и сделать. Третья ведёт забег от командной строки до последней части видео.</p>
-    <div class="ladder" aria-label="Вехи, которые присуждает рефери">
-      <span class="lab">Вехи рефери</span>
-      <span class="chip"><b>T0</b>Четыре бревна</span><span class="sep">›</span>
-      <span class="chip"><b>M0</b>Каменная кирка</span><span class="sep">›</span>
-      <span class="chip"><b>M0.5</b>Бронзовый слиток</span><span class="sep">›</span>
-      <span class="chip"><b>M1</b>Паровая машина работает</span><span class="sep">›</span>
-      <span class="chip"><b>M1.5</b>Стальной слиток</span><span class="sep">›</span>
-      <span class="chip"><b>M2</b>LV-машина работает</span><span class="sep">›</span>
-      <span class="chip"><b>M3</b>MV-машина работает</span><span class="sep">›</span>
-      <span class="chip"><b>M4</b>HV-машина работает</span>
+    <div class="ladder" aria-label="Вехи, которые присуждает рефери (набор v2, по тому, что производит база)">
+      <span class="lab">Вехи рефери · v2</span>
+      <span class="chip"><b>P0</b>Каменные инструменты</span><span class="sep">›</span>
+      <span class="chip"><b>P1</b>Бронза</span><span class="sep">›</span>
+      <span class="chip"><b>P2</b>Паровая обработка</span><span class="sep">›</span>
+      <span class="chip"><b>P3</b>Сталь</span><span class="sep">›</span>
+      <span class="chip"><b>P4</b>Обработка LV</span><span class="sep">›</span>
+      <span class="chip"><b>P5</b>Обработка MV</span><span class="sep">›</span>
+      <span class="chip"><b>P6</b>Обработка HV</span><span class="sep">›</span>
+      <span class="chip"><b>P7</b>Обработка EV</span>
     </div>
   </header>
 
@@ -281,7 +281,7 @@ function buildHarness(svg){
     'категория experience: общий уровень памяти `knowledge/huygens.json` → в память Игрока (`load_general()`), запись `knowledge_commit` · пишет `run.json`, `mcp.json`']});
   y=mN.b+12;
   const mC=d.box(bx,y,bw,{title:'Сессия кампании · `--continue-from <prev>` · `prepare_continue()`',lines:[
-    'у prev нет `summary.json` → сначала `close_crashed(prev)` · тот же слот · наследует категорию, правила, лимит действий, effort, модель · `stall_on` и `stall_min` как у prev (не записаны — quests, 180 мин); флаги командной строки важнее',
+    'у prev нет `summary.json` → сначала `close_crashed(prev)` · тот же слот · наследует категорию, правила, лимит действий, effort, модель · набор вех (`milestones`, не записан — v1) и `stall_on`, `stall_min`, `stall_judge` как у prev (`quests` становится `production`, с записью в лог); флаги командной строки важнее',
     '`prepare()`, затем копия `memory/` из prev (или `--memory-from`), `load_general()` и `referee_state.json` (нарушения обнулены, вехи сохранены) · тот же мир `arena-<первый забег>`',
     '`run.json.continues` = {run, protocol_last_hash, active_minutes, end_reason} · бюджет сессии начинается с 0']});
   y=mC.b+12;
@@ -315,9 +315,9 @@ function buildHarness(svg){
   y=e2.b+16;
   const e3=d.box(lx,y,lw,{title:'`should_stop()` · каждые 3 с',lines:[
     '`network_ok()` раз в 60 с (любой HTTP-ответ Claude API через прокси): сети нет → `/game/pause`, время не считается; вернулась → `/game/resume`',
-    '`progress_count()` ← `referee_state.json`: `progress_events` или `quests_done` + вехи при `stall_on = quests`',
+    '`progress_count()` ← `referee_state.json`: `growth_events` при `stall_on = production`, `progress_events` при `progress` · строка в лог на каждый квест и каждый рост',
     '`guard_window()` держит угол и блокировку ввода · `guard_referee()` перезапускает упавшего рефери',
-    'причины: файл `stop` (operator_stop, partner_ended) · бюджет · застой (нет прогресса `stall_min`: 90 при progress, 180 при quests) · game_down (`/ping` молчит 300 с при живом слушателе, 60 с без него)',
+    'причины: файл `stop` (operator_stop, partner_ended) · бюджет · застой (нет роста `stall_min`: 300 при production, 90 при progress; с судьёй застоя эпизод сворачивается только через 30 мин после окна, `stall_check`) · game_down (`/ping` молчит 300 с при живом слушателе, 60 с без него)',
     'каждый опрос: `write_status(wrap_up = причина)` и `POST /hud {status}`']});
   y=e3.b+16;
   const e4=d.box(lx,y,lw,{title:'После эпизода',lines:[
@@ -331,7 +331,7 @@ function buildHarness(svg){
   y+=28;
   const s7=d.box(bx,y,bw,{title:'`finish(reason)`',lines:[
     '`POST /hud {clear}` · пауза (мир сохраняется) · разблокировать окно · создать `referee.stop`, ждать ≤ 30 с',
-    '`summary.json` {end_reason, episodes, active_minutes, milestones, violations, official, recordings} · operator_stop или crashed → парный забег получает `stop` = "partner_ended"']});
+    '`summary.json` {end_reason, episodes, active_minutes, milestones, milestones_ruleset, milestones_shadow, stall_judge, violations, official, recordings} · operator_stop или crashed → парный забег получает `stop` = "partner_ended"']});
   y=s7.b+28;
   const s8=d.box(bx,y,bw,{title:'`finally`, затем `run.retro()`',lines:['разблокировка · `game.kill()` (клиент закрывается, его звуковой файл завершается) · `recorder.stop(final=True)` · `stop_broadcast()` · `post_run()` отдельным процессом','ретро памяти (не после interrupted / crashed, не с `--no-retro`): сортировка → подъём в общий уровень → аудит → коммит `knowledge/` (цикл знаний)']});
   y=s8.b+18;
@@ -392,7 +392,7 @@ function buildHarness(svg){
     'к каждому ответу эндпоинтов Игрока добавляются `alerts` · `RunLog.record()` · `Hud.action()` показывает вызов на экране']});
   yg=g1.b+14;
   const gO=d.box(gx,yg,gw,{title:'Эндпоинты оркестратора и рефери · MCP их никогда не пробрасывает',lines:[
-    '`/ping` `/world/create` `/world/load` `/game/pause` `/game/resume` `/hud` `/hud/log` · `/referee/snapshot` (читается в серверном потоке)',
+    '`/ping` `/world/create` `/world/load` `/game/pause` `/game/resume` `/hud` `/hud/log` · `/referee/snapshot` (читается в серверном потоке) · `/referee/ledger?since=` (реестр производства)',
     '`/dev/command` работает только в мире с читами (что само по себе нарушение для рефери) · аутентификации нет: защищает только loopback']});
   yg=gO.b+14;
   const gP=d.box(gx,yg,gw,{title:'Эндпоинты Игрока · доступны через MCP-сервер',lines:[
@@ -431,7 +431,7 @@ function buildHarness(svg){
   yg=srv.b+14;
   const Y1pre=Math.max(Bbot,Cbot);
   const probeY=Math.max(yg+30,Y1pre-150);
-  const probe=d.box(gx,probeY,colW,{kind:'proc',title:'`RefereeProbe` · `RefereeQuests` · `RefereeMachines`',lines:['`/referee/snapshot` в серверном потоке: имя мира, сложность, allowCommands, keepInventory, игровое время, пауза · по игроку: режим, измерение, позиция, здоровье, смерти, инвентарь, выполненные квесты, работающие машины GregTech и их выходы в радиусе 4 чанков · все выполненные команды · журнал телепортов'],bullets:false});
+  const probe=d.box(gx,probeY,colW,{kind:'proc',title:'`RefereeProbe` · `RefereeQuests` · `RefereeMachines` · `RefereeLedger`',lines:['`/referee/ledger`: кольцевой буфер завершённых рецептов GregTech (mixin в начало `RecipeLogic#onRecipeFinish`: машина, рецепт, EU/t исходного рецепта со знаком, длительность, выходы), крафтов и плавок','`/referee/snapshot` в серверном потоке: имя мира, сложность, allowCommands, keepInventory, игровое время, пауза · по игроку: режим, измерение, позиция, здоровье, смерти, инвентарь, выполненные квесты, работающие машины GregTech и их выходы в радиусе 4 чанков · все выполненные команды · журнал телепортов']});
   const win=d.box(gx+colW+16,probeY,colW,{title:'Окно игры',lines:['картинка 1280×720, перенесена в угол экрана, ввод отключён (`EnableWindow`) через arena/desktop.py; фокус возвращается · захват ffmpeg `gfxcapture` или захват окна OBS · звук → WAV (`ALSOFT_CONF`) или устройство вывода, которое никто не слушает'],bullets:false});
   d.link([[probe.cx,probe.y],[probe.cx,srv.b]],'read','читает',{rot:false,dx:0});
   const Dbot=Math.max(probe.b,win.b)+22;
@@ -439,7 +439,7 @@ function buildHarness(svg){
   /* ---------- A · оператор + репозиторий ---------- */
   const ax=A.x+20,aw=A.w-40;
   const cmdAt=(yy,title,line)=>d.box(ax,yy,aw,{kind:'cmd',title,lines:[line],bullets:false});
-  const cRun=cmdAt(mN.y,'`arena run --id <run>`','опции `--category scratch|experience` `--rules pack|strict` `--budget-min 120` `--plan-min 30` `--episode-actions 150` `--stall-on` `--stall-min` `--effort` `--seed` `--slot` `--dev`');
+  const cRun=cmdAt(mN.y,'`arena run --id <run>`','опции `--category scratch|experience` `--rules pack|strict` `--budget-min 120` `--plan-min 30` `--episode-actions 150` `--milestones v1|v2` `--stall-on production|progress` `--stall-min` `--stall-judge` `--effort` `--seed` `--slot` `--dev`');
   const cCont=cmdAt(Math.max(mC.y,cRun.b+10),'`arena run --id <run> --continue-from <prev>`','сессия кампании: новый забег в мире предыдущего');
   const cRes=cmdAt(Math.max(mR.y,cCont.b+10),'`arena run --id <run> --resume`','ремонтная сессия завершённого забега');
   let ya=cRes.b+14;
@@ -462,10 +462,10 @@ function buildHarness(svg){
   const repoTop=opBot+26;let yr=repoTop+60;
   const repo=[
     ['`player/SYSTEM.md`','системный промпт Игрока'],
-    ['`player/PLANNING.md` · `PLANNING-SESSION.md`','шаблоны промпта эпизода 0: {budget} {plan_min} {milestones} {knowledge} {history} {quest_rule}'],
+    ['`player/PLANNING.md` · `PLANNING-SESSION.md`','шаблоны промпта эпизода 0: {budget} {plan_min} {milestones} {knowledge} {history}'],
     ['`player/settings.json`','deny-список встроенных инструментов CLI'],
     ['`player/CURATOR.md` · `AUDITOR.md` · `CHANGES.md`','промпты куратора и аудитора · ченджлог инструментов для Игрока'],
-    ['`referee/milestones.json`','T0 … M4 с проверками: regex инвентаря, id квеста, regex machine_working'],
+    ['`referee/milestones.json` · `milestones_v2.json` · `JUDGE.md`','v1: T0 … M4 по названию машины · v2: P0 … P7 по реестру производства (тиры по EU/t, минуты обработки из 60) · промпт судьи застоя'],
     ['`knowledge/huygens.json` · `GENERAL.md`','общий уровень памяти (числа — в начале `GENERAL.md`); пишет только ретро, коммитом · старые `*.md` — архив'],
     ['`mcp/arena_mcp.py` · `huygens/`','MCP-сервер Игрока · пакет памяти: хранилище, инструменты, карточка, куратор, доказательства, аудит'],
     ['`docs/RUNS.md`','реестр забегов; имя никогда не повторяется'],
@@ -525,13 +525,13 @@ function buildHarness(svg){
   const T=(xx,yy,title,lines)=>d.box(xx,yy,fW,{kind:'file',title,lines,bullets:lines.length>1,pad:10});
   const rows=[
     [['`orchestrator.log`',['строки жизненного цикла: prepared, episode N starting / ended, rate limited, network, run finished','З оркестратор · Ч stream watch, `close_crashed`']],
-     ['`status.json`',['эпизод, использованные активные минуты и бюджет, вехи, `wrap_up`, `quiet_min`, `quest_rule`','З оркестратор каждые 3 с · Ч MCP `_gate`, `run_info`; `crash_summary`']]],
+     ['`status.json`',['сессия, эпизод, использованные активные минуты и бюджет, вехи, `wrap_up`, `quiet_min`; состояние застоя — в `operator_status.json`, его MCP не читает','З оркестратор каждые 3 с · Ч MCP `_gate`, `run_info`; `crash_summary`']]],
     [['`memory/huygens.json`',['память Игрока: цель, факты, навыки, места, проекты, журнал · `archive/` — старые заметки','ЧЗ инструменты памяти, `after_call()`, куратор · копируется `--continue-from` · Ч карточка, ретро, publish']],
      ['`player/` · `claude-config/`',['cwd и HOME для CLI; чистый конфиг CLI, без истории сессий']]],
     [['`curator/`',['сессии куратора, ретро и аудита: транскрипты, снимки памяти до, файлы аудита, `report-*.md`','З `huygens/curator.py` · Ч человек, если захочет']],
      ['`protocol.jsonl`',['доказательства в цепочке хешей','З рефери (только дописывает) · Ч `arena verify`, publish']]],
     [['`run.json`',['id, world, category, rules, official, commit, dirty, knowledge_commit, seed, seed_value, budget, stall, model, slot, partner, continues, sessions[]','З оркестратор · Ч рефери, реестр, следующая сессия']],
-     ['`referee_state.json`',['milestones, items_seen, quests_done, machines_seen, progress_events, violations, deaths, teleports_seen','З рефери на каждом опросе · Ч оркестратор (застой, статус, HUD); копируется `--continue-from`']]],
+     ['`referee_state.json`',['milestones (+ набор, тень), items_seen, quests_done, machines_seen, progress_events, growth_events, ledger (фронтир, первые, счётчики, минуты по тирам), violations, deaths, teleports_seen','З рефери на каждом опросе · Ч оркестратор (застой, статус, HUD); копируется `--continue-from`']]],
     [['`mcp.json`',['`mcpServers.arena`: python + `mcp/arena_mcp.py` + env `ARENA_*`; вариант планирования для эпизода 0','З оркестратор · Ч CLI']],
      ['`referee.log`',['stdout и stderr рефери']]],
     [['`episodes/`',['`ep-000-plan-*.jsonl`, `ep-NNN-HHMMSS.jsonl`: stream-json без частичных сообщений','`index.jsonl`: seconds, exit, tool_calls, stopped_by, usage','З оркестратор · Ч publish']],
@@ -550,13 +550,13 @@ function buildHarness(svg){
   let yq=R2+80;
   const rP=d.box(rx,yq,rw,{kind:'proc',title:'`referee/__main__.py` · цикл опроса',lines:[
     'аргументы `--run-dir`, `--port`, `--player Claude` · после перезапуска продолжает цепочку с последней строки протокола',
-    'каждые 5 с: `GET /referee/snapshot`, затем проверки ниже · состояние → `referee_state.json` на каждом опросе',
+    'каждые 5 с: `GET /referee/snapshot` и `GET /referee/ledger`, затем проверки ниже · состояние → `referee_state.json` на каждом опросе · `judge/verdict-*.json` судьи застоя → `judge`',
     'останавливается, когда появляется `referee.stop`, записав `run_end`']});
   yq=rP.b+14;
   const w3=(rw-2*12)/3;
   const rRule=d.box(rx,yq,w3,{title:'Проверки правил → `violation`',lines:['не тот мир','включены читы (allowCommands)','сменилась сложность','keepInventory ≠ набору правил','телепорт при правилах strict','выполнена любая команда','режим игры ≠ survival','игрока нет 12 опросов подряд']});
-  const rProg=d.box(rx+w3+12,yq,w3,{title:'Прогресс → `progress_events`',lines:['`new_item`: впервые в инвентаре','`new_item` из выхода машины','`machine_first_run`: тип машины заработал','`quest`: id выполненного квеста','`milestone`: проверка из milestones.json прошла']});
-  const rLog=d.box(rx+2*(w3+12),yq,w3,{title:'Также пишется',lines:['`death`','`teleport` (правила pack), `trash` (удаление предметов)','`heartbeat` раз в 60 с: позиция, измерение, пауза, `inventory_sha256`','`world_unreachable` после 3 промахов, `world_reachable`']});
+  const rProg=d.box(rx+w3+12,yq,w3,{title:'Прогресс → `progress_events`',lines:['`new_item`: впервые в инвентаре','`new_item` из выхода машины','`machine_first_run`: тип машины заработал','`quest`: id выполненного квеста','`milestone`: v1 по снимку, v2 по реестру; другой набор → `milestone_shadow`','рост → `growth_events`: веха, первый рецепт или предмет не ниже фронтира − 1']});
+  const rLog=d.box(rx+2*(w3+12),yq,w3,{title:'Также пишется',lines:['`death`','`teleport` (правила pack), `trash` (удаление предметов)','`heartbeat` раз в 60 с: позиция, измерение, пауза, `inventory_sha256`','`world_unreachable` после 3 промахов, `world_reachable`','`recipe_first`, `produced_first`, `production` (раз в heartbeat, по тирам), `ledger_gap`, `judge`']});
   yq=Math.max(rRule.b,rProg.b,rLog.b)+14;
   const rLife=d.box(rx,yq,rw,{title:'Границы сессий в протоколе',lines:[
     'пустой протокол → `run_start` {run, commit, dirty, category, world, seed, difficulty, budget, model, rules, continues}',
@@ -565,7 +565,7 @@ function buildHarness(svg){
   yq=rLife.b+14;
   const rHash=d.box(rx,yq,rw,{kind:'proc',title:'`Protocol.write()`',lines:['entry = {seq, ts, type, data, prev} → hash = SHA-256 записи как JSON с сортированными ключами → одна дописанная строка; `prev` следующей записи — этот хеш · `arena verify` пересчитывает цепочку'],bullets:false});
   yq=rHash.b+14;
-  const msW=(rw-3*10)/4;const ms=[['T0','четыре бревна'],['M0','каменная кирка'],['M0.5','бронзовый слиток'],['M1','паровая машина'],['M1.5','стальной слиток'],['M2','LV-машина работает'],['M3','MV-машина работает'],['M4','HV-машина работает']];
+  const msW=(rw-3*10)/4;const ms=[['P0','каменные инструменты'],['P1','бронза ×9'],['P2','паровая обработка'],['P3','сталь ×16'],['P4','обработка LV'],['P5','обработка MV'],['P6','обработка HV'],['P7','обработка EV']];
   const msB=ms.map(([a,b],i)=>d.box(rx+(i%4)*(msW+10),yq+Math.floor(i/4)*60,msW,{kind:'chip',title:'`'+a+'` '+b,h:52,pad:9}));
   const refBot=msB[7].b+22;
 
@@ -595,7 +595,7 @@ function buildHarness(svg){
   d.link([[bx+bw,s3.y+46],[1348,s3.y+46],[1348,32],[2560,32],[2560,TOP]],'spawn','Popen `launch_command` (+ `--game-dir`, `--port` для слота ≥ 2) · env `ALSOFT_CONF`',{seg:2,t:.76,dy:0,rot:false});
   d.link([[bx+bw,s4.cy],[1324,s4.cy],[1324,18],[2690,18],[2690,rP.y+30],[rP.r,rP.y+30]],'spawn','Popen `python -m referee --run-dir <run> --port <api_port>` · перезапуск `guard_referee()`',{seg:3,t:.5});
   d.link([[mcp.r,mcp.y+34],[1895,mcp.y+34],[1895,gP.cy],[gP.x,gP.cy]],'call','HTTP `127.0.0.1:<api_port>` · эндпоинты Игрока и `/hud/log`',{seg:1});
-  d.link([[probe.cx,rP.y],[probe.cx,probe.b]],'call','`GET /referee/snapshot` каждые 5 с',{rot:false,dx:0,t:.45});
+  d.link([[probe.cx,rP.y],[probe.cx,probe.b]],'call','`GET /referee/snapshot` · `/referee/ledger` каждые 5 с',{rot:false,dx:0,t:.45});
   d.link([[bx,s2.cy],[478,s2.cy],[478,sw.cy],[sw.x,sw.cy]],'spawn','Popen `arena stream watch`',{seg:1,t:.9});
   d.link([[bx+bw,s8.cy],[1312,s8.cy],[1312,rec.cy],[rec.r,rec.cy]],'spawn','ffmpeg на окно или OBS StartRecord',{seg:1,t:.55});
   d.link([[tLog.x,tLog.cy],[1328,tLog.cy],[1328,Y1+26],[sw.cx,Y1+26],[sw.cx,sw.y]],'read','читает `orchestrator.log` каждые 2 с',{seg:2,t:.5});
@@ -619,7 +619,7 @@ function buildPlayer(svg){
   const P1={x:30,w:540},P2={x:610,w:600},P3={x:1250,w:560},P4={x:1850,w:580},P5={x:2500,w:430};
   const ix=P1.x+20,iw=P1.w-40;let y=TOP+64;
   const i1=d.box(ix,y,iw,{kind:'file',title:'Системный промпт · `player/SYSTEM.md`',lines:[
-    'цель: подняться Stone → Steam → LV → MV → HV; счёт — самая дальняя веха плюс активное время до неё',
+    'цель: растить то, что база умеет производить (новые процессы, выше тиры напряжения, устойчивое производство); вехи отмечают устойчивое производство на тире; квесты — подсказки; сессию без роста могут завершить',
     'игра доходит до него как до игрока: Baritone асинхронен (`wait_idle`), `mine` только по видимым целям, руки в пределах ~4,5 блока',
     'комментировать: одна короткая строка на задачу, не реже раза в минуту',
     'правило памяти: всё, чего нет в памяти, пропало; части памяти и их инструменты: цель и шаги, журнал, факты с доказательством, навыки, места, проекты; все бесплатны',
@@ -634,13 +634,12 @@ function buildPlayer(svg){
     '"Episode n." · "Active time used: X of B minutes." (в кампании: бюджет — сессии; строить надолго)',
     '"Milestones reached: …" из `referee_state.json`',
     'набор правил: pack (keepInventory, телепорт к своим меткам) или strict',
-    'только в кампании: правило квестов и сколько минут осталось до следующего квеста',
     '"Your memory is below: it is all you remember." Варианты: совсем новый мир; новая сессия',
     'в начале сессии — ченджлог инструментов (один раз, только новое); в конце — карточка памяти от скрипта']});
   y=i3.b+14;
   const i4=d.box(ix,y,iw,{title:'Промпт планирования · эпизод 0',lines:[
     'новый забег, `PLANNING.md`: прочесть книгу квестов и рецепты; цель и шаги (`now_set`), проект `strategy` (маршрут, количества, контрольные точки, риски)',
-    'кампания, `PLANNING-SESSION.md`: история сессий и правило квестов; память уже отсортирована куратором; просмотреть её, инвентарь и метки; переписать план',
+    'кампания, `PLANNING-SESSION.md`: история сессий (вехи другого набора не называются); память уже отсортирована куратором; просмотреть её, инвентарь и метки; переписать план',
     '`ARENA_MODE=planning`: игра на паузе; все учитываемые инструменты отклоняются, кроме `state`; до `plan_min` = 30 мин активного времени']});
   y=i4.b+14;
   const i5=d.box(ix,y,iw,{title:'Список инструментов',lines:['53 игровых и справочных инструмента `mcp__arena__*` при правилах pack; `set_mark`, `set_home`, `marks`, `teleport` есть только при них (49 при strict)','плюс 10 инструментов памяти, тоже `mcp__arena__*` · что поменялось с прошлой сессии — ченджлог `player/CHANGES.md` в начале сессии']});
@@ -695,7 +694,7 @@ function buildPlayer(svg){
     ['Машины и экраны',['`machine(x, y, z)`: в досягаемости и видимости, без открытого экрана, поворачивает голову: статус, прогресс, слоты, баки, энергия, нагрев котла, выхлопы','`observe(x, y, z, 1–30 с)`: как меняются показания машины, кабеля или трубы (мин, макс, среднее, скорость); `machine` читает и трубы с кабелями','`screen`: каждый слот с индексом меню и владельцем, предмет на курсоре, баки, кнопки']],
     ['Просмотрщик рецептов, как EMI / JEI',['`search_items`, `recipes(item, type, offset)`, `uses`, `item_info` (подсказка), `multiblock(controller)`','из списка рецептов клиента; без калькулятора дерева крафта']],
     ['Книга квестов',['`quests()` главы → `quests(chapter)` → `quests(quest)`: текст, задачи, прогресс, награды; скрытые квесты остаются скрытыми','подсказки от авторов сборки, а не приказы']],
-    ['Забег и память',['`run_info` = `status.json`: эпизод, использованные активные минуты и бюджет, достигнутые вехи, правило квестов, плюс `episode_actions_left`','`memory_read(what)`: цель, факты по темам, опровергнутые, навыки, места рядом, проекты, журнал, архив · `memory_search(query)`']],
+    ['Забег и память',['`run_info`: только сессия, эпизод, использованные активные минуты и бюджет, достигнутые вехи, плюс `episode_actions_left`; ни правил, ни отсчёта','`memory_read(what)`: цель, факты по темам, опровергнутые, навыки, места рядом, проекты, журнал, архив · `memory_search(query)`']],
   ];
   const pBoxes=pB.map(([t,l])=>{const b=d.box(qx,yq,qw,{title:t,lines:l});yq=b.b+14;return b;});
   const alerts=d.box(qx,yq,qw,{kind:'human',title:'Приходит само: `alerts` в каждом игровом ответе',lines:['YOU ARE DEAD (с причиной) · DROWNING · LOW HEALTH · ON FIRE · IN LAVA · LAVA NEARBY · INVENTORY FULL · SUFFOCATING · MACHINE EXPLODED · EXPLOSION NEARBY · CABLE BURNED · CABLE OVERHEATING · CABLE INSULATION MELTED','новая опасность или провал действия → `INTERRUPTED`: остаток пачки не выполнен; пока опасность — `DANGER` на всё, кроме выхода (`baritone`, `move`, `look`, `walk_to`, `teleport`) и бесплатных; `alerts_ack`, `alerts_mute(kind, ≤ 10 мин)`','`wait` добавляет BARITONE STUCK; `wait_idle` возвращает `stuck`, `interrupted: alerts`, `moved` откуда → куда','молчит минуту → `note`: «напиши одну короткую строку»','к частой ошибке — `hint`, «инстинкт»: что проверить (досягаемость, грань, инвентарь); повтор той же ошибки → «повтор не поможет»']});
@@ -723,7 +722,7 @@ function buildPlayer(svg){
     ['Оболочка и файловая система','нет Bash, PowerShell, Read, Write, Edit, Glob, Grep; память только через её инструменты, с жёсткими полями'],
     ['Хост','свежий `CLAUDE_CONFIG_DIR`, HOME = `<run>/player`, PATH только системный: ни CLAUDE.md, ни памяти, ни настроек, ни истории хоста'],
     ['Другие агенты и коннекторы','`--strict-mcp-config`; Task и Agent запрещены'],
-    ['Эндпоинты оркестратора и рефери','`/world/*`, `/game/*`, `/hud`, `/dev/command`, `/referee/snapshot` MCP-сервер не пробрасывает'],
+    ['Эндпоинты оркестратора и рефери','`/world/*`, `/game/*`, `/hud`, `/dev/command`, `/referee/snapshot`, `/referee/ledger` MCP-сервер не пробрасывает'],
     ['Данные рефери','`protocol.jsonl`, `referee_state.json`, нарушения; до него доходят только названия вех'],
     ['Зрение сверх игрового','блоки за стенами, невиданные и незагруженные области; нет рентгена `find`; `mine` только по видимому'],
     ['Команды и читы','для него их нет; команда или флаг читов — нарушение в протоколе'],

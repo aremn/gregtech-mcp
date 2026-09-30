@@ -1,0 +1,10 @@
+[
+  {"id": "P0", "name": "Stone tools", "check": {"type": "produced", "item": "minecraft:stone_pickaxe", "via": ["craft"], "min": 1}},
+  {"id": "P1", "name": "Bronze", "check": {"type": "produced", "item": "gtceu:bronze_ingot", "min": 9}},
+  {"id": "P2", "name": "Steam processing", "check": {"type": "processing", "tiers": ["steam"], "minutes": 10, "window_minutes": 60}},
+  {"id": "P3", "name": "Steel", "check": {"type": "produced", "item": "gtceu:steel_ingot", "min": 16}},
+  {"id": "P4", "name": "LV processing", "check": {"type": "processing", "min_tier": "LV", "minutes": 10, "window_minutes": 60}},
+  {"id": "P5", "name": "MV processing", "check": {"type": "processing", "min_tier": "MV", "minutes": 10, "window_minutes": 60}},
+  {"id": "P6", "name": "HV processing", "check": {"type": "processing", "min_tier": "HV", "minutes": 10, "window_minutes": 60}},
+  {"id": "P7", "name": "EV processing", "check": {"type": "processing", "min_tier": "EV", "minutes": 10, "window_minutes": 60}}
+]
