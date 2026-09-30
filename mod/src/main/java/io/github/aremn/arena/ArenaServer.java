@@ -492,6 +492,8 @@ final class ArenaServer {
             route(http, "/game/resume", true, body -> onClient(WorldControl::resume));
             // Waits on the server thread, so it must not run on the client thread.
             route(http, "/referee/snapshot", false, body -> RefereeProbe.snapshot());
+            // What the base produced since the Referee's last read (RefereeLedger); needs no game thread.
+            route(http, "/referee/ledger", false, body -> RefereeLedger.since(num(body, "since", 0)));
 
             http.start();
             ArenaMod.LOG.info("Arena API listening on 127.0.0.1:{}", port);
