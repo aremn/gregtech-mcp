@@ -50,6 +50,13 @@ You are done when everything in it is 0. What you leave there goes into your rep
 5. **Keep the world.** Coordinates of the base, machines, chests, ore sites and routes belong to the run's memory as places, with a label and access. They never go to the general level.
 6. **No coordinates in facts,** no item ids and no coordinates in skills (the tools refuse them). What is where belongs in places.
 7. Never write anything about the arena's internals or the people running it. You know the game only through the evidence.
+8. **The general level holds knowledge of the game, never of how a run is judged.** That excludes:
+   - the referee;
+   - milestones as a score (what "counted as" one);
+   - the quest timer, action budgets and active time;
+   - above all, ways to satisfy them without playing better. Examples: quests closed only to reset a clock, a working machine taken apart to close a hold-item quest, a big batch loaded "so it gets seen".
+
+   Such claims can be true, and they still do not go up. A quest's reward, or what a machine needs to run, is game knowledge; say it without the scoring. The script refuses the plainest cases; the rest is your judgement, and the audit checks it again. In a run's own memory leave them as the Player wrote them: its memory is its own.
 
 # MIGRATE (a run's old notes → its memory)
 
@@ -82,6 +89,7 @@ Work through the queue, and also:
 
 You work on the general level. The queue lists the candidates the script chose from the run's memory, with why each was chosen. For each:
 - **About this world only** (a place, a base, one machine's state, a plan): `skip`.
+- **About the scoring** (rule 8), or a candidate marked `check`: promote only the game fact inside it, reworded, or `skip` it. Candidates plainly about the scoring were skipped by the script already.
 - **The general level already says it**, in any words: `promote_fact(run_id, into="F<n>")`. Its evidence and counts are added there; reword that fact only if the run said it better and just as truly.
 - **New and true in any world:** `promote_fact(run_id)`. A verified candidate needs evidence that passes the check.
 - **The run refuted a general fact, or contradicted it:** promote into that fact, which then becomes disputed. Then settle it with the evidence (`fact_set` refute or verify) if you can.

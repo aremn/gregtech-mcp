@@ -111,3 +111,16 @@ class lock:
 
     def __exit__(self, *exc):
         self.path.unlink(missing_ok=True)
+
+
+def exclude(kb: Memory, ids: list[str], reason: str, where: str) -> list[str]:
+    """Takes facts off the general level without losing them: they move to `excluded` with the reason, are never
+    loaded into a run, and stay in the file for the record."""
+    out = []
+    for fid in ids:
+        f = kb.fact(fid)
+        kb.data["facts"].remove(f)
+        kb.data.setdefault("excluded", []).append({**f, "excluded": {"why": reason, "where": where}})
+        out.append(fid)
+    kb.save()
+    return out
