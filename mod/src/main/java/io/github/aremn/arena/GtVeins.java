@@ -14,9 +14,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The ore vein markers a player sees on the world map: GregTech records the veins around a surface rock the player
- * breaks or right-clicks (minimap.surfaceRockProspectRange) and around an ore block the player right-clicks
- * (minimap.oreBlockProspectRange; breaking an ore marks nothing), and draws them on Xaero's map with the ores in
+ * The ore vein markers a player sees on the world map: GregTech records the veins of a material around a surface
+ * rock of it the player breaks or right-clicks (minimap.surfaceRockProspectRange) and around an ore block of it the
+ * player right-clicks (minimap.oreBlockProspectRange; breaking an ore marks nothing), and draws them on Xaero's map with the ores in
  * their tooltip. The arena hides the map from the screen, so this lists the same client-side records.
  * Only loaded when GregTech is present.
  */
@@ -78,11 +78,11 @@ final class GtVeins {
         var minimap = com.gregtechceu.gtceu.config.ConfigHolder.INSTANCE.compat.minimap;
         java.util.List<String> ways = new java.util.ArrayList<>();
         if (minimap.oreBlockProspectRange >= 0) {
-            ways.add("right-clicking an ore block (use_block) marks the veins within " + minimap.oreBlockProspectRange
-                    + " blocks of it (breaking an ore does not)");
+            ways.add("right-clicking an ore block (use_block) marks the veins of that ore within "
+                    + minimap.oreBlockProspectRange + " blocks of it (breaking an ore does not)");
         }
         if (minimap.surfaceRockProspectRange >= 0) {
-            ways.add("breaking or right-clicking a surface rock marks the veins within "
+            ways.add("breaking or right-clicking a surface rock marks the veins of its ore within "
                     + minimap.surfaceRockProspectRange + " blocks of it");
         }
         return ways.isEmpty() ? "veins are not marked on the map in this pack" : String.join("; ", ways);

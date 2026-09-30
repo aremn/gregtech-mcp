@@ -1028,8 +1028,8 @@ async def item_info(item: str) -> dict[str, Any]:
 async def ore_map(radius: int = 512) -> dict[str, Any]:
     """Your world map's GregTech ore vein markers within `radius` blocks, nearest first: vein type, its ores,
     centre, distance and direction. Veins get marked as GregTech does on a player's map: right-clicking an ore block
-    (use_block, with an empty hand or a tool) marks the veins within 24 blocks of it, and so does breaking or
-    right-clicking a surface rock (indicator). Breaking an ore marks nothing."""
+    (use_block, with an empty hand or a tool) marks the veins of that ore within 24 blocks of it, and breaking or
+    right-clicking a surface rock (indicator) marks those of its ore. Breaking an ore marks nothing."""
     return await _call("GET", "/veins", params={"radius": radius})
 
 

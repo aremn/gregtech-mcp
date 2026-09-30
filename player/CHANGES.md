@@ -22,5 +22,5 @@ Nothing about how the arena works inside. This text above the first entry is nev
 - `baritone mine` stops after a few seconds when its targets are in sight but it cannot reach them ("mine stopped: targets in sight but no way to reach them"), so `wait_idle` returns at once. A `mine` command says right away in a `hint` when you have no axe for wood or no pickaxe for stone and ores.
 - LAVA NEARBY names up to three lava cells. `break_block` refuses a block right next to lava such an alert named in this episode; `risky=True` breaks it anyway.
 - `state` works while a danger is pending, like the other ways of getting safe.
-- `ore_map`: veins are marked when you right-click an ore block (`use_block`) or break or right-click a surface rock; breaking an ore marks nothing. `use_block` on an ore now answers that the veins around it are marked.
+- `ore_map`: veins of an ore are marked when you right-click a block of that ore (`use_block`) or break or right-click its surface rock; breaking an ore marks nothing. `use_block` on an ore now answers that the veins of that ore around it are marked.
 - A boiler's note says a hot boiler uses water all the time and vents the steam it cannot store.
