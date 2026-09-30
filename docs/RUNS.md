@@ -25,9 +25,9 @@ earlier sessions reached, and writes the plan for this session. Under the quest 
 [RULES.md](RULES.md#budget)) a session ends as stalled when it completes no quest of the quest book (and reaches no
 milestone) for 180 active minutes.
 
-**Knowledge.** The knowledge base (`knowledge/`) is universal: no coordinates or anything specific to one world. A
-campaign's own memory (coordinates, base layout, where things are) lives in its runs' notes, which a continuing
-session inherits.
+**Knowledge.** The general level of memory (`knowledge/huygens.json`) is universal: no coordinates, nothing specific
+to one world, and nothing about how runs are judged. A campaign's own memory (coordinates, base layout, where things
+are) lives in its runs' memory (`memory/huygens.json`), which a continuing session inherits.
 
 ## Registry
 

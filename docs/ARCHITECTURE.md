@@ -99,7 +99,8 @@ it next to the final memory to compare the plan with what happened.
 
 `memory_read` and `memory_search` read any of it. Every episode (and planning) opens with a **memory card** built by a
 script (`huygens/card.py`), not by a model: the goal and next steps, the last journal entry, the last game calls of
-the previous episode from its transcript, and an index of the rest (disputed facts in full). Failed calls that
+the previous episode from its transcript, and an index of the rest: up to 8 disputed facts in full, and the danger
+facts in full (the last 12), so what hurt the Player is remembered without looking it up. Failed calls that
 Players hit again and again get an **instinct** hint (`huygens/instincts.py`): what to check, never a pointer into
 memory; a failure repeated in one episode is pointed out.
 
@@ -145,8 +146,9 @@ per step. Curator time is not active time.
 **Parallel pairs.** `arena pair --id <pair> ...` plays two runs at once on one machine, each in its own copy of
 the game instance ("slot": directory, API port, window corner in `arena.local.json`), with the same settings and
 knowledge base and different random seeds. Each ends on its own (budget, idle Player, stall); an operator stop
-or a crash of one run also stops the other, in a way that still lets its Player bring its memory up to date. One retro then reads both runs' memory (prefixed with the run id)
-and is told they were parallel, so it can compare them and keep the best of each.
+or a crash of one run also stops the other, in a way that still lets its Player bring its memory up to date. Each run's retro then
+promotes from its own memory into the general level, one after the other (a lock, `knowledge/.lock`), so what both
+runs verified is merged there as one fact with the evidence of both.
 
 **Sessions.** `arena run --id <run> --resume [--budget-min N]` continues an ended run as a new session: the same
 world, memory and protocol (the Referee writes `session_start` and the hash chain goes on), active time and episode
