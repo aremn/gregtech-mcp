@@ -75,8 +75,14 @@ def commit(message: str) -> str:
     files = [str(KB_DIR / "huygens.json"), str(KB_DIR / READABLE)]
     subprocess.run(["git", "add", *files], cwd=ROOT, capture_output=True)
     res = subprocess.run(["git", "commit", "-m", message, "-m", "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-                          "--", *files], cwd=ROOT, capture_output=True, text=True)
-    return (res.stdout + res.stderr).strip().splitlines()[0] if (res.stdout + res.stderr).strip() else ""
+                          "--", *files], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    out = (res.stdout + res.stderr).strip()
+    if res.returncode == 0:
+        return out.splitlines()[0] if out else "committed"
+    if "nothing to commit" in out or "no changes added" in out:
+        return "nothing to commit"
+    # The public-repo hook refused (a path, an IP, ...): the general level stays uncommitted, and says why, loudly.
+    return "COMMIT REFUSED, knowledge/ left uncommitted: " + " | ".join(out.splitlines()[-6:])
 
 
 __all__ = ["general", "exists", "import_into", "write_readable", "commit", "render_fact"]
