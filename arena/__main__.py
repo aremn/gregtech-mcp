@@ -1,17 +1,26 @@
 """GregTech Arena command line.
 
-    python -m arena run [--budget-min 120] [--stall-min 90] [--category scratch|experience] [--dev] ...
-    python -m arena run --id <run> --resume [--budget-min N]   a new session of an ended run
-    python -m arena check-isolation     verify the Player sees nothing but the arena tools
-    python -m arena verify <protocol.jsonl>
+    python -m arena run --id <run> [--budget-min 120] [--category scratch|experience] [--slot N] [--dev] ...
+                                        a new run (without --id, one from the time; names: docs/RUNS.md)
+    python -m arena run --id <run>-<n> --continue-from <run>   a campaign session in an ended run's world
+    python -m arena run --id <run> --resume [--budget-min N]   a new session of an ended run (repairs)
     python -m arena pair --id <pair> ...  two parallel runs (slots 1 and 2)
     python -m arena stop <run-id|pair>  end a running run (or both runs of a pair) cleanly
+    python -m arena close <run-id>      end a run whose orchestrator died, so that it can be continued
     python -m arena restart-client <run-id> [--install]  new client (and mod) between two episodes
-    python -m arena game up|down|pause|resume|lock|unlock
-    python -m arena deploy [--build-only]  build the mod and install it into the instances (no game running)
+    python -m arena check-isolation     verify the Player sees nothing but the arena tools
+    python -m arena verify <protocol.jsonl>
+    python -m arena retro <run-id|pair> sort the run's memory, promote what it verified into the general level,
+                                        audit, commit (done by itself at the end of a run)
+    python -m arena curate <run-id> [--migrate]  sort a run's memory against the evidence
+    python -m arena kb-migrate          once: the markdown knowledge base into the general level of memory
+    python -m arena retro-apply <run-id>  copy a reviewed draft into knowledge/ (runs from before the Huygens memory)
+    python -m arena seance <run-id> <episode> "question"  ask a Player about its episode, in that episode's context
     python -m arena publish <run-id>    copy a finished run's public artifacts into runs/
-    python -m arena retro <run-id|pair> the Player distils the run(s) into a knowledge-base draft
-    python -m arena retro-apply <run-id>  copy the reviewed draft into knowledge/
+    python -m arena registry            rewrite the run registry in docs/RUNS.md
+    python -m arena stream setup|game|pause|watch [run-id]  the broadcast scenes in the local OBS
+    python -m arena deploy [--build-only]  build the mod and install it into the instances (no game running)
+    python -m arena game up|down|pause|resume|lock|unlock
 """
 
 import argparse
@@ -280,6 +289,8 @@ def main():
         sys.exit(0 if ok else 1)
 
     if args.cmd == "run":
+        if (args.resume or args.continue_from) and not args.id:
+            ap.error("run --resume and run --continue-from need --id (the run to resume, or the new session's id)")
         from .run import start
         start(config_mod.load(args.slot), args)
         return
