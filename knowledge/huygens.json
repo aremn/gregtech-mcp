@@ -200,7 +200,7 @@
   {
    "id": "F11",
    "topic": "tools",
-   "text": "Keep 3-5 free inventory slots: with all 36 used, mined blocks and drops (incl. a broken machine's drop) stay on the ground or are lost, and tools/crafts get interrupted.",
+   "text": "Keep 3-5 free inventory slots: with all 36 used, drops (incl. a broken machine's) stay on the ground or are lost, and craft refuses 'inventory full' even when the result would stack. screen's 'yoursEmpty' count and the INVENTORY FULL alert are unreliable.",
    "status": "observed",
    "evidence": [
     {
@@ -208,13 +208,25 @@
      "seen": "short-24h-1-7#14.282 alert \"INVENTORY FULL: all 36 slots used - mined blocks and drops stay on the ground; store, trash or craft things down\"; KB mistakes short-24h-1-4: Chemical Reactor drop vanished when broken with full inventory.",
      "by": "curator",
      "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#15",
+     "seen": "s7ep15: yoursEmpty 5 but all inv 0-35 listed; craft bronze_bolt failed twice with inventory full, worked after trashing 1 item",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#29",
+     "seen": "s7ep29: craft copper wire / chest failed 'inventory full' several times until I trashed an item; screen showed yoursEmpty 0-1.",
+     "by": "player",
+     "says": "for"
     }
    ],
-   "confirm": 1,
+   "confirm": 3,
    "contradict": 0,
    "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
   },
   {
    "id": "F15",
@@ -333,7 +345,7 @@
   {
    "id": "F23",
    "topic": "screens",
-   "text": "Slot maps seen: furnace 0 in/1 fuel/2 out; PBF in 0-2, out 3-5; coke oven in 0, out 1; chest 0-26; boilers fuel 36, hotbar k -> 27+k; LV machines: player 0-35, inputs from 37, output ~39, circuit 40. `screen` lists owners/invSlot — check it.",
+   "text": "Slot maps seen: furnace 0 in/1 fuel/2 out; PBF in 0-2, out 3-5; coke oven in 0, out 1; chest 0-26; boilers fuel 36, hotbar k -> 27+k; LV machines: player 0-35, inputs from 37 (wiremill 37-38, out 39, circuit 40; circuit assembler 37-42, out 43). Check `screen`.",
    "status": "observed",
    "evidence": [
     {
@@ -341,13 +353,25 @@
      "seen": "KB tools-arena (short-24h-1); short-24h-1-4#4.201 click_slot 36 on an HP solid boiler put charcoal in the fuel slot.",
      "by": "curator",
      "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#5",
+     "seen": "quick_move and left-click of diodes into slot 36 did nothing while 37-42 were full; after removing resin boards from 42, diodes went in and the good circuit recipe started.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#6",
+     "seen": "CA quick_move RA wire failed while 37-42 full; after removing diode from 42 RA wire went into 42. Wiremill idle with 21 Cu + 8 fine Cu wire in output.",
+     "by": "player",
+     "says": "for"
     }
    ],
-   "confirm": 1,
+   "confirm": 3,
    "contradict": 0,
    "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
   },
   {
    "id": "F24",
@@ -371,7 +395,7 @@
   {
    "id": "F25",
    "topic": "tools",
-   "text": "Holding a mallet or wrench when right-clicking a machine acts on it (pause / set side) instead of opening it: select another item (e.g. pickaxe) first. \"Suspended\" status = mallet-paused.",
+   "text": "use_tool leaves the tool selected; holding a mallet or wrench when right-clicking a machine acts on it (mallet toggles pause, wrench sets sides; on a furnace: no screen, durability lost) instead of opening it. select_hotbar another item first. \"Suspended\" status = mallet-paused.",
    "status": "observed",
    "evidence": [
     {
@@ -379,13 +403,55 @@
      "seen": "KB steam-age; short-24h-1-7#14.328 centrifuge \"status\":\"suspended\".",
      "by": "curator",
      "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#1",
+     "seen": "s7ep1: use_block on alloy smelter and chem bath returned screen null twice; state showed selectedSlot 0 = wood_mallet, durability dropping 98->96",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#17",
+     "seen": "s7ep17: steam furnace suspended after use_block while holding mallet; centrifuge found suspended at episode start too",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#15",
+     "seen": "s7ep15: two use_block on bender with mallet selected gave screen null, mallet 76->74; with empty slot selected the screen opened",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#32",
+     "seen": "s7ep32 again: mallet held, use_block electrolyzer -> no screen, toggled pause",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#17",
+     "seen": "use_block steam furnace -> screen null; machine() -> status suspended with 7 iron nuggets in; holding wood_mallet. Output bus: screen null while holding iron_wrench, opened after selecting a rod.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#32",
+     "seen": "use_block electrolyzer twice with wood_mallet selected -> screen null, mallet 19->16; with iron ingots held it opened",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#38",
+     "seen": "s7ep38: 3 furnace clicks with wrench held -> screen null, wrench 231->229; with empty hand -> FurnaceScreen opened",
+     "by": "player",
+     "says": "for"
     }
    ],
-   "confirm": 1,
+   "confirm": 8,
    "contradict": 0,
    "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
   },
   {
    "id": "F26",
@@ -466,7 +532,7 @@
   {
    "id": "F30",
    "topic": "steam",
-   "text": "The HP liquid boiler burns creosote (~250 mB per 3600 ticks, and keeps burning ~75-100 mB/min even when idle). With coke-oven creosote this was the best power fuel found; charcoal goes to the PBF.",
+   "text": "HP liquid boiler fuel: creosote ~250 mB per 3600 ticks (~70-100 mB/min even idle; 1 bucket ~12-15 min); lava ~32 mB/min (1 bucket ~31 min). A coke oven makes ~333 mB creosote/min (enough for ~4 boilers) until its input runs out. Charcoal goes to the PBF.",
    "status": "observed",
    "evidence": [
     {
@@ -474,13 +540,43 @@
      "seen": "short-24h-1-5#1.83 hp_steam_liquid_boiler \"progress\":\"2936/3600 ticks\",\"recipeType\":\"gtceu:steam_boiler\"; KB power (short-24h-1-4).",
      "by": "curator",
      "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#39",
+     "seen": "boiler #6 creosote 2000 mB at ~min 945, 1500 mB at ~min 952; coke oven input slot empty, tank 14301 -> 301 after taking 14 buckets",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#2",
+     "seen": "#3 5500->4500 mB between min 7 and ~25; #8 1500->1250 in ~10 min; pouring 1 bucket into an empty boiler shows 750 mB at once (250 taken to start the cycle)",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#13",
+     "seen": "s7ep13: #8 got 1 bucket (750 shown), empty ~15 min later at 1000C",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#42",
+     "seen": "s7ep42: B1 got 1000 mB -> showed 750 at once, then 250 mB left with progress 1964/3600 about 6 min later",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#23",
+     "seen": "s7ep23: #6 1900->1100 in ~25 min; #7 750 creosote gone in ~10 min; EBF observe changePerSecond 2.72 after fuelling",
+     "by": "player",
+     "says": "for"
     }
    ],
-   "confirm": 1,
+   "confirm": 6,
    "contradict": 0,
    "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
   },
   {
    "id": "F31",
@@ -626,13 +722,25 @@
      "seen": "short-24h-1-7#14.344 bender \"status\":\"waiting\",\"reason\":\"Insufficient Inputs: GTCEu Energy\",\"progress\":\"7/26 ticks\",\"stored\":\"16/2048 EU\"; +1/-2 rule from KB power (short-24h-1).",
      "by": "curator",
      "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#31",
+     "seen": "observe EBF 15 s: working avg 0.77, progress +6.97/s; machine on 925 68 522 and 923 68 522 showed connections, 0 A; B2 fuel tank empty",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "?#?",
+     "seen": "observe EBF 10 s: working avg 0.75, progress changePerSecond 4.79 (464->512) on Al recipe 120 EU/t",
+     "by": "player",
+     "says": "for"
     }
    ],
-   "confirm": 1,
+   "confirm": 3,
    "contradict": 0,
    "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
   },
   {
    "id": "F39",
@@ -778,13 +886,19 @@
      "seen": "short-24h-1-5#1.16 click_button 0 -> \"clicked\":\"Click slot with empty hand when required tools are in inventory to solve problems\"; short-24h-1-5#1.18 crowbar 255->253, wrench 138->136 durability; short-24h-1-5#1.20 EBF \"formed\":true,\"status\":\"working\",\"progress\":\"2/884 ticks\".",
      "by": "curator",
      "says": "for"
+    },
+    {
+     "where": "huygens-test-1#curator",
+     "seen": "short-24h-1-5#1.16: click_button 0 on hatch screen; #1.18 tools lost 2 durability (crowbar 255->253, wrench 138->136); #1.20 EBF formed, status working 2/884.",
+     "by": "curator",
+     "says": "for"
     }
    ],
-   "confirm": 1,
+   "confirm": 2,
    "contradict": 0,
    "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
   },
   {
    "id": "F47",
@@ -828,20 +942,44 @@
    "id": "F49",
    "topic": "machines",
    "text": "A machine's output slot holds one item type: a leftover different item blocks the next recipe (every machine incl. vanilla furnace). Check outputs first when a machine seems stuck.",
-   "status": "observed",
+   "status": "verified",
    "evidence": [
     {
      "where": "kb-migrate#curator",
      "seen": "KB steam-age quirks.",
      "by": "curator",
      "says": "for"
+    },
+    {
+     "where": "huygens-test-1#curator",
+     "seen": "short-24h-1-6#30.10 centrifuge idle with olivine/calcite dust in its outputs; after the Player cleared them, #30.18 shows it working 48/160.",
+     "by": "curator",
+     "says": "for"
+    },
+    {
+     "where": "huygens-test-1#curator",
+     "seen": "short-24h-1-6#30.10: centrifuge idle, outputs held olivine+calcite dust; #30.16 the Player moved output slots out; #30.18: status working 48/160 with the same inputs.",
+     "by": "curator",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#1",
+     "seen": "s7ep1: assembler idle with 2 tin cables in output while motors+cable+circ1 waited; after taking them out it made 2 conveyors. Alloy smelter idle with a rubber ingot in output until removed.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#6",
+     "seen": "s7ep6: coke oven idle 'Insufficient Inputs' with 13 oak logs + 9 coke in output; after taking the coke out it started (progress 70/900). Also the LV wiremill blocked by fine wire in its output.",
+     "by": "player",
+     "says": "for"
     }
    ],
-   "confirm": 1,
+   "confirm": 4,
    "contradict": 0,
    "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
   },
   {
    "id": "F50",
@@ -941,7 +1079,7 @@
   {
    "id": "F55",
    "topic": "crafting",
-   "text": "The vanilla furnace in this pack does not turn logs into charcoal nor sand into glass; it smelts raw ores, dusts, cobble and nuggets. Charcoal early comes from the coke oven.",
+   "text": "The vanilla furnace in this pack does not turn logs into charcoal nor sand into glass. Glass came from glass dust (quartz sand from sand + mortar, + tiny flint dust) in an alloy smelter with the block casting mold (steam works). Charcoal early comes from the coke oven.",
    "status": "observed",
    "evidence": [
     {
@@ -949,13 +1087,25 @@
      "seen": "KB steam-age / steel-pbf.",
      "by": "curator",
      "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#5",
+     "seen": "Furnace with 48 sand + coke stayed unlit across episodes; recipes(minecraft:glass) lists only alloy_smelter/arc_furnace/chem bath/solidifier/forming press.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#12",
+     "seen": "s7ep12: furnace with sand + coke never smelted; recipes(minecraft:glass) lists no furnace recipe; crafted 2 glass dust -> alloy smelter made glass_tube",
+     "by": "player",
+     "says": "for"
     }
    ],
-   "confirm": 1,
+   "confirm": 3,
    "contradict": 0,
    "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
   },
   {
    "id": "F57",
@@ -1131,7 +1281,7 @@
   {
    "id": "F66",
    "topic": "ores",
-   "text": "Furnace smelting of raw ores (per KB): chalcopyrite -> copper, pyrite/magnetite -> iron, garnierite -> nickel, cassiterite sand -> 2 tin, raw redstone -> 5 redstone, raw coal -> 2 coal. Vanadium magnetite gives no iron.",
+   "text": "Furnace smelting of raw ores: chalcopyrite -> copper, pyrite/magnetite -> iron, garnierite -> nickel, cassiterite sand -> 2 tin, raw redstone -> 5 redstone, raw coal -> 2 coal (raw coal itself is not a fuel: start the furnace on planks/sticks). Vanadium magnetite gives no iron.",
    "status": "observed",
    "evidence": [
     {
@@ -1139,13 +1289,25 @@
      "seen": "KB ores / steam-age (short-24h-1).",
      "by": "curator",
      "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#26",
+     "seen": "s7ep26: recipes(raw_coal) smelting -> 2 minecraft:coal; furnace with rubber plank fuel smelted 1 raw -> 2 coal; later 16 raw -> 32 coal with 2 coal fuel.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#41",
+     "seen": "uses(raw_coal): smelting -> 2x minecraft:coal; mine 64 coal ores: 'Have 65 valid items', pickaxe 108 -> 23",
+     "by": "player",
+     "says": "for"
     }
    ],
-   "confirm": 1,
+   "confirm": 3,
    "contradict": 0,
    "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator",
-   "reviewed": "kb-migrate#curator"
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
   },
   {
    "id": "F67",
@@ -1621,32 +1783,436 @@
    "created": "kb-migrate#curator",
    "updated": "kb-migrate#curator",
    "reviewed": "kb-migrate#curator"
+  },
+  {
+   "topic": "power",
+   "status": "refuted",
+   "evidence": [
+    {
+     "where": "huygens-test-1#curator",
+     "seen": "short-24h-1-6#30.18: LV centrifuge with front NORTH, facing its only cable neighbour, was working 48/160 with 2026/2048 EU. The 'unpowered bender, front to cable' case (#25.29) also had its wire side re-opened when fixed.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "id": "F97",
+   "text": "GT machines do NOT accept energy on their FRONT face (an LV machine whose front faces its cable gets no power).",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "id": "F98",
+   "topic": "power",
+   "text": "An MV machine (MV polarizer) placed on the LV cable network got power and ran its low-EU recipe (iron ingot magnetizing), showing inputVoltage 128 and an 8192 EU buffer.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "short-24h-1-7#curator",
+     "seen": "short-24h-1-6#3.37: mv_polarizer \"status\":\"working\",\"progress\":\"17/28 ticks\", \"stored\":\"6649/8192 EU\",\"inputVoltage\":128, 28x iron_ingot in, magnetic_iron_ingot out (run short-24h-1-7 memory F1 says it sat on the LV cable net).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "topic": "screens",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "short-24h-1-7#2",
+     "seen": "click_slot 36 with ingots/wire on the cursor left them carried (slotNow null); clicking 37 put them in and the machine started (s7 ep2)",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#21",
+     "seen": "s7ep21: wiremill and assembler: slot 36 refused stacks, 37 took them",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#34",
+     "seen": "s7ep34 assembler: slot 36 kept Cu wire on cursor, 37 accepted",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#39",
+     "seen": "wiremill: click 36 with 4 Cu ingots -> still carried; click 37 -> slotNow copper_ingot x4. Assembler: fine wire went into 37.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#42",
+     "seen": "s7ep42: click_slot 36 with 9 steel carried -> still carried; click_slot 37 -> slotNow steel x9",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#34",
+     "seen": "s7ep34: click_slot 36 with Cu wire/cobaltite carried kept them on the cursor; slot 37/38 accepted",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#39",
+     "seen": "s7ep39 wiremill click 36 kept the Cu ingots on the cursor; 37 took them",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#16",
+     "seen": "s7ep16: spread [36,19] one_each -> slot 36 stayed null, slot 19 got 1; quick_move of slot 19 then loaded it and the bender made 1 steel plate",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#40",
+     "seen": "s7ep40: bender and wiremill ignored carried Cu ingots on slot 36; quick_move from inv loaded them",
+     "by": "player",
+     "says": "for"
+    }
+   ],
+   "confirm": 9,
+   "contradict": 0,
+   "id": "F99",
+   "text": "In LV/MV GT machine screens (bender, assembler, wiremill, mixer, extractor, MV electrolyzer) menu slot 36 is not an input: a stack clicked or spread there stays on the cursor. The first item input is slot 37; quick_move from an inventory slot also loads. Check `screen`.",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "topic": "machines",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "short-24h-1-7#17",
+     "seen": "lv_sifter recipe lists 20 steel + 12 rubber + 6 tin + 4 Cu dust; LP steam macerator output slots after finishing: only 20x steel_dust",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#18",
+     "seen": "macerator output slot after lv_chemical_bath: 28x gtceu:rubber_dust, nothing else (s7ep18)",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#38",
+     "seen": "s7ep38: 15 Cu single cables in LP macerator 930 68 523 -> output slots: rubber_dust x15, nothing else",
+     "by": "player",
+     "says": "for"
+    }
+   ],
+   "confirm": 3,
+   "contradict": 0,
+   "id": "F100",
+   "text": "The LP steam macerator gives ONLY the first output when recycling machines or cables (LV sifter -> steel dust only; chem bath -> 28 rubber dust only; Cu cable -> rubber only). Check `uses` for the first output, or use an LV macerator/extractor to get the metals.",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "topic": "danger",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "short-24h-1-7#20",
+     "seen": "s7ep20: broke netherrack 440 14 13 beside lava source 441 14 13 at beryllium vein mark; next call 'YOU ARE DEAD (tried to swim in lava)'",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#23",
+     "seen": "s7ep23: broke 437 18 12 beside source 436 18 12, scooped OK, then flow at 437 17 13; place_block there -> ON FIRE, IN LAVA, dead",
+     "by": "player",
+     "says": "for"
+    }
+   ],
+   "confirm": 2,
+   "contradict": 0,
+   "id": "F101",
+   "text": "Nether lava: breaking a block next to hidden lava or next to a source being scooped let flowing lava into the Player's cell within seconds (placing a block into it put the Player IN lava): two deaths. Only scoop sources visible without breaking blocks, from 2+ blocks away.",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "topic": "machines",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "huygens-test-1#curator",
+     "seen": "Player notes s6 ep21 and ep29 (lessons4): only 2 steel from the EBF in ~15 min.",
+     "by": "curator",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#35",
+     "seen": "s7ep35: PBF held 26 steel, EBF ~2.3 t/s on its first steel after 27 min.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#24",
+     "seen": "PBF screen: coke 32->27, 5 steel_ingot in output after loading 5 iron at ~min 650",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#35",
+     "seen": "s7ep35: PBF 935 64 538 had steel_ingot x26; EBF observe progress 342->356 in 6 s.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#41",
+     "seen": "PBF 935 64 538 screen: slot 3 steel_ingot x20, slot 1 coke_gem x44, input empty",
+     "by": "player",
+     "says": "for"
+    }
+   ],
+   "confirm": 5,
+   "contradict": 0,
+   "id": "F102",
+   "text": "The primitive blast furnace keeps turning iron ingots + coke (1 coke per steel) into steel unattended, even with the Player away (20-26 steel waiting after long gaps); it was the bulk steel source while the EBF steel recipe (iron + O2, 120 EU/t) stalled on a weak steam plant.",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "topic": "power",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "short-24h-1-7#18",
+     "seen": "transformer 0 EU while EBF ran; after mallet on EBF controller transformer got power, MV mixer finished 400-tick VS dust recipe (9 VS dust), mixer buffer then 8144/8192.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#32",
+     "seen": "s7ep32: MV electrolyzer stuck at 48 EU while EBF ran; mallet-paused EBF -> electrolyzer filled 8028 EU and ran sapphire 50 t/run (12 dust -> 6 Al dust in ~25 s)",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#23",
+     "seen": "s7ep23: 1000/1024 stored + no sides = paused; re-click listed sides; mixer 14 -> 8092 EU; EBF 19.4 ticks/s after un-pause",
+     "by": "player",
+     "says": "for"
+    }
+   ],
+   "confirm": 3,
+   "contradict": 0,
+   "id": "F103",
+   "text": "An LV transformer switched to step-up (screwdriver once), fed by tin cables from LV steam turbines, powered an MV 120 EU/t recipe, but only while the EBF on the same net was mallet-paused (its progress is kept); otherwise the EBF's energy hatches took all the power.",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "topic": "machines",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "short-24h-1-7#19",
+     "seen": "machine 927 69 520: 18 almandine_dust in, O2 tank empty, 3 empty item outs, status idle, working 0 over 3 s",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#29",
+     "seen": "s7ep29: loaded 64 almandine; after 3 runs input had 4 left, outputs 6 Al dust, 9 iron dust, 9 Si dust, 36000 mB O2; idle 'Insufficient Inputs' with 4 left.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#18",
+     "seen": "recipe viewer: electrolyzer 5x clay_dust -> 2 aluminium_dust (60 EU/t, 182 ticks); crafted 49 clay dust from 120 balls+12 blocks in s7ep18; bronze mortar 157->119 after 19 crafts",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#18",
+     "seen": "57 clay -> 18 left after 3 runs, 6 Al dust out; status 'Insufficient Outputs' with water 48000/48000 and 4 empty out tanks",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#19",
+     "seen": "s7ep19: 40 clay dust -> 1 left after 3 runs, 6 Al dust out, water +18000 mB (6000/run). 13 clay per run.",
+     "by": "player",
+     "says": "for"
+    }
+   ],
+   "confirm": 4,
+   "contradict": 0,
+   "id": "F104",
+   "text": "Recipe viewer input counts were wrong for GT electrolyzer runs: almandine shown 2x but a run ate 20 dust (-> 2 Al, 3 Fe, 3 Si, O2; 18 never started); clay shown 5, a run ate ~13 (-> 2 Al dust + Na, Li, Si, water). Watch a real run. A full output tank stops the machine.",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "topic": "machines",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "short-24h-1-7#11",
+     "seen": "machine/observe s7ep11: working 0, progress 0 after set_circuit 1 and 0 and removing phenolic board",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#12",
+     "seen": "s7ep12: added 2 vacuum tubes (total 3) -> observe: working 1, progress 14->50, tin 1696->1552 mB",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#19",
+     "seen": "s7ep19 again: 1 VT idle, added 2 VT -> working, tin 688->544",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#25",
+     "seen": "s7ep25: again idle with 1 tube, ran after 2nd tube added (tin 400->256).",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#19",
+     "seen": "CA 925 69 522: idle 'Insufficient Inputs: Item' with 1 VT; after adding 2 VT working=1, tin 688->544",
+     "by": "player",
+     "says": "for"
+    }
+   ],
+   "confirm": 5,
+   "contradict": 0,
+   "id": "F105",
+   "text": "LV circuit assembler basic circuit (tin recipe) sat 'Insufficient Inputs: Item' with 1 vacuum tube although the viewer shows 1x; with 2-3 tubes + resin board + 2 resistors + red alloy wire it started at once (200 t -> 2 circuits). The good-circuit recipe ran with viewer counts.",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "topic": "machines",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "short-24h-1-7#9",
+     "seen": "s7ep9: machine 930 68 523 showed progress x/800 ticks; after ~9 of 42 raw emerald consumed its output held 32 crushed_emerald_ore.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#32",
+     "seen": "machine showed progress 786/800, 4 crushed after 2 raw; 22 raw -> 18 consumed in ~40 min (it also waited on steam)",
+     "by": "player",
+     "says": "for"
+    }
+   ],
+   "confirm": 2,
+   "contradict": 0,
+   "id": "F106",
+   "text": "LP steam macerator on raw gem ores takes 800 ticks (40 s) per raw ore at full steam: raw sapphire -> 2 crushed; raw emerald yield was high (32 crushed from ~9 raw). Placed against a boiler's side it got steam at once.",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "topic": "machines",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "short-24h-1-7#37",
+     "seen": "observe: tank 288->1440 mB gtceu:glass; after wrench west + screwdriver, assembler tank showed 1440mB gtceu:glass",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#42",
+     "seen": "s7ep42: 15 rubber dust -> assembler tank 2160 mB rubber; 38 Cu wires loaded -> working 12/100 t, rubber 2016 mB",
+     "by": "player",
+     "says": "for"
+    }
+   ],
+   "confirm": 2,
+   "contradict": 0,
+   "id": "F107",
+   "text": "LV extractor: 10 glass dust -> 1440 mB molten glass (~15 s); rubber dust -> 144 mB liquid rubber. With its fluid output side set (wrench) toward an adjacent assembler (not its front) and auto-output on (screwdriver), it pushes the fluid into the assembler's tank.",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
+  },
+  {
+   "topic": "crafting",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "huygens-test-1#curator",
+     "seen": "Player notes s6 ep20 (lessons4).",
+     "by": "curator",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#8",
+     "seen": "ep8: wood_plate 9 -> 5 after craft crafting_table while carrying 4 dark oak planks (planks stayed 4); earlier 17 -> 9 the same way.",
+     "by": "player",
+     "says": "for"
+    },
+    {
+     "where": "short-24h-1-7#9",
+     "seen": "s7ep9: craft minecraft:crafting_table with 11 dark oak planks + 5 wood plates in inventory consumed all 5 gtceu wood plates",
+     "by": "player",
+     "says": "for"
+    }
+   ],
+   "confirm": 3,
+   "contradict": 0,
+   "id": "F108",
+   "text": "Pack recipes take gtceu wood plates as planks: the piston recipe eats them, and craft(crafting_table) without a recipe id consumes 4 wood plates when carried. Store wood plates first or give the planks recipe id.",
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator",
+   "reviewed": "short-24h-1-7#curator"
   }
  ],
  "skills": [
   {
    "id": "S1",
-   "name": "Refill a steam boiler with water safely",
-   "when": "A boiler's water is low (check it every episode) and there is no automatic water supply.",
+   "name": "Pour fuel or water buckets into a boiler",
+   "when": "A liquid boiler is low on creosote/lava, or a boiler needs water by hand",
    "steps": [
-    "machine the boiler first: if noWater is true while temperature is high, do NOT pour; pickaxe-break it and re-place it cold",
-    "fill empty buckets at water with use_item",
-    "use_block on a visible face of the boiler (pickaxe held, not wrench/mallet) to open its screen",
-    "click_slot the water bucket to pick it up, then click_tank 0 to pour",
-    "close_screen and machine it again to confirm the water level"
+    "`machine` the boiler first: note temperature, water, fuel. If it is hot AND has no water, do NOT pour water: break it with the pickaxe and re-place it cold",
+    "Teleport to the boiler's standing spot (see places) and use_block the listed face to open its screen",
+    "click_slot the filled bucket (it goes onto the cursor)",
+    "click_tank 2 for fuel (creosote/lava) or click_tank 0 for water",
+    "click_slot the same slot again to put the empty bucket back; repeat for the next bucket",
+    "close_screen, then `machine` the boiler to confirm the new amounts (click results lag)"
    ],
-   "expect": "Water tank rises ~1000 mB per bucket; boiler keeps producing steam.",
+   "expect": "Each bucket adds 1000 mB; boiler shows the new level and keeps working",
    "pitfalls": [
-    "watering a hot dry boiler exploded it",
-    "click_tank results lag: verify before the next click",
-    "boilers keep eating water while hot even without fuel"
+    "An EMPTY bucket on the cursor + click_tank drains 1000 mB out",
+    "The fuel tank refuses lava while creosote is still in it",
+    "Keep water above fuel; a hot dry boiler explodes when watered",
+    "Clicking a slot while carrying a different item swaps them"
    ],
    "status": "candidate",
-   "uses": 0,
-   "ok": 0,
+   "uses": 11,
+   "ok": 11,
    "failures": [],
    "created": "kb-migrate#curator",
-   "updated": "kb-migrate#curator"
+   "updated": "short-24h-1-7#curator"
   },
   {
    "id": "S2",
@@ -1693,34 +2259,158 @@
    "failures": [],
    "created": "kb-migrate#curator",
    "updated": "kb-migrate#curator"
+  },
+  {
+   "id": "S4",
+   "name": "Load or unload a machine or chest by item name",
+   "when": "Moving specific items between the inventory and a GT machine, furnace or chest",
+   "steps": [
+    "Teleport to the listed standing spot and use_block the listed face",
+    "`transfer out` with the item named to take outputs (clear leftover byproducts that block the next recipe)",
+    "`transfer in` with the item named (include_hotbar if it sits in the hotbar) to load inputs; set_circuit if the recipe needs a circuit",
+    "close_screen and `machine` it: status working and progress rising"
+   ],
+   "expect": "Only the named stacks move; the machine starts its recipe",
+   "pitfalls": [
+    "transfer without an item moves EVERYTHING",
+    "Some steam machines refuse shift-click: pick up the stack and click the input slot",
+    "A full chest silently refuses items",
+    "An output slot holding a different item blocks the recipe"
+   ],
+   "status": "proven",
+   "uses": 0,
+   "ok": 0,
+   "failures": [],
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator"
+  },
+  {
+   "id": "S5",
+   "name": "Fill buckets from a machine tank",
+   "when": "Taking creosote from the coke oven, liquid rubber/glue/oxygen out of an LV machine, or molten metal from the extractor",
+   "steps": [
+    "state: check there is one free inventory slot per bucket wanted (filled GT buckets do not stack); trash_item or store junk if not",
+    "use_block the machine's listed face from its standing spot to open its screen",
+    "click_slot your stack of empty buckets so the whole stack is on the cursor",
+    "click_tank <tank> once per bucket: each click fills one bucket into the inventory",
+    "click_slot to put the rest of the empty stack back, then `screen` to count the filled buckets"
+   ],
+   "expect": "One filled bucket per click (only while the tank holds >= 1000 mB)",
+   "pitfalls": [
+    "With a full inventory the filled buckets drop on the ground",
+    "Less than 1000 mB cannot be taken",
+    "GT fluid cells do nothing with click_tank"
+   ],
+   "status": "proven",
+   "uses": 6,
+   "ok": 6,
+   "failures": [],
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator"
+  },
+  {
+   "id": "S6",
+   "name": "Probe a grid centre for an ore vein",
+   "when": "Looking for a new vein (veins sit at grid centres 8+48k)",
+   "steps": [
+    "trash_item or store junk first: keep 5+ free slots and 2 pickaxes in the HOTBAR",
+    "teleport to a known dry surface spot near the centre (or baritone goto x z from the surface, never from underground)",
+    "baritone goto the centre at a deeper y in ~15-30 block hops (it digs a shaft); wait_idle",
+    "scan radius 12 filter ore at each depth (place_nearby torches if dark)",
+    "baritone mine N with the full ore id list incl. deepslate/tuff/granite variants; wait 180-240",
+    "trash_item stone/deepslate junk between rounds; note the result in the probe map project"
+   ],
+   "expect": "~70-100 pick durability and ~6-8 actions per probe; a fresh vein gives dozens of ores in a few minutes",
+   "pitfalls": [
+    "goto x z at a lake ends in water and baritone sinks: pick a dry grass block (scan filter grass_block) and goto x y z",
+    "Teleporting onto an open shaft drops you down it",
+    "Full inventory = lost drops and unreliable probes: the tunnel's dug ores ARE the probe, so trash stone/netherrack/basalt after every hop",
+    "Never open walls blind near lava",
+    "Nether: a 48-block tunnel hop costs ~100 pickaxe durability; carry many stone pickaxes (blackstone) + crafting table + sticks",
+    "Nether lava pockets stop baritone mid-hop: teleport 'visited' to another probed centre and approach from there"
+   ],
+   "status": "proven",
+   "uses": 2,
+   "ok": 2,
+   "failures": [],
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator"
+  },
+  {
+   "id": "S7",
+   "name": "Swap a machine into a powered cable cell",
+   "when": "Putting a new or different LV/MV machine where an old one sat on the cable (e.g. to flush a fluid tank or temporarily use another machine)",
+   "steps": [
+    "state: keep 3+ free inventory slots (a drop with a full inventory can vanish)",
+    "use_block the old machine and transfer out its items; skill S3 on its tank to save fluid worth keeping",
+    "break_block the old machine with the WRENCH selected (goes straight to the inventory)",
+    "select_hotbar the new machine, place_block the same cell with sneak=true from the usual standing spot",
+    "`machine` it: check front and energy; set the front with use_tool wrench sneak on the wanted side if needed; set_circuit again (circuits are lost)",
+    "`machine` again after ~1 min (or `observe`) to confirm progress rises while it works"
+   ],
+   "expect": "The new machine is powered through the cable sides that were already open in that cell",
+   "pitfalls": [
+    "Stored EU carries over, so a short run does not prove the link",
+    "Once a re-placed machine got no power: check the cable side toward it with the wire cutter",
+    "Fluids in the old machine are lost (also the way to flush a tank)",
+    "A broken machine may drop as an item instead of going to the inventory, sometimes into the cable cell below; walk_to exactly onto the cell centre and pickup. Two machines were lost this way (s7ep24, s7ep34)",
+    "pickup can walk you INTO the cell: teleport back before placing",
+    "Crafting can move the wrench out of the hotbar: check `state`"
+   ],
+   "status": "proven",
+   "uses": 17,
+   "ok": 15,
+   "failures": [],
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator"
+  },
+  {
+   "id": "S8",
+   "name": "Lava run: refuel liquid boilers from a deep lava pool",
+   "when": "Liquid boilers are empty and the EBF/turbines starve; a marked lava-pool standing spot exists",
+   "steps": [
+    "teleport to the lava-pool mark; alerts_mute LAVA NEARBY 10 min",
+    "place the drum with place_block on a solid cell within reach (check it is EMPTY with `machine`; craft it alone in the 2x2 grid to empty it)",
+    "scan filter 'lava (source)' radius 8; if sources are out of reach, baritone goto a cell nearer (carry cobblestone: Baritone bridges over lava with it)",
+    "select the bucket; use_item aimed at a source's top face edge nearest you (y = source y + 0.9); then use_block the placed drum with the lava bucket (2 actions per 1000 mB)",
+    "repeat until the drum holds ~15000 mB (machine on the drum shows it)",
+    "break the drum with the pickaxe, then `pickup` radius 6 BEFORE teleporting (it drops on the ground)",
+    "at the plant: place the drum where a bucket can reach it (see place notes) or keep it; per boiler: bucket use_block drum, use_block boiler face, click_slot bucket, click_tank 2, click_slot back, close_screen"
+   ],
+   "expect": "Fuel tank shows 1000-2000 mB lava; steam appears; EBF progress climbs faster",
+   "pitfalls": [
+    "Never walk off the pool mark; never break a block next to hidden lava (death in the Nether s7ep20)",
+    "Drum item on the cursor + click_tank dumps ALL of it into one tank",
+    "A deepslate ceiling can block the aim: break it if nothing is above it",
+    "Scooped sources do not come back: scan again each trip"
+   ],
+   "status": "proven",
+   "uses": 5,
+   "ok": 4,
+   "failures": [],
+   "created": "short-24h-1-7#curator",
+   "updated": "short-24h-1-7#curator"
   }
  ],
  "places": [],
  "projects": {},
  "journal": [],
  "counters": {
-  "F": 95,
-  "S": 3,
+  "F": 108,
+  "S": 8,
   "P": 0
  },
  "swept_now": [
-  "steam",
-  "power",
   "tools",
+  "screens",
   "machines",
-  "items",
-  "baritone",
+  "power",
   "crafting",
   "danger",
-  "fluids",
-  "mining",
   "ores",
-  "quests",
-  "screens",
-  "time",
-  "world"
+  "steam"
  ],
- "session_where": "kb-migrate#curator",
+ "session_where": "short-24h-1-7#curator",
  "decided": [
   [
    "F29",
@@ -1766,6 +2456,11 @@
    "F14",
    "F94",
    "merged"
+  ],
+  [
+   "F23",
+   "F99",
+   "distinct"
   ]
  ],
  "markdown_migrated": true,
