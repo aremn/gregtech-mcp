@@ -17,10 +17,12 @@ from .config import load as load_config
 from .game import Game
 from .player import EpisodeResult, RunPaths, run_episode, write_mcp_config
 from .recorder import Recorder
-from huygens.card import card as memory_card, new_tools, note_tools
+from huygens import changes
+from huygens.card import card as memory_card, note_tools
 from huygens.curator import curate, needs_migration
 from huygens.store import Memory
 
+CHANGES_FILE = ROOT / "player" / "CHANGES.md"  # what changed in the Player's tools, announced once per session
 RATE_LIMIT_FALLBACK_WAIT_S = 15 * 60
 MAX_FAILED_EPISODES = 3
 IDLE_EPISODE_CALLS = 10
@@ -391,14 +393,15 @@ class Run:
         ref = self.referee_state()
         reached = ", ".join(f"{k} ({v['name']})" for k, v in ref.get("milestones", {}).items()) or "none yet"
         continued = getattr(self, "continued", False)
+        first_of_session = (continued and n == 1) or (self.resumed and n == getattr(self, "first_resumed_episode", -1))
         if continued and n == 1:
             start = ("A new session of this campaign: the world is as you left it. Before it you took stock and wrote "
                      "this session's plan into your memory." if self.planned else
                      "A new session of this campaign: the world and your memory are as you left them. The knowledge "
-                     "base was updated after the last session and your tools may have changed (check the tool list).")
+                     "base was updated after the last session.")
         elif self.resumed and n == getattr(self, "first_resumed_episode", -1):
             start = ("A new session of this run: the world and your memory are as you left them. The knowledge base "
-                     "was updated after the last session and your tools may have changed (check the tool list).")
+                     "was updated after the last session.")
         elif n > 1:
             start = "Your memory is below: it is all you remember."
         elif self.planned:
@@ -415,9 +418,29 @@ class Run:
             RULES_NOTE[self.opts.rules],
             *([self.quest_rule(active_s)] if getattr(self.opts, "stall_on", "progress") == "quests" else []),
             start,
+            *(["", news] if first_of_session and (news := self.tool_changes()) else []),
             "",
             self.memory_card(),
         ])
+
+    def tool_changes(self) -> str:
+        """What changed in the Player's tools since its last session (player/CHANGES.md, written by the Developer):
+        told once, at the start of a session (planning and its first episode), and only when there is something."""
+        if hasattr(self, "_tool_changes"):
+            return self._tool_changes
+        entries = changes.parse(CHANGES_FILE)
+        since = None
+        if getattr(self, "continued", False):
+            prev = self.cfg.runs_root / self.run_meta["continues"]["run"] / "run.json"
+            since = json.loads(prev.read_text(encoding="utf-8")).get("changes_seen", "") if prev.exists() else ""
+        elif self.resumed:
+            since = self.run_meta.get("changes_seen", "")
+        # A brand-new run starts from the tools as they are: nothing to announce, but later sessions count from here.
+        self._tool_changes = changes.render(entries, since) if since is not None else ""
+        if entries:
+            self.run_meta["changes_seen"] = entries[-1][0]
+            (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
+        return self._tool_changes
 
     def memory_card(self) -> str:
         """The Player's memory as the episode starts: built by a script (huygens/card.py), not by a model."""
@@ -427,10 +450,9 @@ class Run:
         played = [p for p in mine if "-plan-" not in p.name] or [p for p in theirs if "-plan-" not in p.name]
         try:
             mem = Memory(self.paths.notes)
-            # When each game tool first showed up: the card names the ones newer than most of the memory.
+            # When each game tool first showed up: the curator looks for entries a newer tool made obsolete.
             note_tools(mem, (mine or theirs or [None])[-1], (theirs or mine or [None])[0])
-            fresh = new_tools(mem, [self.id] + ([prev_run] if prev_run else []))
-            return memory_card(mem, played[-1] if played else None, fresh)
+            return memory_card(mem, played[-1] if played else None)
         except Exception as e:  # noqa: BLE001 - a broken card must not stop the run; the tools still read memory
             self.log(f"memory card failed: {e}")
             return "# Your memory\n(memory_read shows it)"
@@ -459,7 +481,8 @@ class Run:
             milestones="\n".join(f"- {m['id']}: {m['name']}" for m in milestones),
             knowledge=("A knowledge base written by earlier Players in this pack is available (`knowledge_list`, "
                        "`knowledge_read`)." if self.with_knowledge else "There is no knowledge base in this category.")
-            + " " + RULES_NOTE[self.opts.rules]) + "\n\n" + self.memory_card()
+            + " " + RULES_NOTE[self.opts.rules]) + (f"\n\n{news}" if (news := self.tool_changes()) else "") \
+            + "\n\n" + self.memory_card()
 
     def plan(self) -> float:
         """Episode 0: with the game paused, the Player reads the quest book (and the knowledge base) and writes
@@ -468,7 +491,8 @@ class Run:
         if getattr(self, "continued", False) and not getattr(self.opts, "no_curate", False):
             self.game.api("POST", "/hud", {"status": "Between sessions: the Player's memory is being sorted"}, timeout=3)
             try:
-                curate(self.cfg, self.id, self.opts.model, migrate=needs_migration(self.paths.notes), log=self.log)
+                curate(self.cfg, self.id, self.opts.model, migrate=needs_migration(self.paths.notes), log=self.log,
+                      tool_changes=self.tool_changes())
             except Exception as e:  # noqa: BLE001 - the session can go on with the memory as it was
                 self.log(f"curator failed: {e}")
         if self.opts.plan_min <= 0:

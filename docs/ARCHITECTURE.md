@@ -91,6 +91,11 @@ the previous episode from its transcript, and an index of the rest (disputed fac
 Players hit again and again get an **instinct** hint (`huygens/instincts.py`): what to check, never a pointer into
 memory; a failure repeated in one episode is pointed out.
 
+**Tool changes.** The Developer lists what changed in the Player's tools in `player/CHANGES.md` (an entry per
+change set: tools added or removed, behaviour that changed, in the Player's terms). A campaign or resumed session
+tells the Player the entries since its previous session once, in the planning prompt and the first episode;
+`run.json` records the last entry told (`changes_seen`). A brand-new run is told nothing.
+
 **Curator** (`huygens/curator.py`, `player/CURATOR.md`, `arena curate <run> [--migrate]`): before the planning
 episode of a campaign session, an isolated session sorts the memory like sleep. It merges duplicates, settles disputed
 facts, verifies or refutes claims against the evidence, folds the journal and prunes. The evidence is every game call

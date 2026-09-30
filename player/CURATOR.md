@@ -65,7 +65,7 @@ Read the whole archive first (`memory_read("archive")`, then each note). Then bu
    - a candidate the evidence shows working several times → prove it;
    - one that keeps failing → fix or retire it;
    - a routine the Player repeated often without a skill → add it.
-5. Tools newer than the memory (the prompt lists them): a skill, fact or access note written before a tool existed
+5. Tools newer than the memory (the prompt lists them, with the changelog of the tools if there is one): a skill, fact or access note written before a tool existed
    may describe a workaround the tool now does in one step (e.g. breaking and re-placing a machine where the wrench now
    sets a side, or looking at a machine again and again where `observe` watches it). Where the evidence shows the
    Player using the new tool for it, rewrite or retire the old entry and say which tool replaces it.

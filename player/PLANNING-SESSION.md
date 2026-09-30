@@ -17,7 +17,7 @@ Take stock the way a player does coming back to a long-running world:
 - check your inventory and marks;
 - look ahead in the quest book and the recipes to what the next milestones need.
 
-{knowledge} Your tools may have changed since the last session: check your tool list.
+{knowledge}
 
 Then plan this session in your memory:
 - `now_set`: the goal and the next steps;

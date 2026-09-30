@@ -19,6 +19,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from .card import MEMORY_TOOLS
 from .evidence import chain
 from .store import ARCHIVE, FILE, Memory
 
@@ -51,7 +52,7 @@ def _stats(mem: Memory) -> str:
             f"journal {len(d['journal'])} entries, archive {[n for n, _ in mem.archive_names()]}")
 
 
-def curate(cfg, run_id: str, model: str, migrate: bool = False, log=print) -> str:
+def curate(cfg, run_id: str, model: str, migrate: bool = False, log=print, tool_changes: str = "") -> str:
     from arena.player import RunPaths, run_episode
 
     run_dir = cfg.runs_root / run_id
@@ -83,10 +84,11 @@ def curate(cfg, run_id: str, model: str, migrate: bool = False, log=print) -> st
     task = ("MIGRATE: the Player's memory is still its old free-text notes, now in the archive. Build the "
             "structured memory from them, following the rules for migration." if migrate else
             "SORT: the Player's memory after a session. Follow the rules for sorting.")
-    fresh = [f"{t} (since {w})" for t, w in mem.data.get("tools", {}).items() if w != "before"]
+    fresh = [f"{t} (since {w})" for t, w in mem.data.get("tools", {}).items() if w != "before" and t not in MEMORY_TOOLS]
     prompt = (f"{task}\n\nCampaign sessions whose game calls are your evidence: {sessions} "
               f"(refs look like {runs[-1].name}#12.34).\nMemory now: {_stats(mem)}.\n"
               + (f"Game tools that appeared after the old memory was written: {', '.join(fresh)}.\n" if fresh else "")
+              + (f"\n{tool_changes}\n\n" if tool_changes else "")
               + "Begin.")
     limit_s = (MIGRATE_MIN if migrate else CURATE_MIN) * 60
     started = time.monotonic()
