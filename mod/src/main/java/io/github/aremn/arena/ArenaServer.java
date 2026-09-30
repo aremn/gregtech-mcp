@@ -413,7 +413,25 @@ final class ArenaServer {
                     return m == null ? new JsonObject() : GtTools.machineSides(m);
                 }).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 o.add("now", after);
+                // The block on the other side of that face: a cable or pipe there follows the click (or not).
+                JsonObject neighbour = server.submit(() -> GtTools.neighbourSides(level, pos, side))
+                        .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                if (neighbour != null) {
+                    o.add("neighbourNow", neighbour);
+                }
                 o.add("held", onClient(GtTools::heldWrenchMode));
+                // A screen the click opened (a cover's, with the screwdriver) arrives from the server by now.
+                JsonObject screen = onClient(() -> {
+                    JsonObject s = new JsonObject();
+                    var sc = Minecraft.getInstance().screen;
+                    if (sc != null) {
+                        s.addProperty("screen", sc.getClass().getSimpleName());
+                    }
+                    return s;
+                });
+                if (screen.has("screen")) {
+                    o.add("screen", screen.get("screen"));
+                }
                 return o;
             });
             route(http, "/tool/wrench_mode", true, body -> {

@@ -366,4 +366,29 @@ final class GtTools {
     static MetaMachine machine(ServerLevel level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof IMachineBlockEntity h ? h.getMetaMachine() : null;
     }
+
+    /**
+     * Server thread: the sides of the GregTech pipe, cable or machine next to `pos` on `sideName`, or null when there is
+     * none. A player sees both blocks after a click on the face between them (a pipe of the same kind follows it).
+     */
+    static JsonObject neighbourSides(ServerLevel level, BlockPos pos, String sideName) {
+        Direction side = Direction.byName(sideName == null ? "" : sideName.toLowerCase(Locale.ROOT));
+        if (side == null) {
+            return null;
+        }
+        BlockPos n = pos.relative(side);
+        JsonObject sides;
+        if (isPipe(level, n)) {
+            sides = pipe(level, n).getAsJsonObject("sides");
+        } else if (machine(level, n) != null) {
+            sides = machineSides(machine(level, n));
+        } else {
+            return null;
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("at", n.getX() + " " + n.getY() + " " + n.getZ());
+        o.addProperty("block", BuiltInRegistries.BLOCK.getKey(level.getBlockState(n).getBlock()).toString());
+        o.add("sides", sides);
+        return o;
+    }
 }

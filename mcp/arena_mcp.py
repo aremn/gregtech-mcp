@@ -466,9 +466,14 @@ async def use_block(x: int, y: int, z: int, face: str, sneak: bool = False) -> d
     """
     if (refused := _gate()) is not None:
         return refused
-    res = await _call("POST", "/use", json={"x": x, "y": y, "z": z, "face": face, "sneak": sneak})
-    if res.get("ok") and res.get("screen"):
-        # A player sees the screen's contents as it opens; the server fills its slots a moment after opening.
+    return await _with_screen(await _call("POST", "/use", json={"x": x, "y": y, "z": z, "face": face,
+                                                                "sneak": sneak}))
+
+
+async def _with_screen(res: dict[str, Any]) -> dict[str, Any]:
+    """A click that opened a screen: its contents come with the reply, as a player sees them the moment it opens."""
+    if res.get("screen") and "error" not in res:
+        # The server fills the screen's slots a moment after opening it.
         await asyncio.sleep(0.4)
         contents = await _call("GET", "/screen", params={"quiet": 1})
         if contents.get("ok", True) and "error" not in contents:
@@ -827,12 +832,15 @@ async def observe(x: int, y: int, z: int, seconds: float = 10) -> dict[str, Any]
 async def use_tool(x: int, y: int, z: int, side: str, tool: str = "", sneak: bool = False) -> dict[str, Any]:
     """Right-click a GregTech machine, pipe or cable with a tool, acting on one of its SIDES (north, south, east, west,
     up, down), as a player does by clicking the matching part of a face: it takes the tool from your inventory,
-    turns to a visible face and clicks the spot for that side. The reply shows the block's sides afterwards.
+    turns to a visible face and clicks the spot for that side. The reply shows the block's sides afterwards (`now`),
+    and those of the GregTech block on the other side of that face (`neighbourNow`).
     - wire_cutter on a cable: connect / disconnect that side.
     - wrench on a pipe: connect / disconnect that side (a pipe of the same kind next to it follows); with sneak:
       make that side one-way (nothing enters there, output still leaves), or undo it - the connection is unchanged.
     - wrench on a machine: set the output side for items and/or fluids (see `wrench_mode`); with sneak: set the front.
     - screwdriver on a machine's output side: auto-output on/off; with sneak: allow/deny input from the output side.
+    - screwdriver on a side with a cover: opens the cover's screen; the reply includes its contents (as `screen`
+      shows them), then use click_button, type_text, click_slot and close_screen.
     - crowbar: remove the cover on that side. soft_mallet: pause / resume the machine.
     - tool="" uses what you hold: e.g. a cover item places that cover on that side.
     A placed cable or pipe connects only to the block it was placed against; a machine placed next to a cable is not
@@ -842,7 +850,7 @@ async def use_tool(x: int, y: int, z: int, side: str, tool: str = "", sneak: boo
     body: dict[str, Any] = {"x": x, "y": y, "z": z, "side": side, "sneak": sneak}
     if tool:
         body["tool"] = tool
-    return await _call("POST", "/tool", json=body)
+    return await _with_screen(await _call("POST", "/tool", json=body))
 
 
 @mcp.tool()
