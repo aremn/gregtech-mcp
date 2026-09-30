@@ -253,7 +253,9 @@ def _merge(m: Memory, ids: list[str], text: str, topic: str = "") -> dict[str, A
     merged = {"id": m._next_id("F"), "topic": topic or old[0]["topic"], "text": " ".join(text.split())[:280],
               "status": status, "evidence": [e for f in old for e in f["evidence"]][-10:],
               "confirm": sum(f["confirm"] for f in old), "contradict": sum(f["contradict"] for f in old),
-              "created": min(f["created"] for f in old), "updated": WHERE, "merged": ids}
+              "created": min(f["created"] for f in old), "updated": WHERE,
+              # every original fact behind it, through merges of merges: the audit sees them all and can restore them
+              "merged": [m for f in old for m in (f.get("merged") or [f["id"]])]}
     kb = [f["kb"] for f in old if f.get("kb")]
     if kb:
         merged["kb"] = kb[0]
