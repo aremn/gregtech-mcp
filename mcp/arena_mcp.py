@@ -495,17 +495,22 @@ async def use_item(x: float | None = None, y: float | None = None, z: float | No
 
 
 @mcp.tool()
-async def move(keys: str, seconds: float = 1.0) -> dict[str, Any]:
+async def move(keys: str, seconds: float = 1.0, risky: bool = False) -> dict[str, Any]:
     """Hold movement keys for a while (max 4 s), like a player: e.g. "jump" to swim up or jump out of a hole,
     "forward jump" to climb a step, "back". Keys: forward, back, left, right, jump, sneak, sprint (space or comma separated).
     For when Baritone cannot move you — above all to get your head out of water. Reports your new height and air.
-    To let time pass, use `wait` instead.
+    Without sneak it stops before lava or fire next to the way and before a drop of 4+ blocks (water below is fine);
+    risky=True when you mean to go there. With sneak you keep sneaking until you stand still, so you do not slide off
+    an edge; `atEdge` says when part of you is over a drop. To let time pass, use `wait` instead.
     """
     if (refused := _gate(escape=True)) is not None:
         return refused
     # Long holds block the game's API for everyone (the orchestrator restarted a busy game as unreachable).
     seconds = max(0.05, min(float(seconds), 4.0))
-    return await _call("POST", "/move", json={"keys": keys, "seconds": seconds}, timeout=20.0)
+    body: dict[str, Any] = {"keys": keys, "seconds": seconds}
+    if risky:
+        body["risky"] = True
+    return await _call("POST", "/move", json=body, timeout=20.0)
 
 
 @mcp.tool()
@@ -520,15 +525,19 @@ async def look(x: float | None = None, y: float | None = None, z: float | None =
 
 
 @mcp.tool()
-async def walk_to(x: float, z: float, y: float | None = None, within: float = 0.5) -> dict[str, Any]:
+async def walk_to(x: float, z: float, y: float | None = None, within: float = 0.5,
+                  risky: bool = False) -> dict[str, Any]:
     """Walk straight to x z (up to 16 blocks), like holding forward: turns there, jumps up single steps, no
-    pathfinding. It stops and says why at a drop deeper than 3 blocks, at lava or fire ahead, or when blocked.
+    pathfinding. It stops and says why before a drop deeper than 3 blocks (water below is fine), before lava or fire
+    next to the way, or when blocked; risky=True when you mean to go there anyway.
     For longer or winding ways use Baritone goto."""
     if (refused := _gate(escape=True)) is not None:
         return refused
     body: dict[str, Any] = {"x": x, "z": z, "within": within}
     if y is not None:
         body["y"] = y
+    if risky:
+        body["risky"] = True
     return await _call("POST", "/walk", json=body, timeout=30.0)
 
 

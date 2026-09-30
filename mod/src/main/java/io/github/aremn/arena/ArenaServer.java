@@ -187,7 +187,8 @@ final class ArenaServer {
             route(http, "/move", true, body -> {
                 String keys = str(body, "keys");
                 double seconds = body.has("seconds") ? body.get("seconds").getAsDouble() : 1.0;
-                var future = Minecraft.getInstance().submit(() -> Movement.hold(keys, seconds))
+                boolean risky = body.has("risky") && body.get("risky").getAsBoolean();
+                var future = Minecraft.getInstance().submit(() -> Movement.hold(keys, seconds, risky))
                         .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 return Movement.await(future);
             });
@@ -195,7 +196,8 @@ final class ArenaServer {
                 double x = body.get("x").getAsDouble(), z = body.get("z").getAsDouble();
                 double y = body.has("y") ? body.get("y").getAsDouble() : 0;
                 double within = body.has("within") ? body.get("within").getAsDouble() : 0.5;
-                var future = Minecraft.getInstance().submit(() -> Movement.walkTo(x, y, z, within))
+                boolean risky = body.has("risky") && body.get("risky").getAsBoolean();
+                var future = Minecraft.getInstance().submit(() -> Movement.walkTo(x, y, z, within, risky))
                         .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 return Movement.await(future);
             });
