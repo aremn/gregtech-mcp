@@ -1,0 +1,1877 @@
+{
+ "version": 1,
+ "now": {
+  "goal": "",
+  "next": [],
+  "blockers": [],
+  "updated": ""
+ },
+ "facts": [
+  {
+   "id": "F1",
+   "topic": "baritone",
+   "text": "Baritone `mine` only targets blocks in sight (about 10 blocks, line of sight); with none visible it stops and must be re-issued after moving closer.",
+   "status": "verified",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "test-stream-1#1.26 and test-hud-1#1.77: \"[Arena] mine stopped: no target in sight (about 10 blocks, line of sight). Baritone does not search blindly here; go where the target may be, then mine again.\"",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F2",
+   "topic": "baritone",
+   "text": "`mine N <ids>` counts the targets already in the inventory (\"Have N valid items\") and stops once the total reaches N, so use a large N (e.g. 400).",
+   "status": "verified",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "trial-5h-3#6.96: command \"mine 16 ...\" answered \"[Baritone] Have 18 valid items\"; trial-5h-2#8.110 \"mine 40\" -> \"Have 59 valid items\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F3",
+   "topic": "baritone",
+   "text": "In dark tunnels scan/mine see only ~3 blocks; placing torches restores ~10-16. Old \"mined out\" tunnels still held 100+ ores after torching (short-24h-1).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-baritone / ores (short-24h-1): 119 raw magnetite in 10 min after torching.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F4",
+   "topic": "baritone",
+   "text": "Baritone uses only hotbar tools and can move the pickaxe out of the hotbar itself, then mines nothing; `set allowInventory false` (re-set each session) and re-check the hotbar after mining (short-24h-1-4).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-baritone, mistakes short-24h-1-4: mined nothing for 200 s.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F5",
+   "topic": "baritone",
+   "text": "Baritone won't mine blocks touching fluid, and gets stuck on tall trees (break the bottom log with a GT axe instead).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-baritone (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F6",
+   "topic": "baritone",
+   "text": "`goto x z` near water can end underwater and Baritone swims into deep rivers: goto x y z of a dry block; if drowning, baritone_stop + move jump. `goto` onto a block position breaks that block.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-baritone / tools-arena (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F7",
+   "topic": "baritone",
+   "text": "Baritone `sel` builder: stale selections persist and wrecked a base; always `sel clear` first, then sel 1 / sel 2 and fill/walls/shell/replace/cleararea (uses hotbar blocks). `sel shell` built a coke oven shell in ~7 s.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-baritone; mistakes pair-10h-2.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F8",
+   "topic": "danger",
+   "text": "Using Baritone sel fill/clear on lava killed the player several times (Nether lava seas); the builder is now refused when lava is in or next to the selection — use place_block there.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB README (arena tool change), nether, mistakes short-24h-1: died 3x in a Nether lava sea.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F9",
+   "topic": "baritone",
+   "text": "The arena refuses Baritone `goto <block name>`, `find` and `goto water`.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-baritone (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F10",
+   "topic": "tools",
+   "text": "`set_circuit x y z N` sets a machine's programmed (ghost) circuit without opening it; N=0 clears it (\"circuit\":\"none\").",
+   "status": "verified",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-7#12.130 set_circuit circuit 1 -> \"machine\":\"gtceu:lv_assembler\",\"circuit\":\"1\"; short-24h-1-7#11.373 circuit 0 -> \"circuit\":\"none\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F11",
+   "topic": "tools",
+   "text": "Keep 3-5 free inventory slots: with all 36 used, mined blocks and drops (incl. a broken machine's drop) stay on the ground or are lost, and tools/crafts get interrupted.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-7#14.282 alert \"INVENTORY FULL: all 36 slots used - mined blocks and drops stay on the ground; store, trash or craft things down\"; KB mistakes short-24h-1-4: Chemical Reactor drop vanished when broken with full inventory.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F12",
+   "topic": "tools",
+   "text": "Every tool call counts toward the per-episode action budget (~300-400), including each parallel call and click_slot; results report actionsLeft. Use long waits (1 call) while machines or mining run.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-arena (short-24h-1, -1-4); short-24h-1-7#12.130 result shows \"actionsLeft\":205.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F13",
+   "topic": "time",
+   "text": "Episodes that do almost nothing (a handful of actions, or pure waiting) get the run ended as player_idle/stalled — happened 3 times. When blocked, still do real world work (mine, make steel, build power, explore).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB mistakes/progression: short-24h-1 killed at 794 idle and 1315 stalled; short-24h-1-4 killed player_idle at 613 after ep27-31 with 1-9 actions (evidence shows short-24h-1-4#28: 11 calls, #29: 7, #31: 9).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F15",
+   "topic": "tools",
+   "text": "keepInventory is on (a death costs no items) and `teleport` reaches own marks: home/set_mark marks, last death point, world spawn, places stood on, and mapped veins. New places are reached on foot.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB README pack rules since short-24h-1; short-24h-1-5#1.13 teleport to \"visited\" -> \"to\":\"visited place\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F16",
+   "topic": "danger",
+   "text": "`teleport visited` can put you into your own open shaft, into water, or into a portal (the next wait/goto then sends you through): pick a dry, safe spot beside it.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB mistakes short-24h-1 (died teleporting onto own open shaft), nether (portal); short-24h-1-4#4.232 teleport home -> \"that spot is filled with blocks now: pick another mark\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F18",
+   "topic": "screens",
+   "text": "click_tank: with a filled bucket on the cursor it pours into the tank; with an empty bucket it drains 1000 mB; with a stack of empty buckets it fills one per click into the inventory. Its result lags: check screen/machine before the next click. Boiler water can't be drained.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-arena (short-24h-1); click_tank results say \"the server applies the click; check `screen` or `machine` in a moment\" (trial-5h-3#13.15).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F19",
+   "topic": "screens",
+   "text": "Clicking a slot while carrying a different item swaps them; close_screen returns the carried item. Hotbar swap: open_inventory + click_slot mode swap button <hotbar#>. Recheck slot numbers before trash_item (they shift).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-arena; mistakes short-24h-1 (trashed 64 redstone after slots shifted); short-24h-1-5#1.76 click_slot mode swap button 8 -> ok.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F21",
+   "topic": "tools",
+   "text": "place_block with sneak=true places the held block against a chest/machine without opening it, and works where use_block says \"far side\". A wandering trader or dropped item in the cell blocks placement.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-arena / README (after short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F22",
+   "topic": "crafting",
+   "text": "`craft ... times=N` crafts in batches; craft is refused while a machine screen is open. `recipes <id>` is the recipe viewer (fluids are not indexed); `item_info` shows an item's tooltip.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-arena; short-24h-1-5#1.66 recipes lv_steam_turbine -> \"query\":\"recipes producing gtceu:lv_steam_turbine\",\"total\":1.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F23",
+   "topic": "screens",
+   "text": "Slot maps seen: furnace 0 in/1 fuel/2 out; PBF in 0-2, out 3-5; coke oven in 0, out 1; chest 0-26; boilers fuel 36, hotbar k -> 27+k; LV machines: player 0-35, inputs from 37, output ~39, circuit 40. `screen` lists owners/invSlot — check it.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-arena (short-24h-1); short-24h-1-4#4.201 click_slot 36 on an HP solid boiler put charcoal in the fuel slot.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F24",
+   "topic": "tools",
+   "text": "Pickup radius is small (~1-5 blocks): walk onto drops, or use `pickup` nearby.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-arena.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F25",
+   "topic": "tools",
+   "text": "Holding a mallet or wrench when right-clicking a machine acts on it (pause / set side) instead of opening it: select another item (e.g. pickaxe) first. \"Suspended\" status = mallet-paused.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steam-age; short-24h-1-7#14.328 centrifuge \"status\":\"suspended\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F26",
+   "topic": "steam",
+   "text": "A hot boiler that ran dry explodes when water is poured in: `machine` it right before every pour (noWater + high temperature = don't pour; pickaxe-break it and re-place it cold). A cold (0 C) dry boiler is safe to water.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-4#4.209 click_tank 0 with a water bucket into the HP solid boiler, next call short-24h-1-4#4.210 alert \"MACHINE EXPLODED: gtceu:hp_steam_solid_boiler at 943 62 538\"; machine notes say \"running dry while hot can explode\" (short-24h-1-5#1.83).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F27",
+   "topic": "steam",
+   "text": "Boilers make steam only above 100 degrees and keep using water while hot, even unfueled or with full steam; they ran dry between episodes many times. Water before fuel, keep water above fuel, check every episode.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "trial-5h-3#13.75 machine note \"steam is only produced above 100 degrees; running dry while hot can explode\"; short-24h-1-5#1.83 liquid boiler \"temperature\":1000,\"noWater\":true; KB steam-age/mistakes (~8 dry boilers).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F28",
+   "topic": "steam",
+   "text": "Steam output: LP solid boiler ~6 mB/t, HP solid ~15 mB/t, HP liquid ~30 mB/t (short-24h-1).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power (short-24h-1 sessions 1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F29",
+   "topic": "steam",
+   "text": "Solid boilers burn coal/charcoal but rejected logs and creosote. HP solid ~8 min per charcoal, LP ~16 min.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F30",
+   "topic": "steam",
+   "text": "The HP liquid boiler burns creosote (~250 mB per 3600 ticks, and keeps burning ~75-100 mB/min even when idle). With coke-oven creosote this was the best power fuel found; charcoal goes to the PBF.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-5#1.83 hp_steam_liquid_boiler \"progress\":\"2936/3600 ticks\",\"recipeType\":\"gtceu:steam_boiler\"; KB power (short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F31",
+   "topic": "steam",
+   "text": "Boilers push steam out of non-front faces (sides and up) into adjacent machines/turbines. An HP boiler placed on top of a turbine did not feed it; place boilers beside or below. Machines beside an LP boiler starve, beside HP boilers run fine.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power / steam-age (short-24h-1 s4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F32",
+   "topic": "steam",
+   "text": "Steam machines next to a turbine's boiler steal its steam; a newly placed neighbour first soaks up to 32000 mB into its own tank (LV machines have a 32000 mB steam tank).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-5#1.55 lv_electrolyzer beside the plant shows \"32000mB gtceu:steam / 32000mB\"; KB power.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F33",
+   "topic": "steam",
+   "text": "Steam machines have a vent side: plain wrench click on a face sets the vent, sneak+wrench sets the FRONT. A vent blocked by a block stops the machine after one recipe. Never stand in a vent.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steam-age; trial-5h-3#13.95 compressor shows \"ventSide\":\"south\",\"ventBlocked\":false and later trial-5h-3#14.6 \"ventSide\":\"up\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F34",
+   "topic": "steam",
+   "text": "Heavy LP steam recipes (e.g. glass block in the alloy smelter) need more steam than one LP boiler gives: mallet-pause the machine until its steam tank fills, then unpause.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steam-age.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F35",
+   "topic": "steam",
+   "text": "The large bronze boiler burned a charcoal in 20 ticks and a creosote bucket in 80 ticks: useless as a fuel-efficient power source.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F36",
+   "topic": "power",
+   "text": "An LV steam turbine outputs EU only from its front face (machine shows energyOutSides = front). Aim its front at the cable/consumer.",
+   "status": "verified",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-7#14.312 lv_steam_turbine \"front\":\"south\",\"sides\":{\"front\":\"south\",\"energyOutSides\":[\"south\"]}; short-24h-1-7#14.311 \"front\":\"west\",\"energyOutSides\":[\"west\"].",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F37",
+   "topic": "power",
+   "text": "LV steam turbine: up to 64 mB/t steam -> 32 EU/t (2 mB steam = 1 EU), 16000 mB steam tank, 2048 EU buffer. It reportedly idles below ~640 mB stored steam (short-24h-1).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-5#1.59 lv_steam_turbine \"stored\":\"1984/2048 EU\", \"12980mB gtceu:steam / 16000mB\"; KB power for rates.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F38",
+   "topic": "power",
+   "text": "An LV machine without enough power shows \"waiting\", reason \"Insufficient Inputs: GTCEu Energy\", and its progress creeps/decays; recipe progress is +1 per powered tick, -2 per unpowered tick, so supply must exceed ~2/3 of the recipe's EU/t or it never finishes.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-7#14.344 bender \"status\":\"waiting\",\"reason\":\"Insufficient Inputs: GTCEu Energy\",\"progress\":\"7/26 ticks\",\"stored\":\"16/2048 EU\"; +1/-2 rule from KB power (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F39",
+   "topic": "power",
+   "text": "Several machines on one small grid all starve and none completes; inputs can be LOST when a recipe stalls (~40% pyrite lost running two 30 EU/t machines together). Mallet-pause all but one; a paused machine still fills its buffer.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power / mistakes short-24h-1-4.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F40",
+   "topic": "power",
+   "text": "LV machines hold 2048 EU and take 32 V input. LV machines accepted power even on their front face (inputVoltage 32 with front toward the cable).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-5#1.55 lv_electrolyzer \"stored\":\"2025/2048 EU\",\"inputVoltage\":32; front-face claim from KB power.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F41",
+   "topic": "power",
+   "text": "Measured plants: 1 HP solid boiler -> turbine ~7.5 EU/t; 2 liquid boilers on 1 turbine ~30 EU/t; 5 liquid boilers + 3 turbines only ~45 EU/t delivered at the EBF (short-24h-1-4).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power; short-24h-1-5#1.58 EBF stuck \"progress\":\"2/884 ticks\" while the Player said there still isn't enough power.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F42",
+   "topic": "power",
+   "text": "A multiblock with 2+ energy hatches of its top tier reportedly gets the next voltage tier (2 LV hatches -> 128 V), allowing MV recipes like EBF aluminium (120 EU/t). LV energy hatch: 1024 EU buffer, 2 A in.",
+   "status": "hypothesis",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power (short-24h-1-4) claim; EBF did start the 884-tick Al recipe (short-24h-1-5#1.20 \"progress\":\"2/884 ticks\") with 2 LV hatches per KB.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F43",
+   "topic": "power",
+   "text": "Tin cable carries 1 A; use double cables where several turbines share a segment. Separate turbine networks never merged by placement alone.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power (short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F44",
+   "topic": "machines",
+   "text": "A placed GT machine's FRONT faces opposite to the player's current facing (place_block doesn't re-aim): `look` the opposite way first. Sneak+wrench on a visible face sets the front any time.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power \"GT placement facing\" (short-24h-1-4 ep21).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F45",
+   "topic": "power",
+   "text": "Cable/pipe linking: a new piece links to the block clicked and to neighbours whose side toward it is already open (open sides persist). With a cable in hand, use_block on an existing cable's visible face links it; a wire cutter can pre-open a side.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power (short-24h-1-4); short-24h-1-5#1.38 wire cutter broke a cable, then short-24h-1-5#1.40 use_block with tin cable -> \"result\":\"success\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F46",
+   "topic": "machines",
+   "text": "GT electric multiblocks with a maintenance hatch stay idle until maintenance is fixed: open the hatch with wrench, screwdriver, soft mallet, hammer, wire cutter and crowbar in the inventory (empty cursor) and press its button with click_button; the tools lose durability.",
+   "status": "verified",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-5#1.16 click_button 0 -> \"clicked\":\"Click slot with empty hand when required tools are in inventory to solve problems\"; short-24h-1-5#1.18 crowbar 255->253, wrench 138->136 durability; short-24h-1-5#1.20 EBF \"formed\":true,\"status\":\"working\",\"progress\":\"2/884 ticks\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F47",
+   "topic": "machines",
+   "text": "Basic tape was rejected by the maintenance hatch's tape slot; duct tape needs polyethylene. (short-24h-1-4)",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB mv-path (short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F48",
+   "topic": "machines",
+   "text": "A multiblock may not form after its last part is placed: pickaxe-breaking and re-placing the controller forced the structure check and it formed (EBF, short-24h-1-4).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB mv-path (short-24h-1-4, formed at 497 min).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F49",
+   "topic": "machines",
+   "text": "A machine's output slot holds one item type: a leftover different item blocks the next recipe (every machine incl. vanilla furnace). Check outputs first when a machine seems stuck.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steam-age quirks.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F50",
+   "topic": "machines",
+   "text": "Breaking a GT machine loses the fluids in its tanks and its programmed circuit and drops its items; don't break it with a full inventory or next to water (drops lost). Re-placed in the same cell it usually kept its cable link.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steam-age / mistakes / power (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F51",
+   "topic": "machines",
+   "text": "The LV assembler has one fluid input tank; to switch fluids the Player broke and re-placed it (fluid lost).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB lv-path (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F52",
+   "topic": "machines",
+   "text": "The primitive blast furnace can freeze (\"working\", progress stuck, mallet no help); pickaxe-breaking and re-placing the controller re-forms it. Never right-click it holding a wrench. Check its progress every episode.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steel-pbf / mistakes (short-24h-1-4, older runs).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F53",
+   "topic": "machines",
+   "text": "PBF steel: iron ingot + fuel (coal or charcoal) -> steel in 1800 ticks (90 s) per ingot, with tiny dark ash as a by-product; wrought iron is faster (800 t) and coke dust takes 1500 t.",
+   "status": "verified",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "trial-5h-3#15.41 primitive_blast_furnace \"progress\":\"6/1800 ticks\" with \"15x minecraft:iron_ingot\",\"24x minecraft:coal\"; trial-5h-3#15.54 outputs \"1x gtceu:steel_ingot\",\"2x gtceu:tiny_dark_ash_dust\". WI/coke times from KB steel-pbf.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F54",
+   "topic": "machines",
+   "text": "Coke oven: a log -> 1 charcoal + 250-500 mB creosote in ~45 s. Its 32000 mB tank fills after ~64 logs and the oven STOPS: drain creosote every visit (click_tank with a stack of empty buckets). One coke oven fed about one PBF.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steel-pbf (short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F55",
+   "topic": "crafting",
+   "text": "The vanilla furnace in this pack does not turn logs into charcoal nor sand into glass; it smelts raw ores, dusts, cobble and nuggets. Charcoal early comes from the coke oven.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steam-age / steel-pbf.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F57",
+   "topic": "quests",
+   "text": "\"Charcoal?\" quest (36DD94945D5B4A80): holding ~48 logs claims 16 coal. It is locked until The Beginning of it All (0EAF2C5B5EB755C5) is done.",
+   "status": "verified",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1#1.31 \"The Beginning of it All\" \"quest complete\", short-24h-1#1.32 Charcoal? \"rewardsClaimed\":1, short-24h-1#1.34 inventory now has \"minecraft:coal\",\"count\":16; pair-5h-1-a#1.27 earlier submit -> \"the quest is locked: complete what it requires first\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F58",
+   "topic": "quests",
+   "text": "\"Iron, Iron, Iron!\" (1ECBA1CBFFB9F625): holding any iron-bearing raw ore claims 32 raw magnetite. Its text says Fortune does not work on GregTech ores.",
+   "status": "verified",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1#2.208 quest shows \"rewards\":[{\"reward\":\"32x Raw Magnetite\",\"state\":\"can_claim\"}] and \"Fortune does not work on GregTech ores\"; short-24h-1#2.209 quest_submit -> \"rewardsClaimed\":1.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F59",
+   "topic": "quests",
+   "text": "Early quest rewards (per KB): Onwards to the Age of Bronze (45969FFBF88F4FBB) hold 32 Cu or Sn -> 32 of either; Steam Age (315DBB3B23F95E0D) hold 24 bronze -> 32 clay balls; Steam Macerator (1C50A758A1DE25CB) -> 32 clay dust (claim before placing).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB quests (pair-5h-1..short-24h-1-4); trial-5h-2#3.88 Age of Bronze \"rewardsClaimed\":1.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F60",
+   "topic": "quests",
+   "text": "PBF quest (40DE888E6025C646): hold 32 firebrick blocks -> 128 oak logs; claim BEFORE building the PBF. It unlocks the Nether and Malding quests.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB quests / steel-pbf.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F61",
+   "topic": "quests",
+   "text": "Paper route: Journey to the Nether (7CAD6FF241A827F7, just enter the Nether) gives a red steel pickaxe + an enchanted book (-> paper); \"Greg has struck again\" (76B70EF552B35779) hold 4 paper -> 32 sugar cane.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB quests / lv-path (short-24h-1); trial-5h-2#8.20 quest text: \"Obtaining paper is both more difficult and less efficient than in vanilla\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F62",
+   "topic": "quests",
+   "text": "Steam/LV quest rewards (per KB): Rubber saplings 5193DD03C0742548 -> 8 saplings; Sticky Resin 3144DC68B266730C hold 32 -> 24 redstone; Steam Extractor 1436DB89E21264F3 -> 64 resin; Steam alloy smelter 48AED37B4E20A99A -> 8 bronze plates; High Pressure -> 12 iron/WI/steel.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB quests (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F63",
+   "topic": "quests",
+   "text": "LV quest rewards (per KB): LV Assembler (hold it) -> 4 circuits + LV hull; LV Bender 10ECB471A77F5136 -> 4 steel plates; Electronics #4 4B979482EF026BFF hold 2 circuits + hull (claim before placing); Sapphire quest checkbox -> 12 green sapphire ore; Aluminium Dust -> 7 Al dust.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB quests (short-24h-1-4); mistakes older: placed hull before claiming Electronics #4.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F64",
+   "topic": "quests",
+   "text": "No quest rewards aluminium ingots, voltage coils, energy hatches or heating coils (short-24h-1-4 search).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB quests (short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F65",
+   "topic": "ores",
+   "text": "GT ore blocks come in stone variants (deepslate_, tuff_, granite_, diorite_, andesite_, netherrack_, blackstone_, basalt_ + material_ore): include the variants in `mine` lists.",
+   "status": "verified",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1#2.211 mine list with granite_/diorite_/andesite_magnetite_ore accepted; short-24h-1-4#4.253 mine gtceu:deepslate_redstone_ore gtceu:tuff_redstone_ore accepted (\"accepted\":true).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F66",
+   "topic": "ores",
+   "text": "Furnace smelting of raw ores (per KB): chalcopyrite -> copper, pyrite/magnetite -> iron, garnierite -> nickel, cassiterite sand -> 2 tin, raw redstone -> 5 redstone, raw coal -> 2 coal. Vanadium magnetite gives no iron.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB ores / steam-age (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F67",
+   "topic": "ores",
+   "text": "Ore vein centres lie on a 48-block grid (x,z = 8 + 48k), in independent layers by depth, and many are empty. Probe a centre by going down in ~15-block hops and scanning (radius ~12, filter ore).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB ores (several runs).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F68",
+   "topic": "ores",
+   "text": "Vein depths seen in one world (vary by world): magnetite y2-34; nickel y18-45; cassiterite sand y36-52 near lakes; diamond/graphite y-40..-50; chalcopyrite/copper/iron/pyrite y-20..-60; redstone+ruby+cinnabar y-41..-56.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB ores (short-24h-1); short-24h-1-4#4.253 redstone/ruby/cinnabar vein mined at y about -55.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F69",
+   "topic": "ores",
+   "text": "Breaking ores did not add markers to ore_map, and scans did not find surface indicator rocks (short-24h-1).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB ores.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F70",
+   "topic": "mining",
+   "text": "Mining yield: `mine 400 <list>` + `wait 240` gave ~100 raw ore per 4 min (cassiterite sand ~90 in 5 min); a pickaxe loses ~170-250 durability per round. Deepslate veins fill the inventory with junk: trash it between rounds.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB ores; short-24h-1-4#4.257 trash_item -> \"deleted\":\"28x gtceu:deepslate_dust\" after a redstone round.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F71",
+   "topic": "danger",
+   "text": "Lava deaths came from dark-cave gotos and opening deep tunnel walls blind: use short hops, light tunnels, and scan first (scan marks lava \"(source)\").",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB mistakes (older runs, pair-10h-2), ores.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F72",
+   "topic": "danger",
+   "text": "Drowning happened in flooded tunnels, underwater river gravel/clay digging and bucket work next to water; on the DROWNING alert stop Baritone and move jump.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-4#4.212 alert \"DROWNING: air 291/300\", short-24h-1-4#4.215 move jump -> \"headInWater\":false,\"air\":300; KB mistakes pair-10h-2.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F73",
+   "topic": "world",
+   "text": "Resource spots seen: clay in lush caves (~680 balls from one) and river bottoms; sand on beaches; gravel underwater in rivers; sugar cane rare on river banks; obsidian in ruined portals (10 in one). A world may have no flowers.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB ores / steel-pbf / nether.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F74",
+   "topic": "world",
+   "text": "Rubber trees are sparse and forests get used up (leaves without logs = no tree). A planted rubber sapling farm (~20 saplings) yielded 84 logs + 79 resin in one harvest after ~60 min: plant early.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB ores (short-24h-1-4); short-24h-1-4#4.239 transfer moved \"gtceu:rubber_sapling\":38 and short-24h-1-4#4.240 \"gtceu:rubber_log\":27 into a chest.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F75",
+   "topic": "world",
+   "text": "Nether: vein centres at the same 48-grid; one sulfur vein (y28-37, sulfur + pyrite + sphalerite) gave 122 raw sulfur in one trip. Basalt deltas and floor ores under 1-deep lava seas are deadly: don't dig in lava seas.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB nether (short-24h-1).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F76",
+   "topic": "world",
+   "text": "Obsidian by casting: pour lava into a 1-deep pit on solid floor, pour water against the far wall above it, pick the water back up, mine the obsidian (11 in ~15 min, pair-10h-2-a).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB nether (pair-10h-2-a).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F77",
+   "topic": "fluids",
+   "text": "A primitive pump multiblock (controller, pump hatch, pump decks, treated wood frames) refilled ~16000 mB water/min in plains; the pump hatch pushes out of its FRONT (sneak+wrench the wanted face). This ended bucket refills of boilers.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power (short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F78",
+   "topic": "fluids",
+   "text": "Small wood fluid pipe: 30 mB/t, max 340 K, so it must never touch a boiler's steam side; a pipe chain pump hatch -> boiler water worked. Placing a pipe via use_block on another thin pipe often fails: place_block sneak against the block below.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB power (short-24h-1-4); short-24h-1-5#1.15 inventory holds \"gtceu:wood_small_fluid_pipe\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F79",
+   "topic": "fluids",
+   "text": "HP liquid boiler has three 16000 mB tanks: steam out, water in, fuel in (screen: tank 0 = water, tank 2 = fuel).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "short-24h-1-5#1.83 hp_steam_liquid_boiler fluids [out \"empty / 16000mB\"], [in \"empty / 16000mB\"], [in \"empty / 16000mB\"]; tank numbering from KB power.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F80",
+   "topic": "crafting",
+   "text": "GT crafting tools (hammer, file, saw, wrench...) are not consumed in recipes but lose durability (~2 per craft). Hand-hammered plates cost 2 ingots each; the bender makes 1:1.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steam-age; short-24h-1#2.210 quest text: \"When used in crafting recipes, they aren't consumed, instead losing durability.\"",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F81",
+   "topic": "items",
+   "text": "A GT axe fells a whole tree from the bottom log (~200 logs per iron axe); it must be in the hotbar for Baritone. Birch forest gave ~65 logs per 4-min round; saplings/sticks fill the inventory every ~60 logs.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steam-age / steel-pbf / tools-baritone.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F82",
+   "topic": "items",
+   "text": "Sulfur without the Nether: LV centrifuge redstone -> pyrite dust (+ Si, ruby, mercury), then LV electrolyzer pyrite dust -> sulfur + iron dust (30 EU/t). The macerator also gives sulfur as a pyrite byproduct.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB lv-path / nether (short-24h-1-4); short-24h-1-5#1.55 lv_electrolyzer holding \"1x gtceu:pyrite_dust\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F83",
+   "topic": "items",
+   "text": "Glue comes only from the LV centrifuge (sticky resin -> raw rubber dust + glue). Assembler recipes with glue made circuit parts (resistors, boards) without paper, making basic circuits routine (~6 in ~100 min).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB lv-path (short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F84",
+   "topic": "items",
+   "text": "Aluminium ingots had no route besides the EBF (fluid solidifier had no liquid Al recipe; arc furnace needs Al items). Al dust came from the Sapphire/Aluminium Dust quests and electrolyzing green sapphire.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB mv-path (short-24h-1-4); short-24h-1-7#14.344 bender holding \"9x gtceu:aluminium_ingot\" after the EBF ran.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F85",
+   "topic": "items",
+   "text": "The crowbar needs 4 dye of one colour; with no flowers, white dye came from bone meal (composter fed wheat) in the LV extractor (no hand recipe).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB mv-path; short-24h-1-5#1.15 inventory holds \"gtceu:iron_crowbar\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F86",
+   "topic": "items",
+   "text": "Impure dust becomes clean dust by right-clicking a water cauldron's side face with the stack; crushed ore + hammer -> impure dust.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steam-age.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F87",
+   "topic": "items",
+   "text": "Paper: sugar cane + mortar -> paper dust; paper dust + wooden mallet + water bucket (bucket returned) -> paper. Paper was the M2 blocker in several runs (cane search ~150 min).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB lv-path / mistakes (short-24h-1, pair-10h-2-a); trial-5h-2#8.20 quest text \"grind Sugar Canes ... smush the dust with a mallet and water ... not cruel enough to have the recipe consume the bucket\".",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F88",
+   "topic": "time",
+   "text": "Milestones: an LV steam turbine running on a boiler and filling its buffer counted as M2; hulls/parts alone never counted. M1 counted from steam machine recipes (steam furnace, alloy smelter, compressor).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB lv-path / steam-age (short-24h-1 reached M2 at ~398 min).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F89",
+   "topic": "time",
+   "text": "Past pace (active min): best run M1 ~98, steel ~206, coke oven ~240, M2 ~398. With a written bill of materials a later session ran ~2x faster than planned (bender 104, EBF formed 497).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB progression (short-24h-1, short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F90",
+   "topic": "machines",
+   "text": "~400 min went into an EBF before the maintenance hatch was tested, then it sat blocked. Test a multiblock's risky unknowns (maintenance screen, cable linking, power delivery) cheaply before investing in its parts.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB mistakes / mv-path (short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F91",
+   "topic": "machines",
+   "text": "EBF shape that formed: 3x3x4 — bottom layer controller (side centre, facing out) + buses/energy hatches/heatproof casings; layers 2-3 a ring of 16 cupronickel coils (hollow centre); top muffler in the centre facing up, maintenance hatch in the top/bottom ring.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB mv-path (short-24h-1-4); short-24h-1-5#1.27 walk blocked by \"gtceu:cupronickel_coil_block\"; short-24h-1-5#1.20 EBF \"formed\":true.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F92",
+   "topic": "machines",
+   "text": "PBF shape: 3x3x4 of firebricks with a hollow (air) centre, controller in the middle of one side of layer 2 facing outward; ~32-33 firebrick blocks. Coke oven: 3x3x3 hollow shell of 26 coke bricks + controller in a side centre.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steel-pbf (formed in trial-5h-3, pair-10h-1, pair-10h-2-a, short-24h-1); trial-5h-3#15.41 primitive_blast_furnace \"formed\":true.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F93",
+   "topic": "items",
+   "text": "Demand seen: ~70 steel to reach M2, ~250 more for the M3 attempt; ~500+ copper (chalcopyrite is the bulk source; veins get mined out, know 2+); ~40 nickel and ~110 invar for an EBF.",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB steel-pbf / ores / mv-path.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 1,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "reviewed": "kb-migrate#curator"
+  },
+  {
+   "id": "F95",
+   "topic": "time",
+   "text": "The world advances only while the player is active: furnaces, PBF and other machines made little progress between episodes, even in a chunk-loaded base (chunk_load is meant to keep an area running while you are away).",
+   "status": "observed",
+   "evidence": [
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB tools-arena / steel-pbf (short-24h-1-4).",
+     "by": "curator",
+     "says": "for"
+    },
+    {
+     "where": "kb-migrate#curator",
+     "seen": "KB README / tools-arena.",
+     "by": "curator",
+     "says": "for"
+    }
+   ],
+   "confirm": 2,
+   "contradict": 0,
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator",
+   "merged": [
+    "F14",
+    "F94"
+   ],
+   "reviewed": "kb-migrate#curator"
+  }
+ ],
+ "skills": [
+  {
+   "id": "S1",
+   "name": "Refill a steam boiler with water safely",
+   "when": "A boiler's water is low (check it every episode) and there is no automatic water supply.",
+   "steps": [
+    "machine the boiler first: if noWater is true while temperature is high, do NOT pour; pickaxe-break it and re-place it cold",
+    "fill empty buckets at water with use_item",
+    "use_block on a visible face of the boiler (pickaxe held, not wrench/mallet) to open its screen",
+    "click_slot the water bucket to pick it up, then click_tank 0 to pour",
+    "close_screen and machine it again to confirm the water level"
+   ],
+   "expect": "Water tank rises ~1000 mB per bucket; boiler keeps producing steam.",
+   "pitfalls": [
+    "watering a hot dry boiler exploded it",
+    "click_tank results lag: verify before the next click",
+    "boilers keep eating water while hot even without fuel"
+   ],
+   "status": "candidate",
+   "uses": 0,
+   "ok": 0,
+   "failures": [],
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator"
+  },
+  {
+   "id": "S2",
+   "name": "Mine a known ore vein",
+   "when": "You need a batch of raw ore from a vein you have found or mapped.",
+   "steps": [
+    "trash_item or store junk until 4+ slots are free; select_hotbar the pickaxe",
+    "teleport to the vein (or walk there); place torches with place_block if the tunnel is dark",
+    "scan with filter ore to see which ore blocks are in sight",
+    "baritone mine with a large count and every stone variant of the wanted ore",
+    "wait 180-240 s (one call) while it mines, then state to check inventory and hotbar",
+    "trash_item stone/deepslate junk, then baritone mine again after moving when it said no target in sight"
+   ],
+   "expect": "Roughly 100 raw ore per 4-minute round in a good vein.",
+   "pitfalls": [
+    "mine stops at the requested total counting what you already carry",
+    "a full inventory leaves drops on the ground",
+    "never open walls blind at depth: lava"
+   ],
+   "status": "proven",
+   "uses": 0,
+   "ok": 0,
+   "failures": [],
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator"
+  },
+  {
+   "id": "S3",
+   "name": "Fix a multiblock's maintenance hatch",
+   "when": "A formed GT electric multiblock with a maintenance hatch stays idle.",
+   "steps": [
+    "state to check wrench, screwdriver, soft mallet, hammer, wire cutter and crowbar are all in the inventory",
+    "use_block on the maintenance hatch with an empty cursor to open its screen",
+    "screen to list its buttons, then click_button the fix button",
+    "close_screen, then machine the controller to see it working"
+   ],
+   "expect": "The tools each lose a little durability and the multiblock starts its recipe.",
+   "pitfalls": [
+    "basic tape was rejected by the tape slot"
+   ],
+   "status": "candidate",
+   "uses": 0,
+   "ok": 0,
+   "failures": [],
+   "created": "kb-migrate#curator",
+   "updated": "kb-migrate#curator"
+  }
+ ],
+ "places": [],
+ "projects": {},
+ "journal": [],
+ "counters": {
+  "F": 95,
+  "S": 3,
+  "P": 0
+ },
+ "swept_now": [
+  "steam",
+  "power",
+  "tools",
+  "machines",
+  "items",
+  "baritone",
+  "crafting",
+  "danger",
+  "fluids",
+  "mining",
+  "ores",
+  "quests",
+  "screens",
+  "time",
+  "world"
+ ],
+ "session_where": "kb-migrate#curator",
+ "decided": [
+  [
+   "F29",
+   "F30",
+   "distinct"
+  ],
+  [
+   "F30",
+   "F35",
+   "distinct"
+  ],
+  [
+   "F6",
+   "F9",
+   "distinct"
+  ],
+  [
+   "F66",
+   "F68",
+   "distinct"
+  ],
+  [
+   "F50",
+   "F51",
+   "distinct"
+  ],
+  [
+   "F91",
+   "F92",
+   "distinct"
+  ],
+  [
+   "F59",
+   "F63",
+   "distinct"
+  ],
+  [
+   "F29",
+   "F35",
+   "distinct"
+  ],
+  [
+   "F14",
+   "F94",
+   "merged"
+  ]
+ ],
+ "markdown_migrated": true
+}
