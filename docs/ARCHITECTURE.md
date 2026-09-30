@@ -77,8 +77,8 @@ GregTech does not fit into a context window. Instead of relying on automatic com
 a run is split into **episodes**: each is a fresh Player session that starts from its
 memory and must leave it updated. An episode ends when the Player yields or runs out of game actions (the MCP
 server counts them: `--episode-actions`, 150 by default, 300 in the published runs since `pair-10h-1`; recipe and
-quest lookups, the maps, memory tools, `run_info`, `wait_idle`, `baritone_status`, `baritone_stop`, `close_screen`,
-`respawn`, `chunk_load` list and the alert tools are free), or when the orchestrator asks it to wrap up (budget, stall, operator stop, the partner run
+quest lookups, the maps, `marks`, memory tools, `run_info`, `wait_idle`, `baritone_status`, `baritone_stop`,
+`close_screen`, `respawn`, `chunk_load` list and the alert tools are free), or when the orchestrator asks it to wrap up (budget, stall, operator stop, the partner run
 ended, the game is down); a Player that does not stop within 3 minutes of that is ended. The orchestrator then
 starts the next one with the remaining budget. Losing everything not kept in memory is the design, not an
 accident: it forces the Player to keep real memory.
@@ -234,7 +234,7 @@ The rules (budget, stall, score) are in [RULES.md](RULES.md); this is how the or
   which the MCP server never reads. The orchestrator log gets a line for every quest completed and for what counted as
   growth.
 - End reasons in `summary.json`: `budget`, `stalled` (with `stall_judge`: the verdict and its dossier), `player_idle`
-  (3 near-empty episodes in a row without progress), `player_failing` (3 sessions in a row that failed without a single
+  (3 near-empty episodes in a row without progress), `player_failing` (3 episodes in a row that failed without a single
   call), `network_down` (the Claude API unreachable for 12 hours), `operator_stop` (`arena stop`), `partner_ended` (the
   parallel run was stopped or crashed), `interrupted` (Ctrl+C or a closed console) and `crashed`. Every end but
   `interrupted` and `crashed` is followed by the retro (unless `--no-retro`).

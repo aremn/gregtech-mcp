@@ -9,7 +9,7 @@
 | `trial` | A short test run under 24 hours, never continued. |
 | `pair` | Two parallel runs, `-a` and `-b` (later also for comparing approaches on a set seed). |
 | `short` | A legitimate run from scratch to the furthest milestone: one session in its own world (a sprint). |
-| `long` | A campaign: every run continues the world and notes where the previous one stopped (`--continue-from`). A long run always carries its session number, from the first (`long-24h-1-1`, `long-24h-1-2`, ...). |
+| `long` | A campaign: every run continues the world and notes where the previous one stopped (`--continue-from`). A long run always carries its session number, from the first (`long-24h-1-1`, `long-24h-1-2`, ...); the first session is a new run in a new world, without `--continue-from`. |
 
 Throwaway runs (smoke tests, pipeline checks) start with `test-` or `dev-` and are not listed. The orchestrator
 refuses a name outside this scheme, and a name already used on this machine or published.
@@ -24,8 +24,10 @@ its own planning episode (the game paused), in which the Player reviews its note
 earlier sessions reached, and writes the plan for this session. A session ends as stalled under the stall rule of
 [RULES.md](RULES.md#budget): a long stretch without growth of what the base produces, confirmed by the stall judge. A
 session keeps its predecessor's milestone ruleset and stall settings unless the command line gives others
-(`--milestones`, `--stall-on`, `--stall-min`, `--stall-judge`); the quest rule of `short-24h-1-7` (a quest every
-180 active minutes) is gone, and a session continued from it stalls on production.
+(`--milestones`, `--stall-on`, `--stall-min`, `--stall-judge`), and its budget unless `--budget-min` is given. The
+category, rules, game actions per episode, effort, model and difficulty always come from the predecessor: those
+options are ignored on `--continue-from`, so they are set once, on the first session. The quest rule of
+`short-24h-1-7` (a quest every 180 active minutes) is gone, and a session continued from it stalls on production.
 
 **Knowledge.** The general level of memory (`knowledge/huygens.json`) is universal: no coordinates, nothing specific
 to one world, and nothing about how runs are judged. A campaign's own memory (coordinates, base layout, where things
@@ -33,7 +35,9 @@ are) lives in its runs' memory (`memory/huygens.json`), which a continuing sessi
 
 ## Registry
 
-The table is rewritten by `python -m arena registry`; the Status column is kept by hand.
+The table is rewritten by `python -m arena registry`; the Status column is kept by hand. Furthest is the last
+milestone awarded under the run's own ruleset (`M...` for v1, `P...` for v2), including those of earlier sessions of
+a campaign.
 
 <!-- registry:begin -->
 | Run | Started | Budget min | Category | Rules | Continues | Active min | End | Furthest | Status |

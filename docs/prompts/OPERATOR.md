@@ -28,9 +28,16 @@ If something is broken in a way that needs a code change, stop the run and repor
 3. **Start the run** in the background:
    `python -m arena run --id <run-id> --budget-min <minutes> --category experience`
    The run id follows `docs/RUNS.md` (e.g. `trial-2h-3`; the orchestrator refuses a name outside the scheme or one
-   already used). Defaults: pack rules, 150 game actions per episode, a 30-minute planning episode, the stall rule
-   of `docs/RULES.md`; recent runs used `--episode-actions 300 --effort high`. A campaign session is
-   `--id <run-id> --continue-from <previous run>`; two parallel runs are `python -m arena pair --id <pair> ...`.
+   already used). Defaults: pack rules, milestones v2, 150 game actions per episode, a 30-minute planning episode,
+   the stall rule of `docs/RULES.md` (no growth of production for 300 active minutes, confirmed by the stall judge);
+   recent runs used `--episode-actions 300 --effort high`. Two parallel runs are
+   `python -m arena pair --id <pair> ...`.
+   A campaign (`long`) is a chain of runs. Its first session is a new run, e.g.
+   `python -m arena run --id long-16h-1-1 --budget-min 960 --category experience --episode-actions 300 --effort high`;
+   each later one continues the previous session:
+   `python -m arena run --id long-16h-1-2 --continue-from long-16h-1-1`. A later session inherits the budget, the
+   milestone ruleset and the stall settings unless given, and always inherits the category, rules, game actions,
+   effort and model (those options are ignored there), so set them right on the first session.
    Do not raise the budget beyond `max_budget_min` in `arena.local.json`; the orchestrator refuses anyway.
    The orchestrator launches the game, creates the world, starts the Referee and runs Player episodes by itself.
 4. **Watch** `<runs_root>/<run-id>/orchestrator.log` every 10–20 minutes. Only intervene if the orchestrator process itself died: then `python -m arena close <run-id>` closes the run as crashed (it stops what is left and writes the summary); report it, do not restart the run.
