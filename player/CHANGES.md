@@ -24,3 +24,4 @@ Nothing about how the arena works inside. This text above the first entry is nev
 - `state` works while a danger is pending, like the other ways of getting safe.
 - `ore_map`: veins of an ore are marked when you right-click a block of that ore (`use_block`) or break or right-click its surface rock; breaking an ore marks nothing. `use_block` on an ore now answers that the veins of that ore around it are marked.
 - A boiler's note says a hot boiler uses water all the time and vents the steam it cannot store.
+- `transfer` into a GregTech machine moves every matching stack; it used to move only the first one.

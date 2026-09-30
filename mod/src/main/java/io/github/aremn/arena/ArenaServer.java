@@ -89,7 +89,19 @@ final class ArenaServer {
                 String item = body.has("item") ? body.get("item").getAsString() : "";
                 String direction = body.has("direction") ? body.get("direction").getAsString() : "in";
                 boolean hotbar = body.has("includeHotbar") && body.get("includeHotbar").getAsBoolean();
-                return onClient(() -> ScreenControl.transfer(item, direction, hotbar));
+                JsonObject plan = onClient(() -> ScreenControl.transferPlan(item, direction, hotbar));
+                boolean paced = plan.get("paced").getAsBoolean();
+                int menu = plan.get("containerId").getAsInt();
+                for (var slot : plan.getAsJsonArray("slots")) {
+                    onClient(() -> ScreenControl.quickMove(menu, slot.getAsInt()));
+                    if (paced) {
+                        Thread.sleep(110);  // a GregTech screen takes one shift-clicked stack per tick
+                    }
+                }
+                if (paced && !plan.getAsJsonArray("slots").isEmpty()) {
+                    Thread.sleep(250);  // the server's answer to the last click
+                }
+                return onClient(() -> ScreenControl.transferResult(plan));
             });
             route(http, "/screen/click_tank", true, body -> {
                 int tank = (int) num(body, "tank", 0);
