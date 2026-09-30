@@ -19,7 +19,8 @@ SCORING = re.compile(
     re.I)
 # Mentions of milestones, quests, episodes: the curator decides whether it is the game (a quest's reward, a recipe)
 # or the scoring (a milestone taken with a token build, a quest closed only to reset a clock).
-FRAMED = re.compile(r"milestone|\bM[0-4](?:\.5)?\b|\bT0\b|quest|checkmark|\bepisode|\bsession", re.I)
+# (P0-P7: the production milestones of progress-v2; M0-M4 and T0: the ones before it.)
+FRAMED = re.compile(r"milestone|\bM[0-4](?:\.5)?\b|\bT0\b|\bP[0-7]\b|quest|checkmark|\bepisode|\bsession", re.I)
 
 RULE = ("the general level holds only knowledge of the game (how machines, power, recipes, the world and the tools "
         "behave), never how a run is judged: the referee, milestones as a score, the quest timer, action budgets, "
