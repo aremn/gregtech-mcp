@@ -14,3 +14,7 @@ arena.local.json
 # runs keep sanitised logs and reports, never raw game data
 runs/*/saves/
 runs/*/raw/
+
+# per-user Claude Code settings may hold absolute paths
+.claude/
+.env
