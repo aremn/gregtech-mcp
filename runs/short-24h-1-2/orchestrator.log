@@ -1,0 +1,10 @@
+2026-09-28T19:59:42 run short-24h-1-2 prepared at C:\arena-runs\short-24h-1-2 (official=False)
+2026-09-28T19:59:42 run short-24h-1-2 continues short-24h-1 in world arena-short-24h-1 (it ended stalled at 1315.0 active min); budget 1440 min
+2026-09-28T19:59:46 launching game
+2026-09-28T19:59:57 recording started
+2026-09-28T20:00:39 world arena-short-24h-1 loaded; paused until the Player starts
+2026-09-28T20:00:40 referee started (pid 18348)
+2026-09-28T20:00:40 planning episode starting (up to 30 min, game paused)
+2026-09-28T20:08:48 episode 0 ended after 8.1 min, 88 tool calls, exit 0, stop None
+2026-09-28T20:08:49 episode 1 starting (active 8.1 min)
+2026-09-28T20:48:43 run closed after its orchestrator died: 42.7 active min, episode 1 unfinished

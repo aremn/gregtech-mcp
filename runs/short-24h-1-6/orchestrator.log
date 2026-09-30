@@ -1,0 +1,77 @@
+2026-09-29T11:10:32 run short-24h-1-6 prepared at C:\arena-runs\short-24h-1-6 (official=False)
+2026-09-29T11:10:32 run short-24h-1-6 continues short-24h-1-5 in world arena-short-24h-1 (it ended stalled at 94.3 active min); budget 1440 min
+2026-09-29T11:10:32 broadcast scenes follow this run (pid 15628)
+2026-09-29T11:10:36 launching game
+2026-09-29T11:10:45 recording started
+2026-09-29T11:11:28 world arena-short-24h-1 loaded; paused until the Player starts
+2026-09-29T11:11:28 referee started (pid 27776)
+2026-09-29T11:11:28 planning episode starting (up to 30 min, game paused)
+2026-09-29T11:14:41 episode 0 ended after 3.2 min, 37 tool calls, exit 0, stop None
+2026-09-29T11:14:42 episode 1 starting (active 3.2 min)
+2026-09-29T11:33:58 episode 1 ended after 19.2 min, 332 tool calls, exit 0, stop None
+2026-09-29T11:33:59 episode 2 starting (active 22.5 min)
+2026-09-29T11:55:30 episode 2 ended after 21.5 min, 374 tool calls, exit 0, stop None
+2026-09-29T11:55:31 episode 3 starting (active 44.0 min)
+2026-09-29T12:30:49 episode 3 ended after 35.3 min, 448 tool calls, exit 0, stop None
+2026-09-29T12:30:50 episode 4 starting (active 79.2 min)
+2026-09-29T13:14:27 episode 4 ended after 43.6 min, 402 tool calls, exit 0, stop None
+2026-09-29T13:14:28 episode 5 starting (active 122.8 min)
+2026-09-29T14:00:20 episode 5 ended after 45.8 min, 372 tool calls, exit 0, stop None
+2026-09-29T14:00:21 episode 6 starting (active 168.7 min)
+2026-09-29T14:50:51 episode 6 ended after 50.5 min, 382 tool calls, exit 0, stop None
+2026-09-29T14:50:52 episode 7 starting (active 219.2 min)
+2026-09-29T15:17:41 episode 7 ended after 26.8 min, 382 tool calls, exit 0, stop None
+2026-09-29T15:17:42 episode 8 starting (active 246.0 min)
+2026-09-29T15:39:45 episode 8 ended after 22.0 min, 407 tool calls, exit 0, stop None
+2026-09-29T15:39:46 episode 9 starting (active 268.0 min)
+2026-09-29T15:53:02 episode 9 ended after 13.3 min, 385 tool calls, exit 0, stop None
+2026-09-29T15:53:03 episode 10 starting (active 281.3 min)
+2026-09-29T16:11:32 episode 10 ended after 18.5 min, 348 tool calls, exit 0, stop None
+2026-09-29T16:11:33 episode 11 starting (active 299.7 min)
+2026-09-29T16:26:43 episode 11 ended after 15.2 min, 368 tool calls, exit 0, stop None
+2026-09-29T16:26:44 episode 12 starting (active 314.9 min)
+2026-09-29T16:43:20 episode 12: the Claude API is unreachable; game paused (not counted)
+2026-09-29T16:44:14 episode 12: network back; game resumed
+2026-09-29T17:05:14 episode 12 ended after 38.5 min, 413 tool calls, exit 0, stop None
+2026-09-29T17:05:15 episode 13 starting (active 352.4 min)
+2026-09-29T17:23:37 episode 13 ended after 18.4 min, 386 tool calls, exit 0, stop None
+2026-09-29T17:23:38 episode 14 starting (active 370.8 min)
+2026-09-29T17:44:16 episode 14 ended after 20.6 min, 396 tool calls, exit 0, stop None
+2026-09-29T17:44:17 episode 15 starting (active 391.4 min)
+2026-09-29T17:57:31 episode 15 ended after 13.2 min, 395 tool calls, exit 0, stop None
+2026-09-29T17:57:32 episode 16 starting (active 404.6 min)
+2026-09-29T18:11:12 episode 16 ended after 13.7 min, 382 tool calls, exit 0, stop None
+2026-09-29T18:11:13 episode 17 starting (active 418.3 min)
+2026-09-29T18:39:26 episode 17 ended after 28.2 min, 408 tool calls, exit 0, stop None
+2026-09-29T18:39:27 episode 18 starting (active 446.5 min)
+2026-09-29T18:59:49 episode 18 ended after 20.4 min, 371 tool calls, exit 0, stop None
+2026-09-29T18:59:50 episode 19 starting (active 466.8 min)
+2026-09-29T19:21:56 episode 19 ended after 22.1 min, 418 tool calls, exit 0, stop None
+2026-09-29T19:21:57 episode 20 starting (active 488.9 min)
+2026-09-29T19:37:26 episode 20 ended after 15.5 min, 376 tool calls, exit 0, stop None
+2026-09-29T19:37:27 episode 21 starting (active 504.4 min)
+2026-09-29T19:57:34 episode 21 ended after 20.1 min, 393 tool calls, exit 0, stop None
+2026-09-29T19:57:35 episode 22 starting (active 524.5 min)
+2026-09-29T20:17:43 episode 22 ended after 20.1 min, 400 tool calls, exit 0, stop None
+2026-09-29T20:17:45 episode 23 starting (active 544.6 min)
+2026-09-29T20:34:47 episode 23 ended after 17.0 min, 339 tool calls, exit 0, stop None
+2026-09-29T20:34:48 episode 24 starting (active 561.6 min)
+2026-09-29T20:55:05 episode 24 ended after 20.3 min, 378 tool calls, exit 0, stop None
+2026-09-29T20:55:06 episode 25 starting (active 581.9 min)
+2026-09-29T21:10:24 episode 25 ended after 15.3 min, 373 tool calls, exit 0, stop None
+2026-09-29T21:10:25 episode 26 starting (active 597.2 min)
+2026-09-29T21:28:41 episode 26 ended after 18.2 min, 389 tool calls, exit 0, stop None
+2026-09-29T21:28:42 episode 27 starting (active 615.4 min)
+2026-09-29T21:51:48 episode 27 ended after 23.1 min, 381 tool calls, exit 0, stop None
+2026-09-29T21:51:49 episode 28 starting (active 638.5 min)
+2026-09-29T22:08:29 episode 28 ended after 16.6 min, 382 tool calls, exit 0, stop None
+2026-09-29T22:08:30 episode 29 starting (active 655.1 min)
+2026-09-29T22:25:02 episode 29 ended after 16.5 min, 394 tool calls, exit 0, stop None
+2026-09-29T22:25:03 episode 30 starting (active 671.6 min)
+2026-09-29T22:37:32 episode 30 ended after 12.5 min, 378 tool calls, exit 0, stop None
+2026-09-29T22:37:33 episode 31 starting (active 684.1 min)
+2026-09-29T22:38:31 episode 31: stop requested (operator_stop)
+2026-09-29T22:38:52 episode 31 ended after 1.3 min, 38 tool calls, exit 0, stop operator_stop
+2026-09-29T22:38:54 run finished: operator_stop; milestones ['T0', 'M0', 'M0.5', 'M1', 'M1.5', 'M2', 'M3']; violations 0
+2026-09-29T22:38:54 killing game pid 24064
+2026-09-29T22:39:00 post-run started: python local/video_pipeline.py short-24h-1-6

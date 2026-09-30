@@ -1,0 +1,29 @@
+{
+  "id": "short-24h-1-4",
+  "world": "arena-short-24h-1",
+  "category": "experience",
+  "rules": "pack",
+  "official": false,
+  "commit": "3fdb71ef9a124716af6de494b78e4f5cc1ad5ca2",
+  "dirty": false,
+  "knowledge_commit": "0f87a4804f50ed305a09ded2c44b438dfb6d21eb",
+  "seed": "",
+  "difficulty": "peaceful",
+  "model": "claude-opus-5-5",
+  "budget_min": 1440,
+  "stall_min": 90,
+  "episode_actions": 300,
+  "effort": "high",
+  "slot": 1,
+  "partner": null,
+  "started": "2026-09-28T22:29:04+03:00",
+  "seed_value": 8014044828243871067,
+  "continues": {
+    "run": "short-24h-1-3",
+    "protocol_last_hash": "12054af4581e8fab60105041fda008490b01d3c3d640605bcd43dcb65fbdd3fe",
+    "active_minutes": 6.9,
+    "end_reason": "operator_stop"
+  },
+  "model_resolved": "claude-opus-5-5",
+  "claude_code_version": "2.1.281"
+}

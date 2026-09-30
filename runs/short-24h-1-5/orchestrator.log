@@ -1,0 +1,23 @@
+2026-09-29T09:21:00 run short-24h-1-5 prepared at C:\arena-runs\short-24h-1-5 (official=False)
+2026-09-29T09:21:00 run short-24h-1-5 continues short-24h-1-4 in world arena-short-24h-1 (it ended player_idle at 612.9 active min); budget 1440 min
+2026-09-29T09:21:00 broadcast scenes follow this run (pid 2732)
+2026-09-29T09:21:04 launching game
+2026-09-29T09:21:18 recording started
+2026-09-29T09:22:05 world arena-short-24h-1 loaded; paused until the Player starts
+2026-09-29T09:22:05 referee started (pid 11040)
+2026-09-29T09:22:05 planning episode starting (up to 30 min, game paused)
+2026-09-29T09:24:46 episode 0 ended after 2.7 min, 20 tool calls, exit 0, stop None
+2026-09-29T09:24:48 episode 1 starting (active 2.7 min)
+2026-09-29T09:39:54 episode 1 ended after 15.1 min, 337 tool calls, exit 0, stop None
+2026-09-29T09:39:55 episode 2 starting (active 17.8 min)
+2026-09-29T09:57:49 episode 2 ended after 17.9 min, 353 tool calls, exit 0, stop None
+2026-09-29T09:57:50 episode 3 starting (active 35.7 min)
+2026-09-29T10:34:32 episode 3 ended after 36.7 min, 327 tool calls, exit 0, stop None
+2026-09-29T10:34:33 episode 4 starting (active 72.3 min)
+2026-09-29T10:53:48 episode 4 ended after 19.2 min, 340 tool calls, exit 0, stop None
+2026-09-29T10:53:49 episode 5 starting (active 91.6 min)
+2026-09-29T10:55:21 episode 5: stop requested (stalled)
+2026-09-29T10:56:34 episode 5 ended after 2.7 min, 29 tool calls, exit 0, stop stalled
+2026-09-29T10:56:38 run finished: stalled; milestones ['T0', 'M0', 'M0.5', 'M1', 'M1.5', 'M2']; violations 0
+2026-09-29T10:56:38 killing game pid 24620
+2026-09-29T10:56:45 post-run started: python local/video_pipeline.py short-24h-1-5

@@ -1,0 +1,12 @@
+2026-09-28T20:49:07 run short-24h-1-3 prepared at C:\arena-runs\short-24h-1-3 (official=False)
+2026-09-28T20:49:07 run short-24h-1-3 continues short-24h-1-2 in world arena-short-24h-1 (it ended crashed at 42.7 active min); budget 1440 min
+2026-09-28T20:49:11 launching game
+2026-09-28T20:49:28 recording started
+2026-09-28T20:50:12 world arena-short-24h-1 loaded; paused until the Player starts
+2026-09-28T20:50:14 referee started (pid 28396)
+2026-09-28T20:50:14 planning episode starting (up to 30 min, game paused)
+2026-09-28T20:57:08 episode 0 ended after 6.9 min, 86 tool calls, exit 1, stop operator_stop
+2026-09-28T20:57:08 planning episode wrote no strategy note
+2026-09-28T20:57:13 run finished: operator_stop; milestones ['T0', 'M0', 'M0.5', 'M1', 'M1.5', 'M2']; violations 0
+2026-09-28T20:57:14 killing game pid 24072
+2026-09-28T20:57:17 post-run started: python local/video_pipeline.py short-24h-1-3

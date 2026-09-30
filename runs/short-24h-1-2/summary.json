@@ -1,0 +1,44 @@
+{
+  "run": "short-24h-1-2",
+  "end_reason": "crashed",
+  "episodes": 1,
+  "active_minutes": 42.7,
+  "budget_minutes": 1440,
+  "milestones": {
+    "T0": {
+      "name": "Four logs (smoke test)",
+      "ts": "2026-09-27T13:02:55+00:00",
+      "game_time": 1018
+    },
+    "M0": {
+      "name": "Stone pickaxe",
+      "ts": "2026-09-27T13:07:51+00:00",
+      "game_time": 6938
+    },
+    "M0.5": {
+      "name": "Bronze ingot",
+      "ts": "2026-09-27T14:19:55+00:00",
+      "game_time": 85993
+    },
+    "M1": {
+      "name": "A steam machine runs a recipe",
+      "ts": "2026-09-27T14:39:26+00:00",
+      "game_time": 109343
+    },
+    "M1.5": {
+      "name": "Steel ingot",
+      "ts": "2026-09-27T16:28:40+00:00",
+      "game_time": 240352
+    },
+    "M2": {
+      "name": "An LV machine runs a recipe",
+      "ts": "2026-09-27T19:40:27+00:00",
+      "game_time": 470275
+    }
+  },
+  "violations": [],
+  "official": false,
+  "recordings": [
+    "short-24h-1-2.mp4"
+  ]
+}
