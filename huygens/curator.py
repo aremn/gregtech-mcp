@@ -253,6 +253,11 @@ def _promote(cfg, run_id: str, model: str, log) -> str:
               f"promotion.\nEvidence: the game calls of {', '.join(r.name for r in runs)}.\n"
               f"General level now: {_stats(kb)}.\nBegin.")
     log(f"retro: {run_id}: {len(cands)} candidates for the general level")
+    if not [c for c in cands if not c.get("done")]:
+        body = f"No candidates for the general level ({len(cands)} skipped by rule); nothing promoted."
+        s.report(f"Retro of {run_id} into the general level", body)
+        log(f"retro: {run_id}: nothing to promote")
+        return body
     texts, left = s.passes("promote", kb_dir, runs, prompt, PROMOTE_MIN,
                            {"HUYGENS_SOURCE_DIR": str(memory), "HUYGENS_PROMOTE_FILE": str(promote_file)},
                            promote_file)
