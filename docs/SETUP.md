@@ -51,7 +51,8 @@ not comparable.
    - `post_run` (optional): a command started detached after each run with the run id appended (e.g. video
      processing).
    - `obs` (optional): `{"host", "port", "password"}` of obs-websocket in a local OBS, for the broadcast scenes
-     (`python -m arena stream setup`).
+     (`python -m arena stream setup`). For the broadcast, the Jade overlay is set to bottom left, scale 0.8, in each
+     instance's `config/jade/jade.json`, clear of the hotbar, the arena's HUD and the chat.
    - `slots` (optional): further copies of the instance for parallel runs (`python -m arena pair`), each with its own
      `game_dir`, `api_port` and window corner; the launch command then gets `--game-dir` and `--port`.
 6. MCP server dependencies (the server uses the `mcp` 2.x API):

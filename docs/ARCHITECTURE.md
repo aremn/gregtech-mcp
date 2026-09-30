@@ -54,6 +54,9 @@ explosion, a burning cable) or a failed action cuts the batch: the rest of the c
 refused with `INTERRUPTED`. While a danger lasts, counted game calls are refused with `DANGER` except the ones that
 get the Player out (`baritone`, `move`, `look`, `walk_to`, `teleport`) and `state`; free calls such as `baritone_stop`
 and `respawn` always work. `alerts_ack` accepts the current dangers, `alerts_mute` silences one kind for up to 10 minutes.
+Some calls do not walk into a known danger unless they say `risky=True`: `move` and `walk_to` stop before lava or fire
+they get closer to and before a drop of 4+ blocks, and `break_block` refuses a block next to lava a LAVA NEARBY alert
+named in the episode (the refusal cuts the batch like a failed call).
 
 **The Operator has full tools and is not trusted to be honest; it is made accountable.**
 - The protocol records the repo commit; a dirty working tree marks the run unofficial.
@@ -63,7 +66,9 @@ and `respawn` always work. `alerts_ack` accepts the current dangers, `alerts_mut
   of a session its part is copied into the run folder as `actions.jsonl` and published with the run.
 - The mod's HTTP API has no authentication: the world, game, developer and referee endpoints are out of the Player's
   reach only because the MCP server does not forward them and the Player has no shell. The Referee and the
-  orchestrator use them directly (the orchestrator polls the referee snapshot to confirm pauses).
+  orchestrator use them directly (the orchestrator polls the referee snapshot to confirm pauses). A per-run token was
+  considered and left out: the API listens on loopback only, the Player has no shell or network, and the MCP server
+  forwards none of `/world`, `/game`, `/dev` or `/referee`.
 - The Operator prompt forbids touching the game after start except restarting a crashed client, which is itself logged.
 
 ## Episodes and memory
