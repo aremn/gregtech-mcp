@@ -14,9 +14,10 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The ore vein markers a player sees on the world map: GregTech records a vein when the player breaks one of its
- * surface rocks or ores (within 24 blocks, config minimap.surfaceRockProspectRange) and draws it on Xaero's map with
- * the ores in its tooltip. The arena hides the map from the screen, so this lists the same client-side records.
+ * The ore vein markers a player sees on the world map: GregTech records the veins around a surface rock the player
+ * breaks or right-clicks (minimap.surfaceRockProspectRange) and around an ore block the player right-clicks
+ * (minimap.oreBlockProspectRange; breaking an ore marks nothing), and draws them on Xaero's map with the ores in
+ * their tooltip. The arena hides the map from the screen, so this lists the same client-side records.
  * Only loaded when GregTech is present.
  */
 final class GtVeins {
@@ -62,10 +63,29 @@ final class GtVeins {
         out.addProperty("radius", radius);
         out.add("veins", list);
         if (veins.isEmpty()) {
-            out.addProperty("note", "no vein on your map within " + radius + " blocks; breaking a surface rock or an"
-                    + " ore marks the veins within 24 blocks of it");
+            out.addProperty("note", "no vein on your map within " + radius + " blocks; " + howToMark());
         }
         return out;
+    }
+
+    /** Blocks around a right-clicked ore whose veins get marked. */
+    static int oreRange() {
+        return com.gregtechceu.gtceu.config.ConfigHolder.INSTANCE.compat.minimap.oreBlockProspectRange;
+    }
+
+    /** How veins get onto the map, with the pack's ranges (-1 turns a way off). */
+    static String howToMark() {
+        var minimap = com.gregtechceu.gtceu.config.ConfigHolder.INSTANCE.compat.minimap;
+        java.util.List<String> ways = new java.util.ArrayList<>();
+        if (minimap.oreBlockProspectRange >= 0) {
+            ways.add("right-clicking an ore block (use_block) marks the veins within " + minimap.oreBlockProspectRange
+                    + " blocks of it (breaking an ore does not)");
+        }
+        if (minimap.surfaceRockProspectRange >= 0) {
+            ways.add("breaking or right-clicking a surface rock marks the veins within "
+                    + minimap.surfaceRockProspectRange + " blocks of it");
+        }
+        return ways.isEmpty() ? "veins are not marked on the map in this pack" : String.join("; ", ways);
     }
 
     /** Centres (x, z) of the veins on the map within `radius` blocks, for the surface map. */

@@ -83,7 +83,25 @@ final class ActionControl {
         o.addProperty("ok", r.consumesAction());
         o.addProperty("result", r.name().toLowerCase());
         o.addProperty("screen", mc.screen == null ? null : mc.screen.getClass().getSimpleName());
+        if (!r.consumesAction() && ArenaServer.gtLoaded() && isGtOre(mc.level.getBlockState(pos).getBlock())
+                && GtVeins.oreRange() >= 0) {
+            // GregTech's ore answers a right-click by marking its veins on the map (and nothing else): what a player
+            // sees is the marks appearing, not a failed click.
+            o.addProperty("ok", true);
+            o.addProperty("result", "ore");
+            o.addProperty("note", "the veins within " + GtVeins.oreRange() + " blocks of this ore are marked on your "
+                    + "map: see ore_map");
+        }
         return o;
+    }
+
+    private static boolean isGtOre(net.minecraft.world.level.block.Block b) {
+        for (Class<?> c = b.getClass(); c != null; c = c.getSuperclass()) {
+            if (c.getName().equals("com.gregtechceu.gtceu.api.block.OreBlock")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

@@ -391,6 +391,7 @@ async def click_slot(slot: int, button: int = 0, mode: str = "pickup") -> dict[s
     """Click a slot of the open screen, exactly like a mouse click.
 
     mode "pickup": button 0 = left click (pick up / put down the whole stack), 1 = right click (half / one item).
+    Left-clicking a slot while carrying a different item swaps the two stacks, as in any Minecraft screen.
     mode "quick_move": shift-click, moves the stack between the container and your inventory.
     mode "swap": swap the slot with hotbar slot `button` (0-8).
     mode "throw": drop from the slot (button 1 = whole stack).  Use slot -999 with "pickup" to drop the carried stack.
@@ -974,6 +975,8 @@ async def scan(radius: int = 12, filter: str = "") -> dict[str, Any]:
     """Look around: block types you can currently see within `radius` (max 24), with counts and nearest coordinates.
 
     Only blocks with an open, lit face in your line of sight count (in darkness you see ~3 blocks).
+    Water and lava are listed as (source) or (flowing), and only where you can see their surface: lava behind a wall
+    does not show here.
     `filter` keeps only block ids containing that text, e.g. "ore", "log", "gtceu:".
     """
     if (refused := _gate()) is not None:
@@ -1023,8 +1026,9 @@ async def item_info(item: str) -> dict[str, Any]:
 @mcp.tool()
 async def ore_map(radius: int = 512) -> dict[str, Any]:
     """Your world map's GregTech ore vein markers within `radius` blocks, nearest first: vein type, its ores,
-    centre, distance and direction. Breaking a surface rock (indicator) or an ore marks the veins within 24 blocks of
-    it, as GregTech does on a player's map."""
+    centre, distance and direction. Veins get marked as GregTech does on a player's map: right-clicking an ore block
+    (use_block, with an empty hand or a tool) marks the veins within 24 blocks of it, and so does breaking or
+    right-clicking a surface rock (indicator). Breaking an ore marks nothing."""
     return await _call("GET", "/veins", params={"radius": radius})
 
 
