@@ -142,6 +142,13 @@ def _redact_home(text: str) -> str:
     return re.sub(r"(?i)[a-z]:" + sep + "users" + sep + r"""[^\\/\s"']+""", "<HOME>", text)
 
 
+def _redact_launch(text: str) -> str:
+    """The orchestrator's log names this machine's launch command and recording folder: only the event stays."""
+    import re
+    text = re.sub(r"(launching game)(?:: [^\n]*)?", r"\1", text)
+    return re.sub(r"recording to [^\n]*", "recording started", text)
+
+
 def publish(cfg, run_id: str):
     src = cfg.runs_root / run_id
     dst = config_mod.ROOT / "runs" / run_id
@@ -150,7 +157,10 @@ def publish(cfg, run_id: str):
     for f in files:
         target = dst / f.relative_to(src)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(_redact_home(f.read_text(encoding="utf-8")), encoding="utf-8")
+        text = _redact_home(f.read_text(encoding="utf-8"))
+        if f.name == "orchestrator.log":
+            text = _redact_launch(text)
+        target.write_text(text, encoding="utf-8")
         staged.append(target)
     check = subprocess.run([sys.executable, str(config_mod.ROOT / "tools" / "check_public.py"), *map(str, staged)])
     if check.returncode != 0:
