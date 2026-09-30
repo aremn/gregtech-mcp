@@ -814,9 +814,10 @@ async def break_block(x: int, y: int, z: int, force: bool = False) -> dict[str, 
 @mcp.tool()
 async def observe(x: int, y: int, z: int, seconds: float = 10) -> dict[str, Any]:
     """Watch a GregTech machine, cable or pipe for `seconds` (1-30), as a player keeps looking at it and sees the
-    numbers move: stored EU, tank levels, recipe progress and how often it works, boiler temperature; a cable's
-    current and heat; a pipe's contents. Each reading comes as first, last, min, max, average and change per second
-    (e.g. whether a battery or a tank fills or drains). One action; the game time passes while you watch."""
+    numbers move: stored EU and the EU received and used each second, tank levels, recipe progress and how often it
+    works, boiler temperature; a cable's current and heat; a pipe's contents. Each reading comes as first, last, min,
+    max, average and change per second (e.g. whether a battery or a tank fills or drains). One action; the game time
+    passes while you watch."""
     if (refused := _gate()) is not None:
         return refused
     return await _call("POST", "/observe", json={"x": x, "y": y, "z": z, "seconds": seconds}, timeout=45.0)
@@ -869,7 +870,10 @@ async def machine(x: int, y: int, z: int) -> dict[str, Any]:
     screen; you turn to face it.
 
     Status and recipe progress, the machine's item slots (in the order they appear in its screen) and
-    fluid tanks with fill levels, stored energy, boiler temperature and water, steam output and vent sides.
+    fluid tanks with fill levels, energy, boiler temperature and water, steam output and vent sides.
+    `energy.stored` is the machine's own buffer: it stays full when the power is cut, so it does not tell whether
+    power arrives; `power` and `energy.receivedLastSecond` do. `sides`: the front, output sides, which faces take or
+    give energy (`energyInSides`, `energyOutSides`) and covers.
     """
     if (refused := _gate()) is not None:
         return refused
