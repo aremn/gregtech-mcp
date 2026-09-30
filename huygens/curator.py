@@ -83,8 +83,11 @@ def curate(cfg, run_id: str, model: str, migrate: bool = False, log=print) -> st
     task = ("MIGRATE: the Player's memory is still its old free-text notes, now in the archive. Build the "
             "structured memory from them, following the rules for migration." if migrate else
             "SORT: the Player's memory after a session. Follow the rules for sorting.")
+    fresh = [f"{t} (since {w})" for t, w in mem.data.get("tools", {}).items() if w != "before"]
     prompt = (f"{task}\n\nCampaign sessions whose game calls are your evidence: {sessions} "
-              f"(refs look like {runs[-1].name}#12.34).\nMemory now: {_stats(mem)}.\nBegin.")
+              f"(refs look like {runs[-1].name}#12.34).\nMemory now: {_stats(mem)}.\n"
+              + (f"Game tools that appeared after the old memory was written: {', '.join(fresh)}.\n" if fresh else "")
+              + "Begin.")
     limit_s = (MIGRATE_MIN if migrate else CURATE_MIN) * 60
     started = time.monotonic()
     log(f"curator: {'migrating' if migrate else 'sorting'} the memory of {run_id} (up to {limit_s // 60} min)")

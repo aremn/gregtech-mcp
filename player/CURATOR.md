@@ -65,10 +65,14 @@ Read the whole archive first (`memory_read("archive")`, then each note). Then bu
    - a candidate the evidence shows working several times → prove it;
    - one that keeps failing → fix or retire it;
    - a routine the Player repeated often without a skill → add it.
-5. Places:
+5. Tools newer than the memory (the prompt lists them): a skill, fact or access note written before a tool existed
+   may describe a workaround the tool now does in one step (e.g. breaking and re-placing a machine where the wrench now
+   sets a side, or looking at a machine again and again where `observe` watches it). Where the evidence shows the
+   Player using the new tool for it, rewrite or retire the old entry and say which tool replaces it.
+6. Places:
    - forget places marked GONE that no longer matter;
    - fix labels that the evidence shows wrong.
-6. Journal: fold the last session's episode summaries into one session summary (`journal_session` with `fold=True`); its last 3 episode entries stay as they are.
-7. now: make sure it matches where the last episode really ended (the evidence has its last calls).
+7. Journal: fold the last session's episode summaries into one session summary (`journal_session` with `fold=True`); its last 3 episode entries stay as they are.
+8. now: make sure it matches where the last episode really ended (the evidence has its last calls).
 
 When done, reply with a short report: what you changed and why. List the facts you verified and refuted, each with its evidence ref.

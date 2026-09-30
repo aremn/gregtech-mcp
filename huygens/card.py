@@ -7,6 +7,7 @@ episode really ended (its last calls, from the transcript), and an index of the 
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -110,8 +111,14 @@ def last_calls(transcript: Path, n: int = HANDOFF_CALLS) -> list[str]:
     return calls[-n:]
 
 
-def card(mem: Memory, previous: Path | None) -> str:
+def card(mem: Memory, previous: Path | None, fresh_tools: list[tuple[str, str]] | None = None) -> str:
     parts = ["# Your memory", overview(mem)]
+    if fresh_tools:
+        parts += ["", "## Tools newer than most of your memory",
+                  "These appeared after much of your memory was written: " + ", ".join(t for t, _ in fresh_tools) + ". "
+                  "Skills, facts and access notes written before them may describe a workaround one of them now does "
+                  "in one step (read their descriptions in your tool list). Prefer the tool; when a skill or fact is "
+                  "outdated by it, update or retire it."]
     if previous is not None and previous.exists():
         calls = last_calls(previous)
         if calls:
@@ -120,3 +127,54 @@ def card(mem: Memory, previous: Path | None) -> str:
                       "If it ended in the middle of something (a screen, items on the cursor, a half-filled machine), "
                       "finish or undo that first."]
     return "\n".join(parts)
+
+
+# ------------------------------------------------------------ tools that came after the memory
+
+MEMORY_TOOLS = {"memory_read", "memory_search", "now_set", "journal_write", "fact_add", "fact_update", "skill_add",
+                "skill_update", "place_note", "project_write"}
+RECENT_SESSIONS = 2  # a tool counts as new for this many sessions after it first appeared
+
+
+def transcript_tools(transcript: Path) -> list[str]:
+    """The tool list a session started with (the CLI's init event, the transcript's first lines)."""
+    try:
+        with open(transcript, encoding="utf-8") as f:
+            for _, raw in zip(range(5), f):
+                event = json.loads(raw)
+                if event.get("type") == "system" and event.get("subtype") == "init":
+                    return sorted(t.removeprefix("mcp__arena__") for t in event.get("tools") or [])
+    except (OSError, json.JSONDecodeError):
+        pass
+    return []
+
+
+def _where(transcript: Path) -> str:
+    m = re.match(r"ep-(\d+)", transcript.name)
+    return f"{transcript.parent.parent.name}#{int(m.group(1)) if m else 0}"
+
+
+def note_tools(mem: Memory, latest: Path | None, baseline: Path | None = None):
+    """Keeps, in the memory file, when each game tool first showed up (from the transcripts' tool lists), so the card
+    can say which tools are newer than most of the memory. The first time, `baseline` (the oldest transcript at hand)
+    stands for "before": the Player's old notes were written with those tools."""
+    tools = mem.data.setdefault("tools", {})
+    changed = False
+    if not tools and baseline is not None:
+        for t in transcript_tools(baseline):
+            tools[t] = "before"
+            changed = True
+    if latest is not None:
+        for t in transcript_tools(latest):
+            if t not in tools:
+                tools[t] = _where(latest)
+                changed = True
+    if changed:
+        mem.save()
+
+
+def new_tools(mem: Memory, sessions: list[str]) -> list[tuple[str, str]]:
+    """Game tools that first appeared in the given (recent) sessions, oldest first."""
+    recent = set(sessions)
+    return [(t, w) for t, w in mem.data.get("tools", {}).items()
+            if w != "before" and w.split("#")[0] in recent and t not in MEMORY_TOOLS]

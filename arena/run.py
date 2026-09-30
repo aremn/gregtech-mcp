@@ -17,7 +17,7 @@ from .config import load as load_config
 from .game import Game
 from .player import EpisodeResult, RunPaths, run_episode, write_mcp_config
 from .recorder import Recorder
-from huygens.card import card as memory_card
+from huygens.card import card as memory_card, new_tools, note_tools
 from huygens.curator import curate, needs_migration
 from huygens.store import Memory
 
@@ -421,12 +421,16 @@ class Run:
 
     def memory_card(self) -> str:
         """The Player's memory as the episode starts: built by a script (huygens/card.py), not by a model."""
-        previous = sorted(p for p in self.paths.episodes.glob("ep-*.jsonl") if "-plan-" not in p.name)
-        if not previous and getattr(self, "continued", False):
-            prev = self.cfg.runs_root / self.run_meta["continues"]["run"] / "episodes"
-            previous = sorted(p for p in prev.glob("ep-*.jsonl") if "-plan-" not in p.name)
+        mine = sorted(self.paths.episodes.glob("ep-*.jsonl"))
+        prev_run = (self.run_meta.get("continues") or {}).get("run") if getattr(self, "continued", False) else None
+        theirs = sorted((self.cfg.runs_root / prev_run / "episodes").glob("ep-*.jsonl")) if prev_run else []
+        played = [p for p in mine if "-plan-" not in p.name] or [p for p in theirs if "-plan-" not in p.name]
         try:
-            return memory_card(Memory(self.paths.notes), previous[-1] if previous else None)
+            mem = Memory(self.paths.notes)
+            # When each game tool first showed up: the card names the ones newer than most of the memory.
+            note_tools(mem, (mine or theirs or [None])[-1], (theirs or mine or [None])[0])
+            fresh = new_tools(mem, [self.id] + ([prev_run] if prev_run else []))
+            return memory_card(mem, played[-1] if played else None, fresh)
         except Exception as e:  # noqa: BLE001 - a broken card must not stop the run; the tools still read memory
             self.log(f"memory card failed: {e}")
             return "# Your memory\n(memory_read shows it)"
