@@ -4,7 +4,10 @@ import com.google.gson.JsonObject;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -16,29 +19,63 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Holding movement keys for a while, like a player does: swim up (jump), step out of a hole, back off.
  * For when Baritone cannot find a path, e.g. under water.
+ *
+ * Neither this nor walk_to walks into certain death unless told to (`risky`): both stop before lava or fire next to
+ * the way and before a drop of 4+ blocks (short-24h-1-7 died walking into lava with `move`). Sneaking keeps a player
+ * on an edge only while the key is down, so a sneaking move lets go of the movement keys first and of sneak only once
+ * the body stands still (short-24h-1-7 slid off a ledge into lava when all keys were released on the same tick).
  */
 final class Movement {
     private static final int MAX_TICKS = 20 * 10;
+    private static final int SETTLE_MAX_TICKS = 20;
+    private static final double LOOK_AHEAD = 0.9;
     private static Hold holding;
 
     private Movement() {
     }
 
-    private record Hold(List<KeyMapping> keys, int[] ticksLeft, int total, CompletableFuture<JsonObject> done,
-                        net.minecraft.world.phys.Vec3 start) {
+    private static final class Hold {
+        final List<KeyMapping> keys;
+        final int total;
+        final CompletableFuture<JsonObject> done = new CompletableFuture<>();
+        final Vec3 start;
+        final boolean risky;
+        final boolean sneak;
+        final int forward;  // +1 forward, -1 back
+        final int strafe;   // +1 left, -1 right
+        int ticksLeft;
+        int settling = -1;  // -1: keys held; otherwise ticks spent sneaking until the body stands still
+        int stillTicks;
+        String stopped;
+
+        Hold(List<KeyMapping> keys, int ticks, Vec3 start, boolean risky, boolean sneak, int forward, int strafe) {
+            this.keys = keys;
+            this.total = ticks;
+            this.ticksLeft = ticks;
+            this.start = start;
+            this.risky = risky;
+            this.sneak = sneak;
+            this.forward = forward;
+            this.strafe = strafe;
+        }
+
+        boolean moves() {
+            return forward != 0 || strafe != 0;
+        }
     }
 
     /** keys: any of forward, back, left, right, jump, sneak, sprint; seconds up to 10. */
-    static CompletableFuture<JsonObject> hold(String keysSpec, double seconds) {
+    static CompletableFuture<JsonObject> hold(String keysSpec, double seconds, boolean risky) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = ScreenControl.requirePlayer(mc);
         if (mc.screen != null) {
             throw new IllegalStateException("close the open screen first (" + mc.screen.getClass().getSimpleName() + " is open)");
         }
-        if (holding != null) {
+        if (holding != null || walking != null) {
             throw new IllegalStateException("already moving");
         }
         List<KeyMapping> keys = new ArrayList<>();
+        int forward = 0, strafe = 0;
         for (String k : keysSpec.toLowerCase(Locale.ROOT).split("[ ,+]+")) {
             keys.add(switch (k) {
                 case "forward" -> mc.options.keyUp;
@@ -50,11 +87,104 @@ final class Movement {
                 case "sprint" -> mc.options.keySprint;
                 default -> throw new IllegalArgumentException("unknown key '" + k + "': use forward, back, left, right, jump, sneak, sprint");
             });
+            switch (k) {
+                case "forward" -> forward++;
+                case "back" -> forward--;
+                case "left" -> strafe++;
+                case "right" -> strafe--;
+                default -> {
+                }
+            }
         }
         int ticks = (int) Math.max(1, Math.min(MAX_TICKS, Math.round(seconds * 20)));
-        holding = new Hold(keys, new int[]{ticks}, ticks, new CompletableFuture<>(), p.position());
+        holding = new Hold(keys, ticks, p.position(), risky, keys.contains(mc.options.keyShift),
+                Integer.signum(forward), Integer.signum(strafe));
         keys.forEach(key -> key.setDown(true));
-        return holding.done();
+        return holding.done;
+    }
+
+    /** The horizontal way the held keys move the body, as the game turns key input into motion (unit, or null). */
+    private static Vec3 direction(LocalPlayer p, Hold h) {
+        if (!h.moves()) {
+            return null;
+        }
+        double yaw = Math.toRadians(p.getYRot());
+        double sin = Math.sin(yaw), cos = Math.cos(yaw);
+        double x = h.strafe * cos - h.forward * sin;
+        double z = h.forward * cos + h.strafe * sin;
+        double len = Math.hypot(x, z);
+        return new Vec3(x / len, 0, z / len);
+    }
+
+    // ------------------------------------------------------------ what a player sees before stepping on
+
+    private static boolean burns(Level level, BlockPos at) {
+        var st = level.getBlockState(at);
+        return st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA) || st.is(net.minecraft.tags.BlockTags.FIRE);
+    }
+
+    /**
+     * Why stepping on this way is deadly, or null: lava or fire in or right next to the cell the body enters (lava
+     * flows in from the side: short-24h-1-6 walked into it), but only when the step brings the body closer to it, so
+     * backing away from lava is never stopped; on the ground, a drop of 4+ blocks or lava at the bottom of a drop.
+     * Water at the bottom of a drop breaks the fall and counts as floor.
+     */
+    static String dangerAhead(Level level, LocalPlayer p, Vec3 dir) {
+        Vec3 pos = p.position();
+        Vec3 next = pos.add(dir.scale(LOOK_AHEAD));
+        BlockPos ahead = BlockPos.containing(next);
+        for (int ox = -1; ox <= 1; ox++) {
+            for (int oz = -1; oz <= 1; oz++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    BlockPos at = ahead.offset(ox, dy, oz);
+                    if (!burns(level, at)) {
+                        continue;
+                    }
+                    Vec3 c = Vec3.atCenterOf(at);
+                    if (c.distanceTo(next) >= c.distanceTo(pos)) {
+                        continue;  // not getting closer to it
+                    }
+                    String what = level.getFluidState(at).is(net.minecraft.tags.FluidTags.LAVA) ? "lava" : "fire";
+                    return what + " " + (ox == 0 && oz == 0 ? "ahead" : "beside the way") + " at " + at.getX() + " "
+                            + at.getY() + " " + at.getZ();
+                }
+            }
+        }
+        if (p.onGround()) {
+            int drop = 0;
+            while (drop <= 4 && level.getBlockState(ahead.below(drop + 1)).getCollisionShape(level, ahead.below(drop + 1)).isEmpty()
+                    && level.getFluidState(ahead.below(drop + 1)).isEmpty()) {
+                drop++;
+            }
+            BlockPos bottom = ahead.below(drop + 1);
+            if (level.getFluidState(bottom).is(net.minecraft.tags.FluidTags.LAVA)) {  // lava is no floor
+                return "lava " + (drop + 1) + " blocks below the way at " + bottom.getX() + " " + bottom.getY() + " "
+                        + bottom.getZ();
+            }
+            if (drop > 3) {
+                return "a drop of more than 3 blocks ahead at " + ahead.getX() + " " + ahead.getZ();
+            }
+        }
+        return null;
+    }
+
+    /** Part of the body's footprint is over a drop of more than a block: what a player sees looking down. */
+    static boolean atEdge(Level level, LocalPlayer p) {
+        if (!p.onGround()) {
+            return false;
+        }
+        var box = p.getBoundingBox().deflate(0.05, 0, 0.05);
+        double y = box.minY - 0.1;
+        for (double x : new double[]{box.minX, box.maxX}) {
+            for (double z : new double[]{box.minZ, box.maxZ}) {
+                BlockPos c = BlockPos.containing(x, y, z);
+                if (level.getBlockState(c).getCollisionShape(level, c).isEmpty()
+                        && level.getBlockState(c.below()).getCollisionShape(level, c.below()).isEmpty()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------ walk_to: a short straight walk, no pathfinding
@@ -63,17 +193,19 @@ final class Movement {
     private static Walk walking;
 
     private static final class Walk {
-        final net.minecraft.world.phys.Vec3 target;
+        final Vec3 target;
         final double within;
+        final boolean risky;
         final CompletableFuture<JsonObject> done = new CompletableFuture<>();
-        final net.minecraft.world.phys.Vec3 start;
+        final Vec3 start;
         int ticksLeft;
         int stillTicks;
-        net.minecraft.world.phys.Vec3 lastPos;
+        Vec3 lastPos;
 
-        Walk(net.minecraft.world.phys.Vec3 target, double within, net.minecraft.world.phys.Vec3 start, int ticks) {
+        Walk(Vec3 target, double within, boolean risky, Vec3 start, int ticks) {
             this.target = target;
             this.within = within;
+            this.risky = risky;
             this.start = start;
             this.ticksLeft = ticks;
             this.lastPos = start;
@@ -82,9 +214,10 @@ final class Movement {
 
     /**
      * Turn towards x z and walk there in a straight line, jumping up single steps, like a player holding forward.
-     * Up to 16 blocks. Stops at a drop deeper than 3 blocks, at lava or fire ahead, and when something blocks the way.
+     * Up to 16 blocks. Stops before lava or fire next to the way and at a drop deeper than 3 blocks (not with
+     * `risky`), and when something blocks the way.
      */
-    static CompletableFuture<JsonObject> walkTo(double x, double y, double z, double within) {
+    static CompletableFuture<JsonObject> walkTo(double x, double y, double z, double within, boolean risky) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = ScreenControl.requirePlayer(mc);
         if (mc.screen != null) {
@@ -96,13 +229,13 @@ final class Movement {
         if (ArenaServer.baritoneLoaded() && BaritoneBridge.busy()) {
             throw new IllegalStateException("Baritone is moving you: baritone_stop first");
         }
-        var target = new net.minecraft.world.phys.Vec3(x, y, z);
+        var target = new Vec3(x, y, z);
         double dist = Math.hypot(x - p.getX(), z - p.getZ());
         if (dist > MAX_WALK) {
             throw new IllegalArgumentException(String.format(Locale.ROOT, "%.0f blocks away; walk_to goes up to %.0f"
                     + " (use Baritone goto for longer ways)", dist, MAX_WALK));
         }
-        walking = new Walk(target, Math.max(0.3, within), p.position(), (int) (dist * 8) + 60);
+        walking = new Walk(target, Math.max(0.3, within), risky, p.position(), (int) (dist * 8) + 60);
         return walking.done;
     }
 
@@ -143,40 +276,15 @@ final class Movement {
         }
         p.setYRot((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0));
         p.setYHeadRot(p.getYRot());
-        double sx = pos.x + dx / left * 0.9, sz = pos.z + dz / left * 0.9;
-        var ahead = net.minecraft.core.BlockPos.containing(sx, pos.y, sz);
         var level = mc.level;
-        // Lava or fire in the next cell or right beside it (lava flows in from the side: short-24h-1-6 walked into it).
-        for (int ox = -1; ox <= 1; ox++) {
-            for (int oz = -1; oz <= 1; oz++) {
-                for (int dy = -1; dy <= 1; dy++) {
-                    var at = ahead.offset(ox, dy, oz);
-                    var st = level.getBlockState(at);
-                    if (st.getFluidState().is(net.minecraft.tags.FluidTags.LAVA) || st.is(net.minecraft.tags.BlockTags.FIRE)) {
-                        stopWalk(p, false, "lava or fire " + (ox == 0 && oz == 0 ? "ahead" : "beside the way")
-                                + " at " + at.getX() + " " + at.getY() + " " + at.getZ());
-                        return;
-                    }
-                }
-            }
-        }
-        if (p.onGround()) {
-            int drop = 0;
-            while (drop <= 4 && level.getBlockState(ahead.below(drop + 1)).getCollisionShape(level, ahead.below(drop + 1)).isEmpty()
-                    && level.getFluidState(ahead.below(drop + 1)).isEmpty()) {
-                drop++;
-            }
-            var bottom = ahead.below(drop + 1);
-            if (level.getFluidState(bottom).is(net.minecraft.tags.FluidTags.LAVA)) {  // lava is no floor
-                stopWalk(p, false, "lava " + (drop + 1) + " blocks below the way at " + bottom.getX() + " "
-                        + bottom.getY() + " " + bottom.getZ());
-                return;
-            }
-            if (drop > 3) {
-                stopWalk(p, false, "a drop of more than 3 blocks ahead at " + ahead.getX() + " " + ahead.getZ());
+        if (!w.risky) {
+            String danger = dangerAhead(level, p, new Vec3(dx / left, 0, dz / left));
+            if (danger != null) {
+                stopWalk(p, false, "stopped: " + danger + "; walk again with risky=True if you mean to go there");
                 return;
             }
         }
+        var ahead = BlockPos.containing(pos.x + dx / left * LOOK_AHEAD, pos.y, pos.z + dz / left * LOOK_AHEAD);
         if (Math.hypot(pos.x - w.lastPos.x, pos.z - w.lastPos.z) < 0.03) {  // jumping in place is not moving
             if (++w.stillTicks > 30) {
                 var head = level.getBlockState(ahead.above());
@@ -195,35 +303,84 @@ final class Movement {
         mc.options.keyJump.setDown(p.horizontalCollision && p.onGround());
     }
 
+    // ------------------------------------------------------------ the hold, tick by tick
+
+    /** Lets go of every key but sneak, and keeps sneaking until the body stands still. */
+    private static void settle(Minecraft mc, Hold h) {
+        h.keys.forEach(key -> key.setDown(false));
+        mc.options.keyShift.setDown(true);
+        h.settling = 0;
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && walking != null) {
-            tickWalk(Minecraft.getInstance(), Minecraft.getInstance().player);
+        if (event.phase != TickEvent.Phase.END) {
             return;
         }
-        if (event.phase != TickEvent.Phase.END || holding == null) {
+        Minecraft mc = Minecraft.getInstance();
+        if (walking != null) {
+            tickWalk(mc, mc.player);
+            return;
+        }
+        if (holding == null) {
             return;
         }
         Hold h = holding;
-        LocalPlayer p = Minecraft.getInstance().player;
-        boolean done = p == null || p.isDeadOrDying() || --h.ticksLeft()[0] <= 0;
-        if (!done) {
-            h.keys().forEach(key -> key.setDown(true));  // the game polls the keys every tick
+        LocalPlayer p = mc.player;
+        if (p == null || p.isDeadOrDying()) {
+            finish(mc, h, p);
             return;
         }
-        h.keys().forEach(key -> key.setDown(false));
+        if (h.settling >= 0) {
+            mc.options.keyShift.setDown(true);  // the game polls the keys every tick
+            Vec3 v = p.getDeltaMovement();
+            h.stillTicks = Math.hypot(v.x, v.z) < 0.01 ? h.stillTicks + 1 : 0;
+            if (h.stillTicks >= 3 || ++h.settling > SETTLE_MAX_TICKS) {
+                finish(mc, h, p);
+            }
+            return;
+        }
+        if (!h.sneak && !h.risky) {
+            Vec3 dir = direction(p, h);
+            String danger = dir == null ? null : dangerAhead(mc.level, p, dir);
+            if (danger != null) {
+                h.stopped = danger;
+                settle(mc, h);  // sneaking stops the slide at an edge
+                return;
+            }
+        }
+        if (--h.ticksLeft > 0) {
+            h.keys.forEach(key -> key.setDown(true));
+            return;
+        }
+        if (h.sneak && h.moves()) {
+            settle(mc, h);
+            return;
+        }
+        finish(mc, h, p);
+    }
+
+    private static void finish(Minecraft mc, Hold h, LocalPlayer p) {
+        h.keys.forEach(key -> key.setDown(false));
+        mc.options.keyShift.setDown(false);
         holding = null;
         JsonObject o = new JsonObject();
-        o.addProperty("ok", true);
-        o.addProperty("ticks", h.total() - Math.max(0, h.ticksLeft()[0]));
+        o.addProperty("ok", h.stopped == null);
+        if (h.stopped != null) {
+            o.addProperty("result", "stopped: " + h.stopped + "; move again with risky=True if you mean to go there");
+        }
+        o.addProperty("ticks", h.total - Math.max(0, h.ticksLeft));
         if (p != null) {
             var pos = p.position();
-            o.addProperty("moved", Math.round(pos.distanceTo(h.start()) * 10) / 10.0);
+            o.addProperty("moved", Math.round(pos.distanceTo(h.start) * 10) / 10.0);
             o.addProperty("y", Math.round(pos.y * 10) / 10.0);
             o.addProperty("headInWater", p.isUnderWater());
             o.addProperty("air", p.getAirSupply());
+            if (!p.isDeadOrDying() && atEdge(mc.level, p)) {
+                o.addProperty("atEdge", true);
+            }
         }
-        h.done().complete(o);
+        h.done.complete(o);
     }
 
     static JsonObject await(CompletableFuture<JsonObject> f) throws Exception {

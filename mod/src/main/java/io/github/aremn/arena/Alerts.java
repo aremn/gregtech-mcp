@@ -65,8 +65,9 @@ final class Alerts {
     }
 
     /**
-     * Lava within 2 blocks, which a player sees glowing next to them: the nearest one as "1 block east, level
-     * with your feet". pair-10h-1-a walked into lava it had no way to notice.
+     * Lava within 2 blocks, which a player sees glowing next to them: the nearest cells (up to 3), each as "1 east
+     * (x y z), level with your feet". pair-10h-1-a walked into lava it had no way to notice; short-24h-1-7 opened a
+     * block next to a lava source that the alert, naming only the nearest cell, had not mentioned.
      */
     private static String lavaNearby(LocalPlayer p) {
         var level = Minecraft.getInstance().level;
@@ -74,36 +75,36 @@ final class Alerts {
             return null;
         }
         var feet = p.blockPosition();
-        net.minecraft.core.BlockPos best = null;
-        double bestDist = Double.MAX_VALUE;
+        java.util.List<net.minecraft.core.BlockPos> lava = new java.util.ArrayList<>();
         for (int dx = -2; dx <= 2; dx++) {
             for (int dy = -2; dy <= 2; dy++) {
                 for (int dz = -2; dz <= 2; dz++) {
                     var pos = feet.offset(dx, dy, dz);
                     if (level.getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)) {
-                        double d = dx * dx + dy * dy + dz * dz;
-                        if (d < bestDist) {
-                            bestDist = d;
-                            best = pos;
-                        }
+                        lava.add(pos);
                     }
                 }
             }
         }
-        if (best == null) {
+        if (lava.isEmpty()) {
             return null;
         }
-        int dx = best.getX() - feet.getX(), dy = best.getY() - feet.getY(), dz = best.getZ() - feet.getZ();
-        StringBuilder where = new StringBuilder();
-        if (dz != 0) {
-            where.append(Math.abs(dz)).append(dz < 0 ? " north" : " south");
+        lava.sort(java.util.Comparator.comparingDouble(pos -> pos.distSqr(feet)));
+        java.util.List<String> cells = new java.util.ArrayList<>();
+        for (var pos : lava.subList(0, Math.min(3, lava.size()))) {
+            int dx = pos.getX() - feet.getX(), dy = pos.getY() - feet.getY(), dz = pos.getZ() - feet.getZ();
+            StringBuilder where = new StringBuilder();
+            if (dz != 0) {
+                where.append(Math.abs(dz)).append(dz < 0 ? " north" : " south");
+            }
+            if (dx != 0) {
+                where.append(where.isEmpty() ? "" : ", ").append(Math.abs(dx)).append(dx < 0 ? " west" : " east");
+            }
+            String vertical = dy == 0 ? "level with your feet" : dy < 0 ? Math.abs(dy) + " below your feet" : dy + " above your feet";
+            cells.add((where.isEmpty() ? "right here" : where) + " (" + pos.getX() + " " + pos.getY() + " " + pos.getZ()
+                    + "), " + vertical);
         }
-        if (dx != 0) {
-            where.append(where.isEmpty() ? "" : ", ").append(Math.abs(dx)).append(dx < 0 ? " west" : " east");
-        }
-        String vertical = dy == 0 ? "level with your feet" : dy < 0 ? Math.abs(dy) + " below your feet" : dy + " above your feet";
-        return (where.isEmpty() ? "right here" : where) + " (" + best.getX() + " " + best.getY() + " " + best.getZ()
-                + "), " + vertical;
+        return String.join("; ", cells);
     }
 
     static JsonArray current() {

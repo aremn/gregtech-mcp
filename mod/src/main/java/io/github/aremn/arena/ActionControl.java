@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -58,7 +59,7 @@ final class ActionControl {
         }
         BlockPos pos = new BlockPos(x, y, z);
         Direction face = face(faceName);
-        Vec3 hit = faceHit(mc, pos, face);
+        Vec3 hit = aim(mc, p, pos, face);
         requireReachable(mc, p, pos, face, hit);
         look(p, hit);
         // Sneaking makes a right-click place the held block on a machine instead of opening it.
@@ -82,7 +83,25 @@ final class ActionControl {
         o.addProperty("ok", r.consumesAction());
         o.addProperty("result", r.name().toLowerCase());
         o.addProperty("screen", mc.screen == null ? null : mc.screen.getClass().getSimpleName());
+        if (!r.consumesAction() && ArenaServer.gtLoaded() && isGtOre(mc.level.getBlockState(pos).getBlock())
+                && GtVeins.oreRange() >= 0) {
+            // GregTech's ore answers a right-click by marking the veins of its material around it on the map (and
+            // nothing else): what a player sees is the marks appearing, not a failed click.
+            o.addProperty("ok", true);
+            o.addProperty("result", "ore");
+            o.addProperty("note", "veins of this ore within " + GtVeins.oreRange() + " blocks of it, if any, are now "
+                    + "marked on your map: see ore_map");
+        }
         return o;
+    }
+
+    private static boolean isGtOre(net.minecraft.world.level.block.Block b) {
+        for (Class<?> c = b.getClass(); c != null; c = c.getSuperclass()) {
+            if (c.getName().equals("com.gregtechceu.gtceu.api.block.OreBlock")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -242,22 +261,52 @@ final class ActionControl {
     }
 
     /**
-     * The centre of a face of the block's actual outline: a chest or a slab is lower than a full block, and aiming
-     * at the full block's face made the chest "in the way" of itself (trial-5h-2).
+     * Points to aim at on a face of the block's actual outline, best first: the centre of that face of each box of
+     * the shape. A chest or a slab is lower than a full block (aiming at the full block's face made the chest "in the
+     * way" of itself, trial-5h-2), and a thin cable is several boxes: the centre of its overall bounds can lie outside
+     * all of them, so an L-shaped cable's up face was "not visible" from anywhere. Boxes whose face lies on the
+     * outline's outer side come first, then the one nearest the middle of the face (a pipe clicked with a pipe puts
+     * the new one in the cell that the spot on the face points to).
      */
-    private static Vec3 faceHit(Minecraft mc, BlockPos pos, Direction face) {
+    private static java.util.List<Vec3> faceHits(Minecraft mc, BlockPos pos, Direction face) {
         var shape = mc.level.getBlockState(pos).getShape(mc.level, pos);
-        net.minecraft.world.phys.AABB box = shape.isEmpty() ? new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 1) : shape.bounds();
-        double x = (box.minX + box.maxX) / 2, y = (box.minY + box.maxY) / 2, z = (box.minZ + box.maxZ) / 2;
-        switch (face) {
-            case UP -> y = box.maxY;
-            case DOWN -> y = box.minY;
-            case EAST -> x = box.maxX;
-            case WEST -> x = box.minX;
-            case SOUTH -> z = box.maxZ;
-            case NORTH -> z = box.minZ;
+        java.util.List<AABB> boxes = shape.isEmpty() ? java.util.List.of(new AABB(0, 0, 0, 1, 1, 1)) : shape.toAabbs();
+        double outer = side(shape.isEmpty() ? boxes.get(0) : shape.bounds(), face);
+        int axis = face.getAxis().ordinal();  // X=0, Y=1, Z=2
+        java.util.List<double[]> ranked = new java.util.ArrayList<>();  // x, y, z, not on the outer side, off centre
+        for (AABB b : boxes) {
+            double[] c = {(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2, (b.minZ + b.maxZ) / 2};
+            c[axis] = side(b, face);
+            double off = 0;
+            for (int a = 0; a < 3; a++) {
+                off += a == axis ? 0 : (c[a] - 0.5) * (c[a] - 0.5);
+            }
+            ranked.add(new double[]{c[0], c[1], c[2], Math.abs(c[axis] - outer) < 1e-6 ? 0 : 1, off});
         }
-        return new Vec3(pos.getX() + x, pos.getY() + y, pos.getZ() + z);
+        ranked.sort(java.util.Comparator.<double[]>comparingDouble(r -> r[3]).thenComparingDouble(r -> r[4]));
+        return ranked.stream().map(r -> new Vec3(pos.getX() + r[0], pos.getY() + r[1], pos.getZ() + r[2])).toList();
+    }
+
+    private static double side(AABB b, Direction face) {
+        return switch (face) {
+            case UP -> b.maxY;
+            case DOWN -> b.minY;
+            case EAST -> b.maxX;
+            case WEST -> b.minX;
+            case SOUTH -> b.maxZ;
+            case NORTH -> b.minZ;
+        };
+    }
+
+    /** The first spot on the face that is in reach and in sight; if there is none, the best one (to say why). */
+    private static Vec3 aim(Minecraft mc, LocalPlayer p, BlockPos pos, Direction face) {
+        java.util.List<Vec3> hits = faceHits(mc, pos, face);
+        for (Vec3 h : hits) {
+            if (p.getEyePosition().distanceTo(h) <= p.getBlockReach() && blocker(mc, p, pos, face, h) == null) {
+                return h;
+            }
+        }
+        return hits.get(0);
     }
 
     /** Null if the player's eye can see `hit` on `pos`; otherwise the block in the way. */
@@ -282,11 +331,12 @@ final class ActionControl {
         Direction best = null;
         double bestDist = Double.MAX_VALUE;
         for (Direction d : Direction.values()) {
-            Vec3 hit = faceHit(mc, pos, d);
-            double dist = eye.distanceTo(hit);
-            if (dist <= p.getBlockReach() && dist < bestDist && blocker(mc, p, pos, d, hit) == null) {
-                best = d;
-                bestDist = dist;
+            for (Vec3 hit : faceHits(mc, pos, d)) {
+                double dist = eye.distanceTo(hit);
+                if (dist <= p.getBlockReach() && dist < bestDist && blocker(mc, p, pos, d, hit) == null) {
+                    best = d;
+                    bestDist = dist;
+                }
             }
         }
         return best;
@@ -457,7 +507,7 @@ final class ActionControl {
                 continue;
             }
             Direction face = d.getOpposite();
-            Vec3 hit = faceHit(mc, n, face);
+            Vec3 hit = aim(mc, p, n, face);
             double dist = p.getEyePosition().distanceTo(hit);
             if (dist > p.getBlockReach() || blocker(mc, p, n, face, hit) != null) {
                 continue;

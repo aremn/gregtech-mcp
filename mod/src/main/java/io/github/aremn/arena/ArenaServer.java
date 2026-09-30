@@ -89,7 +89,19 @@ final class ArenaServer {
                 String item = body.has("item") ? body.get("item").getAsString() : "";
                 String direction = body.has("direction") ? body.get("direction").getAsString() : "in";
                 boolean hotbar = body.has("includeHotbar") && body.get("includeHotbar").getAsBoolean();
-                return onClient(() -> ScreenControl.transfer(item, direction, hotbar));
+                JsonObject plan = onClient(() -> ScreenControl.transferPlan(item, direction, hotbar));
+                boolean paced = plan.get("paced").getAsBoolean();
+                int menu = plan.get("containerId").getAsInt();
+                for (var slot : plan.getAsJsonArray("slots")) {
+                    onClient(() -> ScreenControl.quickMove(menu, slot.getAsInt()));
+                    if (paced) {
+                        Thread.sleep(110);  // a GregTech screen takes one shift-clicked stack per tick
+                    }
+                }
+                if (paced && !plan.getAsJsonArray("slots").isEmpty()) {
+                    Thread.sleep(250);  // the server's answer to the last click
+                }
+                return onClient(() -> ScreenControl.transferResult(plan));
             });
             route(http, "/screen/click_tank", true, body -> {
                 int tank = (int) num(body, "tank", 0);
@@ -187,7 +199,8 @@ final class ArenaServer {
             route(http, "/move", true, body -> {
                 String keys = str(body, "keys");
                 double seconds = body.has("seconds") ? body.get("seconds").getAsDouble() : 1.0;
-                var future = Minecraft.getInstance().submit(() -> Movement.hold(keys, seconds))
+                boolean risky = body.has("risky") && body.get("risky").getAsBoolean();
+                var future = Minecraft.getInstance().submit(() -> Movement.hold(keys, seconds, risky))
                         .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 return Movement.await(future);
             });
@@ -195,7 +208,8 @@ final class ArenaServer {
                 double x = body.get("x").getAsDouble(), z = body.get("z").getAsDouble();
                 double y = body.has("y") ? body.get("y").getAsDouble() : 0;
                 double within = body.has("within") ? body.get("within").getAsDouble() : 0.5;
-                var future = Minecraft.getInstance().submit(() -> Movement.walkTo(x, y, z, within))
+                boolean risky = body.has("risky") && body.get("risky").getAsBoolean();
+                var future = Minecraft.getInstance().submit(() -> Movement.walkTo(x, y, z, within, risky))
                         .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 return Movement.await(future);
             });
@@ -413,7 +427,25 @@ final class ArenaServer {
                     return m == null ? new JsonObject() : GtTools.machineSides(m);
                 }).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
                 o.add("now", after);
+                // The block on the other side of that face: a cable or pipe there follows the click (or not).
+                JsonObject neighbour = server.submit(() -> GtTools.neighbourSides(level, pos, side))
+                        .get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                if (neighbour != null) {
+                    o.add("neighbourNow", neighbour);
+                }
                 o.add("held", onClient(GtTools::heldWrenchMode));
+                // A screen the click opened (a cover's, with the screwdriver) arrives from the server by now.
+                JsonObject screen = onClient(() -> {
+                    JsonObject s = new JsonObject();
+                    var sc = Minecraft.getInstance().screen;
+                    if (sc != null) {
+                        s.addProperty("screen", sc.getClass().getSimpleName());
+                    }
+                    return s;
+                });
+                if (screen.has("screen")) {
+                    o.add("screen", screen.get("screen"));
+                }
                 return o;
             });
             route(http, "/tool/wrench_mode", true, body -> {

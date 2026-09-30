@@ -226,8 +226,13 @@ final class ScreenControl {
      * Inventory Essentials' bulk move, which this pack has: shift-clicks every stack of `item` (or everything, for "" or
      * "*") from the player's inventory into the open container ("in") or back out of it ("out"). The hotbar is left
      * alone going in unless includeHotbar. Moves only what the container's own shift-click rules accept.
+     *
+     * This is the first half: which menu slots to shift-click, and the inventory before. `paced` is set for GregTech
+     * (LDLib) screens, which take at most one stack by shift-click per tick: all clicks in one tick moved only the first
+     * stack, while a player shift-clicking stack after stack moves them all. The caller then clicks them one by one
+     * (`quickMove`) and reports with `transferResult`.
      */
-    static JsonObject transfer(String item, String direction, boolean includeHotbar) {
+    static JsonObject transferPlan(String item, String direction, boolean includeHotbar) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = requirePlayer(mc);
         AbstractContainerMenu menu = menu(mc);
@@ -240,8 +245,7 @@ final class ScreenControl {
             default -> throw new IllegalArgumentException("direction: in (inventory -> container) | out");
         };
         boolean all = item == null || item.isBlank() || item.equals("*");
-        java.util.Map<String, Integer> before = inventoryCounts(p);
-        int clicks = 0;
+        JsonArray slots = new JsonArray();
         for (net.minecraft.world.inventory.Slot slot : menu.slots) {
             boolean playerSlot = slot.container == p.getInventory();
             if (playerSlot != in || !slot.hasItem()) {
@@ -257,9 +261,42 @@ final class ScreenControl {
             if (!all && !id.equals(item)) {
                 continue;
             }
-            mc.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0, ClickType.QUICK_MOVE, p);
-            clicks++;
+            slots.add(slot.index);
         }
+        JsonObject before = new JsonObject();
+        inventoryCounts(p).forEach(before::addProperty);
+        JsonObject plan = new JsonObject();
+        plan.add("slots", slots);
+        plan.add("before", before);
+        plan.addProperty("in", in);
+        plan.addProperty("all", all);
+        plan.addProperty("item", all ? "" : item);
+        plan.addProperty("includeHotbar", includeHotbar);
+        plan.addProperty("paced", menu.getClass().getName().startsWith("com.lowdragmc."));
+        plan.addProperty("containerId", menu.containerId);
+        return plan;
+    }
+
+    /** One shift-click of a bulk move, if the same screen is still open. */
+    static JsonObject quickMove(int containerId, int slot) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = requirePlayer(mc);
+        AbstractContainerMenu menu = menu(mc);
+        if (menu.containerId != containerId) {
+            throw new IllegalStateException("the screen closed during the transfer");
+        }
+        mc.gameMode.handleInventoryMouseClick(menu.containerId, slot, 0, ClickType.QUICK_MOVE, p);
+        return new JsonObject();
+    }
+
+    /** What a bulk move moved, from the inventory before and now. */
+    static JsonObject transferResult(JsonObject plan) {
+        LocalPlayer p = requirePlayer(Minecraft.getInstance());
+        boolean in = plan.get("in").getAsBoolean(), all = plan.get("all").getAsBoolean();
+        String item = plan.get("item").getAsString();
+        int clicks = plan.getAsJsonArray("slots").size();
+        java.util.Map<String, Integer> before = new java.util.HashMap<>();
+        plan.getAsJsonObject("before").entrySet().forEach(e -> before.put(e.getKey(), e.getValue().getAsInt()));
         java.util.Map<String, Integer> after = inventoryCounts(p);
         JsonObject moved = new JsonObject();
         java.util.Set<String> ids = new java.util.TreeSet<>(before.keySet());
@@ -276,7 +313,7 @@ final class ScreenControl {
         o.add("moved", moved);
         if (clicks > 0 && moved.size() == 0) {
             o.addProperty("note", "nothing moved: the container is full or does not accept these items");
-        } else if (clicks == 0 && in && !includeHotbar) {
+        } else if (clicks == 0 && in && !plan.get("includeHotbar").getAsBoolean()) {
             long inHotbar = java.util.stream.IntStream.range(0, 9).mapToObj(i -> p.getInventory().items.get(i))
                     .filter(st -> !st.isEmpty() && (all || net.minecraft.core.registries.BuiltInRegistries.ITEM
                             .getKey(st.getItem()).toString().equals(item))).count();

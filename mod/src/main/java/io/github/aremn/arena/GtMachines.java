@@ -65,6 +65,39 @@ final class GtMachines {
                 reason.isEmpty() ? "" : reason.get(0).getString(), String.valueOf(rlm.getProgress())};
     }
 
+    /**
+     * The machine's energy buffer and what went through it in the last second. A full buffer survives cutting the
+     * cable and breaking the machine, so "2048/2048 EU" misled the Player into thinking a machine was powered
+     * (short-24h-1-7). The per-second sums are GTCEu's own: every rise and fall of the buffer, counted over the
+     * machine's last full second (server side only). A full buffer takes nothing from a cable until it uses some.
+     */
+    private static void energy(JsonObject o, NotifiableEnergyContainer e) {
+        long stored = e.getEnergyStored(), capacity = e.getEnergyCapacity();
+        long in = e.getInputPerSec(), out = e.getOutputPerSec();
+        JsonObject en = new JsonObject();
+        en.addProperty("stored", stored + "/" + capacity + " EU (the machine's own buffer)");
+        boolean generator = e.getInputVoltage() == 0 && e.getOutputVoltage() > 0;
+        if (generator) {
+            en.addProperty("gaveOutLastSecond", out + " EU");
+            en.addProperty("outputVoltage", e.getOutputVoltage());
+            o.addProperty("power", "gave out " + out + " EU in the last second");
+        } else {
+            en.addProperty("receivedLastSecond", in + " EU");
+            en.addProperty("usedLastSecond", out + " EU");
+            en.addProperty("inputVoltage", e.getInputVoltage());
+            en.addProperty("inputAmperage", e.getInputAmperage());
+            if (in > 0) {
+                o.addProperty("power", "receiving " + in + " EU/s");
+            } else if (capacity - stored < Math.max(1, e.getInputVoltage())) {
+                o.addProperty("power", "nothing received in the last second: its buffer is full, it takes energy "
+                        + "again once it uses some");
+            } else {
+                o.addProperty("power", "nothing received in the last second (not connected, or no supply)");
+            }
+        }
+        o.add("energy", en);
+    }
+
     static JsonObject inspect(ServerLevel level, BlockPos pos) {
         MetaMachine m = MetaMachine.getMachine(level, pos);
         if (m == null) {
@@ -108,7 +141,8 @@ final class GtMachines {
             b.addProperty("temperature", boiler.getCurrentTemperature());
             b.addProperty("maxTemperature", boiler.getMaxTemperature());
             b.addProperty("noWater", boiler.isHasNoWater());
-            b.addProperty("note", "steam is only produced above 100 degrees; running dry while hot can explode");
+            b.addProperty("note", "steam is only produced above 100 degrees; a hot boiler uses water all the time and "
+                    + "vents the steam it cannot store; running dry while hot can explode");
             o.add("boiler", b);
         }
         if (m instanceof SimpleSteamMachine steam) {
@@ -141,11 +175,8 @@ final class GtMachines {
                 }
                 group.add("tanks", tanks);
                 fluids.add(group);
-            } else if (trait instanceof NotifiableEnergyContainer e) {
-                JsonObject en = new JsonObject();
-                en.addProperty("stored", e.getEnergyStored() + "/" + e.getEnergyCapacity() + " EU");
-                en.addProperty("inputVoltage", e.getInputVoltage());
-                o.add("energy", en);
+            } else if (trait instanceof NotifiableEnergyContainer e && !o.has("energy")) {
+                energy(o, e);
             }
         }
         if (!items.isEmpty()) {

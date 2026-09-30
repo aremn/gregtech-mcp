@@ -55,6 +55,13 @@ final class GtObserve {
         for (var trait : machine.getTraits()) {
             if (trait instanceof NotifiableEnergyContainer e && !m.containsKey("EU stored")) {
                 m.put("EU stored", (double) e.getEnergyStored());
+                // GTCEu's sums over the machine's last full second: what came in, what went out (recipes, charging).
+                if (e.getInputVoltage() == 0 && e.getOutputVoltage() > 0) {
+                    m.put("EU given out in the last second", (double) e.getOutputPerSec());
+                } else {
+                    m.put("EU received in the last second", (double) e.getInputPerSec());
+                    m.put("EU used in the last second", (double) e.getOutputPerSec());
+                }
             } else if (trait instanceof NotifiableFluidTank t) {
                 for (int i = 0; i < t.getTanks(); i++, tankIndex++) {
                     var fs = t.getFluidInTank(i);

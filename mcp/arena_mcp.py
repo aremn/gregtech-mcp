@@ -126,7 +126,7 @@ def _interrupted(escape: bool) -> dict[str, Any] | None:
     live = {k: a for k, a in _armed.items() if _muted.get(k, 0) <= now}
     if live and not escape:
         return {"ok": False, "error": f"DANGER: {'; '.join(live.values())}. Get safe first (teleport, walk_to, move, "
-                                      "respawn, baritone_stop, state, look), or alerts_ack() if you accept the risk "
+                                      "look, baritone, respawn, baritone_stop, state), or alerts_ack() if you accept the risk "
                                       f"(alerts_mute(kind, minutes) silences one kind for up to {MUTE_MAX_MIN} min)."}
     return None
 
@@ -192,6 +192,8 @@ async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
     except httpx.TimeoutException:
         return {"ok": False, "error": "the game did not answer in time; retry"}
     res = resp.json()
+    if isinstance(res, dict):
+        _remember_lava(res)
     if isinstance(res, dict) and not PLANNING:
         # What the Player saw at a place goes into its memory; a failure gets an instinct hint (huygens/).
         sent = kwargs.get("json") or kwargs.get("params") or {}
@@ -210,6 +212,23 @@ async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
             res["budget"] = (f"{left} game actions left in this episode: finish the current step, close any screen "
                              "and bring your memory up to date (journal_write, now_set) before they run out.")
     return res
+
+
+# Lava the alerts have named in this episode (one MCP process is one episode). Breaking a block next to such a cell
+# opens the way for it: short-24h-1-7 died twice so, the second time 1.5 h after writing down the lesson.
+_lava_seen: set[tuple[int, int, int]] = set()
+_CELL = re.compile(r"\((-?\d+) (-?\d+) (-?\d+)\)")
+
+
+def _remember_lava(res: dict[str, Any]):
+    for alert in res.get("alerts") or []:
+        if isinstance(alert, str) and alert.startswith("LAVA NEARBY"):
+            _lava_seen.update(tuple(int(v) for v in m.groups()) for m in _CELL.finditer(alert))
+
+
+def _lava_next_to(x: int, y: int, z: int) -> list[tuple[int, int, int]]:
+    around = {(x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)}
+    return sorted(around & _lava_seen)
 
 
 def _hud_line(template: str):
@@ -242,7 +261,8 @@ async def state() -> dict[str, Any]:
     The inventory lists "<slot>: <item> x<count>" for what you carry. Slots: 0-8 hotbar, 9-35 main, 36-39 armor
     (feet..head), 40 offhand.
     """
-    if not PLANNING and (refused := _gate()) is not None:  # it only reads, so it also works while planning
+    # It only reads, so it also works while planning, and during a danger (looking is part of getting safe).
+    if not PLANNING and (refused := _gate(escape=True)) is not None:
         return refused
     return await _call("GET", "/state")
 
@@ -255,7 +275,10 @@ async def baritone(command: str) -> dict[str, Any]:
       goto <x> <y> <z> | goto <x> <z>   walk to coordinates (to reach a block, `scan` for it first)
       mine [count] <block_id>...   e.g. `mine 4 oak_log birch_log`: mines targets in sight (about 10 blocks, line
                                    of sight; no x-ray). With none in sight it stops ("mine stopped: no target in
-                                   sight") instead of searching. count = how many you want to HOLD in total
+                                   sight") instead of searching; with targets in sight it cannot reach (logs up in
+                                   leaves) it stops after a few seconds ("mine stopped: targets in sight but no way
+                                   to reach them"). count = how many you want to HOLD in total. A `hint` says when
+                                   you have no axe (for wood) or no pickaxe (for stone and ores)
       set <setting> <value>        other Baritone settings (see `help set`); legitMine stays on
       explore                      walk into unexplored terrain
       farm [radius]                harvest and replant crops
@@ -276,6 +299,8 @@ async def baritone(command: str) -> dict[str, Any]:
         later = await _call("GET", "/baritone/status", params={"since": result["seqBefore"]})
         result["messages"] = later.get("messages", result.get("messages", []))
         result.pop("seqBefore", None)
+    if result.get("accepted") and (hint := await _mine_hint(command)):
+        result["hint"] = f"{result['hint']}; {hint}" if result.get("hint") else hint
     return result
 
 
@@ -367,6 +392,7 @@ async def click_slot(slot: int, button: int = 0, mode: str = "pickup") -> dict[s
     """Click a slot of the open screen, exactly like a mouse click.
 
     mode "pickup": button 0 = left click (pick up / put down the whole stack), 1 = right click (half / one item).
+    Left-clicking a slot while carrying a different item swaps the two stacks, as in any Minecraft screen.
     mode "quick_move": shift-click, moves the stack between the container and your inventory.
     mode "swap": swap the slot with hotbar slot `button` (0-8).
     mode "throw": drop from the slot (button 1 = whole stack).  Use slot -999 with "pickup" to drop the carried stack.
@@ -466,9 +492,14 @@ async def use_block(x: int, y: int, z: int, face: str, sneak: bool = False) -> d
     """
     if (refused := _gate()) is not None:
         return refused
-    res = await _call("POST", "/use", json={"x": x, "y": y, "z": z, "face": face, "sneak": sneak})
-    if res.get("ok") and res.get("screen"):
-        # A player sees the screen's contents as it opens; the server fills its slots a moment after opening.
+    return await _with_screen(await _call("POST", "/use", json={"x": x, "y": y, "z": z, "face": face,
+                                                                "sneak": sneak}))
+
+
+async def _with_screen(res: dict[str, Any]) -> dict[str, Any]:
+    """A click that opened a screen: its contents come with the reply, as a player sees them the moment it opens."""
+    if res.get("screen") and "error" not in res:
+        # The server fills the screen's slots a moment after opening it.
         await asyncio.sleep(0.4)
         contents = await _call("GET", "/screen", params={"quiet": 1})
         if contents.get("ok", True) and "error" not in contents:
@@ -490,17 +521,22 @@ async def use_item(x: float | None = None, y: float | None = None, z: float | No
 
 
 @mcp.tool()
-async def move(keys: str, seconds: float = 1.0) -> dict[str, Any]:
+async def move(keys: str, seconds: float = 1.0, risky: bool = False) -> dict[str, Any]:
     """Hold movement keys for a while (max 4 s), like a player: e.g. "jump" to swim up or jump out of a hole,
     "forward jump" to climb a step, "back". Keys: forward, back, left, right, jump, sneak, sprint (space or comma separated).
     For when Baritone cannot move you — above all to get your head out of water. Reports your new height and air.
-    To let time pass, use `wait` instead.
+    Without sneak it stops before lava or fire next to the way and before a drop of 4+ blocks (water below is fine);
+    risky=True when you mean to go there. With sneak you keep sneaking until you stand still, so you do not slide off
+    an edge; `atEdge` says when part of you is over a drop. To let time pass, use `wait` instead.
     """
     if (refused := _gate(escape=True)) is not None:
         return refused
     # Long holds block the game's API for everyone (the orchestrator restarted a busy game as unreachable).
     seconds = max(0.05, min(float(seconds), 4.0))
-    return await _call("POST", "/move", json={"keys": keys, "seconds": seconds}, timeout=20.0)
+    body: dict[str, Any] = {"keys": keys, "seconds": seconds}
+    if risky:
+        body["risky"] = True
+    return await _call("POST", "/move", json=body, timeout=20.0)
 
 
 @mcp.tool()
@@ -515,15 +551,19 @@ async def look(x: float | None = None, y: float | None = None, z: float | None =
 
 
 @mcp.tool()
-async def walk_to(x: float, z: float, y: float | None = None, within: float = 0.5) -> dict[str, Any]:
+async def walk_to(x: float, z: float, y: float | None = None, within: float = 0.5,
+                  risky: bool = False) -> dict[str, Any]:
     """Walk straight to x z (up to 16 blocks), like holding forward: turns there, jumps up single steps, no
-    pathfinding. It stops and says why at a drop deeper than 3 blocks, at lava or fire ahead, or when blocked.
+    pathfinding. It stops and says why before a drop deeper than 3 blocks (water below is fine), before lava or fire
+    next to the way, or when blocked; risky=True when you mean to go there anyway.
     For longer or winding ways use Baritone goto."""
     if (refused := _gate(escape=True)) is not None:
         return refused
     body: dict[str, Any] = {"x": x, "z": z, "within": within}
     if y is not None:
         body["y"] = y
+    if risky:
+        body["risky"] = True
     return await _call("POST", "/walk", json=body, timeout=30.0)
 
 
@@ -637,13 +677,44 @@ def _inventory(state: dict[str, Any]) -> list[tuple[int, str, int]]:
     return out
 
 
+def _has_pickaxe(ids: list[str]) -> bool:
+    return any("pickaxe" in i or "mining_hammer" in i or "drill" in i for i in ids)
+
+
+def _has_axe(ids: list[str]) -> bool:
+    return any("_axe" in i or i.endswith(":axe") or "chainsaw" in i for i in ids)
+
+
+_WOOD = re.compile(r"log|wood|stem|hyphae")
+_STONE = re.compile(r"ore|stone|cobble|deepslate|netherrack|granite|diorite|andesite|basalt|tuff|calcite|obsidian")
+
+
 async def _no_pickaxe() -> str | None:
     """A stuck Baritone often just has nothing to dig with; it does not say so itself."""
     state = await _call("GET", "/state", params={"quiet": 1})
     ids = [item for _slot, item, _count in _inventory(state)]
-    if ids and not any("pickaxe" in i or "mining_hammer" in i or "drill" in i for i in ids):
+    if ids and not _has_pickaxe(ids):
         return "you have no pickaxe: Baritone cannot dig through stone"
     return None
+
+
+async def _mine_hint(command: str) -> str | None:
+    """`mine` with nothing to cut or dig its targets with: Baritone goes on by hand and says nothing, as a player
+    would notice at once (it chopped trees by hand for minutes in short-24h-1-7)."""
+    words = command.strip().lstrip("#").lower().split()
+    targets = [w for w in words[1:] if not w.isdigit()]
+    if not words or words[0] != "mine" or not targets:
+        return None
+    state = await _call("GET", "/state", params={"quiet": 1})
+    if "inventory" not in state:
+        return None
+    ids = [item for _slot, item, _count in _inventory(state)]
+    hints = []
+    if any(_WOOD.search(t) for t in targets) and not _has_axe(ids):
+        hints.append("no axe in your inventory: Baritone chops by hand, which is slow")
+    if any(_STONE.search(t) for t in targets) and not _has_pickaxe(ids):
+        hints.append("you have no pickaxe: stone and ores dug by hand drop nothing and take long")
+    return "; ".join(hints) or None
 
 
 @mcp.tool()
@@ -799,24 +870,40 @@ async def place_nearby() -> dict[str, Any]:
 
 
 @mcp.tool()
-async def break_block(x: int, y: int, z: int, force: bool = False) -> dict[str, Any]:
+async def break_block(x: int, y: int, z: int, force: bool = False, risky: bool = False) -> dict[str, Any]:
     """Break the block at x y z with the held item, like holding the attack button (up to 30 s).
 
     The block must be within reach and visible. Drops land on the ground; walk over them (e.g. Baritone goto) to pick them up.
     Refuses if the held item cannot harvest the block (it would be destroyed without a drop, e.g. a machine
     that needs a wrench); `state.lookingAt.harvest` and `machine` tell you which tool it needs. force=True breaks anyway.
+    Refuses a block right next to lava that a LAVA NEARBY alert named in this episode (the lava flows into the
+    opening); risky=True breaks it anyway.
     """
+    global _cut
+    lava = [] if PLANNING else _lava_next_to(x, y, z)
+    where = "; ".join(f"{a} {b} {c}" for a, b, c in lava)
+    if lava and not risky:
+        if (pending := _interrupted(False)) is not None:
+            return pending
+        error = f"lava was reported at {where} next to this block; pass risky=True to break it anyway"
+        if _cut is None:
+            _cut = (_turn(), f"break_block refused: {error}")  # the rest of this turn assumed the block was gone
+        return {"ok": False, "error": error}
     if (refused := _gate()) is not None:
         return refused
-    return await _call("POST", "/break", json={"x": x, "y": y, "z": z, "force": force}, timeout=40.0)
+    res = await _call("POST", "/break", json={"x": x, "y": y, "z": z, "force": force}, timeout=40.0)
+    if lava and res.get("ok"):
+        res["warning"] = f"lava was reported at {where}, right next to this block"
+    return res
 
 
 @mcp.tool()
 async def observe(x: int, y: int, z: int, seconds: float = 10) -> dict[str, Any]:
     """Watch a GregTech machine, cable or pipe for `seconds` (1-30), as a player keeps looking at it and sees the
-    numbers move: stored EU, tank levels, recipe progress and how often it works, boiler temperature; a cable's
-    current and heat; a pipe's contents. Each reading comes as first, last, min, max, average and change per second
-    (e.g. whether a battery or a tank fills or drains). One action; the game time passes while you watch."""
+    numbers move: stored EU and the EU received and used each second, tank levels, recipe progress and how often it
+    works, boiler temperature; a cable's current and heat; a pipe's contents. Each reading comes as first, last, min,
+    max, average and change per second (e.g. whether a battery or a tank fills or drains). One action; the game time
+    passes while you watch."""
     if (refused := _gate()) is not None:
         return refused
     return await _call("POST", "/observe", json={"x": x, "y": y, "z": z, "seconds": seconds}, timeout=45.0)
@@ -826,12 +913,15 @@ async def observe(x: int, y: int, z: int, seconds: float = 10) -> dict[str, Any]
 async def use_tool(x: int, y: int, z: int, side: str, tool: str = "", sneak: bool = False) -> dict[str, Any]:
     """Right-click a GregTech machine, pipe or cable with a tool, acting on one of its SIDES (north, south, east, west,
     up, down), as a player does by clicking the matching part of a face: it takes the tool from your inventory,
-    turns to a visible face and clicks the spot for that side. The reply shows the block's sides afterwards.
+    turns to a visible face and clicks the spot for that side. The reply shows the block's sides afterwards (`now`),
+    and those of the GregTech block on the other side of that face (`neighbourNow`).
     - wire_cutter on a cable: connect / disconnect that side.
     - wrench on a pipe: connect / disconnect that side (a pipe of the same kind next to it follows); with sneak:
       make that side one-way (nothing enters there, output still leaves), or undo it - the connection is unchanged.
     - wrench on a machine: set the output side for items and/or fluids (see `wrench_mode`); with sneak: set the front.
     - screwdriver on a machine's output side: auto-output on/off; with sneak: allow/deny input from the output side.
+    - screwdriver on a side with a cover: opens the cover's screen; the reply includes its contents (as `screen`
+      shows them), then use click_button, type_text, click_slot and close_screen.
     - crowbar: remove the cover on that side. soft_mallet: pause / resume the machine.
     - tool="" uses what you hold: e.g. a cover item places that cover on that side.
     A placed cable or pipe connects only to the block it was placed against; a machine placed next to a cable is not
@@ -841,7 +931,7 @@ async def use_tool(x: int, y: int, z: int, side: str, tool: str = "", sneak: boo
     body: dict[str, Any] = {"x": x, "y": y, "z": z, "side": side, "sneak": sneak}
     if tool:
         body["tool"] = tool
-    return await _call("POST", "/tool", json=body)
+    return await _with_screen(await _call("POST", "/tool", json=body))
 
 
 @mcp.tool()
@@ -869,7 +959,10 @@ async def machine(x: int, y: int, z: int) -> dict[str, Any]:
     screen; you turn to face it.
 
     Status and recipe progress, the machine's item slots (in the order they appear in its screen) and
-    fluid tanks with fill levels, stored energy, boiler temperature and water, steam output and vent sides.
+    fluid tanks with fill levels, energy, boiler temperature and water, steam output and vent sides.
+    `energy.stored` is the machine's own buffer: it stays full when the power is cut, so it does not tell whether
+    power arrives; `power` and `energy.receivedLastSecond` do. `sides`: the front, output sides, which faces take or
+    give energy (`energyInSides`, `energyOutSides`) and covers.
     """
     if (refused := _gate()) is not None:
         return refused
@@ -883,6 +976,8 @@ async def scan(radius: int = 12, filter: str = "") -> dict[str, Any]:
     """Look around: block types you can currently see within `radius` (max 24), with counts and nearest coordinates.
 
     Only blocks with an open, lit face in your line of sight count (in darkness you see ~3 blocks).
+    Water and lava are listed as (source) or (flowing), and only where you can see their surface: lava behind a wall
+    does not show here.
     `filter` keeps only block ids containing that text, e.g. "ore", "log", "gtceu:".
     """
     if (refused := _gate()) is not None:
@@ -932,8 +1027,9 @@ async def item_info(item: str) -> dict[str, Any]:
 @mcp.tool()
 async def ore_map(radius: int = 512) -> dict[str, Any]:
     """Your world map's GregTech ore vein markers within `radius` blocks, nearest first: vein type, its ores,
-    centre, distance and direction. Breaking a surface rock (indicator) or an ore marks the veins within 24 blocks of
-    it, as GregTech does on a player's map."""
+    centre, distance and direction. Veins get marked as GregTech does on a player's map: right-clicking an ore block
+    (use_block, with an empty hand or a tool) marks the veins of that ore within 24 blocks of it, and breaking or
+    right-clicking a surface rock (indicator) marks those of its ore. Breaking an ore marks nothing."""
     return await _call("GET", "/veins", params={"radius": radius})
 
 
