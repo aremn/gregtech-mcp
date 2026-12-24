@@ -33,6 +33,10 @@ processing · P3 steel · P4 LV processing · P5 MV · P6 HV · P7 EV, where a r
 ([docs/RULES.md](docs/RULES.md)). Runs before v2 used milestones by machine name (T0, M0 ... M4), which are still
 computed alongside for comparison.
 
+Quests used to count as progress too: a campaign session was stopped if 180 active minutes passed without one. In
+`short-24h-1-7` the Player kept free checkmark quests in reserve and handed them in one per window
+([report](runs/short-24h-1-7/REPORT.md)). Now only what the base produces counts, and the Player is not told the rule.
+
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Rules: [docs/RULES.md](docs/RULES.md).
 Diagrams: [docs/diagrams/arena-schemes.html](docs/diagrams/arena-schemes.html) (Russian:
 [arena-schemes.ru.html](docs/diagrams/arena-schemes.ru.html)), three zoomable diagrams of memory, the Player and
@@ -45,7 +49,8 @@ Every run so far, with budget, end reason and furthest milestone: [docs/RUNS.md]
 evidence of each run (settings, summary, referee protocol, orchestrator log, episode transcripts, the Player's notes
 and a report) is in `runs/<run>/`.
 
-The furthest so far is the campaign `short-24h-1`: M2 (an LV machine) in its first session at ~398 active minutes,
+A campaign continues one world over several sessions, each with its own time budget. The furthest so far is
+`short-24h-1`: M2 (an LV machine) in its first session at ~398 active minutes,
 and the arena's first **M3** (an MV polarizer) in session 6, at ~2117 active minutes over all sessions. Report:
 [runs/short-24h-1-6/REPORT.md](runs/short-24h-1-6/REPORT.md).
 
