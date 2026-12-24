@@ -491,7 +491,7 @@ class Memory:
         if low == "archive":
             return "\n".join(f"archive:{n} ({b} bytes)" for n, b in self.archive_names()) or "no archive"
         if low.startswith("archive:"):
-            return self.archive_text(low.split(":", 1)[1].strip())
+            return self.archive_text(what.split(":", 1)[1].strip())
         refs = [r for r in re.split(r"[,\s]+", what) if r]
         if refs and all(re.fullmatch(r"[FSPfsp]\d+", r) for r in refs):
             out = []

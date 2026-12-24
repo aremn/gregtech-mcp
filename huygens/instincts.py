@@ -66,7 +66,7 @@ RULES: list[tuple[re.Pattern, str]] = [
      "A straight walk does not climb: go around, jump with `move`, or let Baritone find a way."),
 ]
 
-_BUCKET = re.compile(r"result=(fail|pass).*held=minecraft:bucket|held=.*_bucket.*result=(fail|pass)")
+_BUCKET = re.compile(r"result=(fail|pass) held=.*(:|_)bucket")
 _BUCKET_HINT = ("An empty bucket picks up only a still source block of a liquid (not flowing liquid) that you can see "
                 "and reach. A machine's tank is filled or drained in its screen with click_tank.")
 

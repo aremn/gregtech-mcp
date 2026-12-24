@@ -106,6 +106,38 @@ class Curation(unittest.TestCase):
         self.assertFalse(asyncio.run(self.curator.promote_fact("F1"))["ok"])
         self.assertEqual(Memory(self.kb.folder).data["facts"], [])
 
+    def test_a_refutation_needs_a_call_that_speaks_against(self):
+        call = {"where": "new-run#1", "seen": "new-run#1.10: it worked", "by": "curator", "says": "for"}
+        self.fill(self.run, [fact("F1", evidence=[call])])
+        self.run.update_fact("new-run#2", "F1", "retract")
+        self.run.save()
+        with mock.patch.object(self.curator, "supports", side_effect=lambda _, seen: (bool(seen), "no call")):
+            self.assertFalse(asyncio.run(self.curator.promote_fact("F1"))["ok"])
+        self.assertFalse(asyncio.run(self.curator.fact_set("F1", "retract"))["ok"])
+
+    def test_a_merge_keeps_a_dispute_and_the_version_of_the_general_fact(self):
+        self.fill(self.kb, [fact("F7")])
+        general.import_into(self.run, self.kb, "new-run#0")
+        self.run.data["facts"].append(fact("F2", status="disputed"))
+        merged = self.curator._merge(self.run, ["F1", "F2"], "both")
+        self.assertEqual(merged["status"], "disputed")
+        self.assertEqual(general.import_into(self.run, self.kb, "new-run#1"), {"added": 0, "refreshed": 0})
+        self.assertEqual(merged["text"], "both")
+
+    def test_the_queue_knows_an_id_in_any_spelling(self):
+        self.fill(self.run, [fact("F1")])
+        self.curator.PROMOTE_FILE.write_text('[{"id": "F1"}]', encoding="utf-8")
+        self.assertTrue(asyncio.run(self.curator.promote_fact("f1 "))["ok"])
+        self.assertEqual(self.curator._promote_queue(), [])
+        self.fill(self.kb, [fact("F1"), fact("F2")])
+        self.assertTrue(asyncio.run(self.curator.pair_verdict("f1", "f2", "distinct"))["ok"])
+        self.assertEqual(Memory(self.kb.folder).data["decided"], [["F1", "F2", "distinct"]])
+
+    def test_an_archived_note_keeps_its_capital_letters(self):
+        with mock.patch.object(self.run, "archive_text") as read:
+            self.run.render("archive:LV_Plan")
+        read.assert_called_once_with("LV_Plan")
+
     def test_a_promotion_the_audit_undid_is_forgotten(self):
         self.fill(self.kb, [fact("F1")])
         self.fill(self.run, [fact("F5", kb="F1"), fact("F6", kb="F2"), fact("F7", kb="F3")])

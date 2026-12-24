@@ -92,8 +92,10 @@ def _check(seen: str):
 
 
 def _check_last(f: dict[str, Any]):
-    """A verified or refuted status needs a call that supports it."""
-    _check(next((e["seen"] for e in reversed(f["evidence"]) if re.search(r"#\d+\.\d+", e["seen"])), ""))
+    """A verified or refuted status needs a call that supports it: this status, not the opposite one."""
+    says = "against" if f["status"] == "refuted" else "for"
+    _check(next((e["seen"] for e in reversed(f["evidence"])
+                 if e.get("says") == says and re.search(r"#\d+\.\d+", e["seen"])), ""))
 
 
 def _topic(topic: str) -> str:
@@ -113,7 +115,7 @@ def _promote_queue() -> list[dict[str, Any]]:
 def _promote_done(run_id: str, how: str):
     items = json.loads(PROMOTE_FILE.read_text(encoding="utf-8"))
     for c in items:
-        if c["id"] == run_id:
+        if c["id"].lower() == run_id.strip().lower():
             c["done"] = how
     PROMOTE_FILE.write_text(json.dumps(items, indent=1), encoding="utf-8")
 
@@ -246,7 +248,7 @@ async def fact_set(id: str, op: str, text: str = "", seen: str = "", topic: str 
         if op == "keep":
             f = m.fact(id)
         else:
-            if op in ("verify", "refute"):
+            if op in ("verify", "refute", "retract"):
                 _check(seen)
             f = m.update_fact(WHERE, id, op, text, seen, topic, by="curator")
         review.mark_reviewed(f)
@@ -262,7 +264,7 @@ def _merge(m: Memory, ids: list[str], text: str, topic: str = "") -> dict[str, A
         raise Refused("merge needs at least two ids")
     rank = ["refuted", "hypothesis", "disputed", "observed", "verified"]
     status = max((f["status"] for f in old), key=rank.index)
-    if any(f["status"] == "disputed" for f in old) and status == "verified":
+    if any(f["status"] == "disputed" for f in old):
         status = "disputed"
     for f in old:
         m.data["facts"].remove(f)
@@ -272,9 +274,9 @@ def _merge(m: Memory, ids: list[str], text: str, topic: str = "") -> dict[str, A
               "created": min(f["created"] for f in old), "updated": WHERE,
               # every fact behind it, through merges of merges: the audit sees them all and can restore them
               "merged": [i for f in old for i in (f["id"], *f.get("merged", []))]}
-    kb = [f["kb"] for f in old if f.get("kb")]
-    if kb:
-        merged["kb"] = kb[0]
+    copy = next((f for f in old if f.get("kb")), None)
+    if copy:  # with its version, or the next import would take the merged text for an outdated copy
+        merged.update({k: copy[k] for k in ("kb", "kb_version") if k in copy})
     review.mark_reviewed(merged)
     m.data["facts"].append(merged)
     return merged
@@ -286,6 +288,7 @@ async def facts_merge(ids: list[str], text: str, topic: str = "") -> dict[str, A
     status is the best among them unless one is disputed. The old ids disappear."""
     try:
         m = mem()
+        ids = [m.fact(i)["id"] for i in ids]
         merged = _merge(m, ids, text, topic)
         m.data.setdefault("decided", []).extend([[a, b, "merged"] for i, a in enumerate(ids) for b in ids[i + 1:]])
         m.save()
@@ -301,6 +304,7 @@ async def pair_verdict(a: str, b: str, verdict: str, text: str = "") -> dict[str
     try:
         m = mem()
         verdict = verdict.strip().lower()
+        a, b = m.fact(a)["id"], m.fact(b)["id"]  # as the queue spells them
         if verdict == "merge":
             if not text:
                 raise Refused("merge needs `text`: the one claim both say")
@@ -411,7 +415,7 @@ async def promote_skill(run_id: str, into: str = "") -> dict[str, Any]:
         m.save()
         s["kb"], s["counted"] = gid, [s["uses"], s["ok"]]
         src.save()
-        _promote_done(run_id, f"into {gid}")
+        _promote_done(s["id"], f"into {gid}")
         return _ok(general=gid)
     except (Refused, KeyError) as e:
         return _err(e)

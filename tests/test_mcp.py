@@ -12,6 +12,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from huygens import instincts
+
 ROOT = Path(__file__).resolve().parents[1]
 ENV = ("ARENA_PORT", "ARENA_NOTES_DIR", "ARENA_KNOWLEDGE_DIR", "ARENA_STATUS_FILE", "ARENA_EPISODE_ACTIONS",
        "ARENA_MODE", "ARENA_RULES", "ARENA_TURN_FILE")
@@ -173,6 +175,10 @@ class MineHints(McpTest):
         game = self.game(self.routes([]))
         self.assertNotIn("hint", run(M.baritone("goto 1 64 2")))
         self.assertNotIn(("GET", "/state"), [(m, p) for m, p, _b in game.calls])
+
+    def test_a_full_bucket_gets_the_hint_about_tanks(self):
+        for held in ("minecraft:bucket", "minecraft:water_bucket"):
+            self.assertIn("click_tank", instincts.hint("/use", {}, {"result": "pass", "held": held}))
 
     def test_a_refused_command_gets_no_hint(self):
         self.game(self.routes([], reply={"ok": True, "accepted": False, "seqBefore": 0}))
