@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from arena.player import EpisodeResult, RunPaths
-from arena.run import Run
+from arena.run import Run, start
 
 
 def write(path: Path, data):
@@ -58,6 +58,17 @@ class Sessions(unittest.TestCase):
         state = json.loads((run.paths.root / "referee_state.json").read_text(encoding="utf-8"))
         self.assertEqual(state, {"milestones": {"M1": 5}, "violations": []})
         self.assertEqual(run.opts.rules, "strict")
+
+
+class RefusedRun(unittest.TestCase):
+    def test_a_refused_run_leaves_its_id_free(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cfg = SimpleNamespace(runs_root=Path(folder), max_budget_min=60, recording=None, obs=None, slot=1)
+            for _ in range(2):
+                with patch("arena.run.Game"), patch("arena.run.Recorder"), patch("arena.run.session_options"), \
+                        patch("arena.run.signal"), self.assertRaisesRegex(SystemExit, "exceeds max_budget_min"):
+                    start(cfg, options(id="test-refused", budget_min=90))
+            self.assertEqual(list(Path(folder).iterdir()), [])
 
 
 class RateLimit(unittest.TestCase):

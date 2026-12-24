@@ -138,6 +138,11 @@ class Run:
 
     # ------------------------------------------------------------ setup
 
+    def discard(self):
+        """The run was refused before it began: its folder would keep the id taken."""
+        self.log_file.close()
+        shutil.rmtree(self.paths.root)
+
     def prepare(self):
         cap = self.cfg.max_budget_min
         if cap is not None and self.opts.budget_min > cap:
@@ -1127,15 +1132,20 @@ def start(cfg: Config, opts):
     if hasattr(signal, "SIGBREAK"):
         signal.signal(signal.SIGBREAK, _interrupt)
     run = Run(cfg, opts)
-    resume_from = run.prepare_resume() if run.resumed else None
     continued = bool(getattr(opts, "continue_from", None))
-    if continued:
-        run.prepare_continue(opts.continue_from)
-    elif not run.resumed:
-        if opts.budget_min is None:
-            opts.budget_min = DEFAULT_BUDGET_MIN
-        session_options(opts, None, run.log)
-        run.prepare()
+    try:
+        resume_from = run.prepare_resume() if run.resumed else None
+        if continued:
+            run.prepare_continue(opts.continue_from)
+        elif not run.resumed:
+            if opts.budget_min is None:
+                opts.budget_min = DEFAULT_BUDGET_MIN
+            session_options(opts, None, run.log)
+            run.prepare()
+    except SystemExit:
+        if not run.resumed:
+            run.discard()
+        raise
     # From launch to the end of the run the person at the computer cannot touch the game window.
     run.game.locked = True
     run.start_broadcast()
