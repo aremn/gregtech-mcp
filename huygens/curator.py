@@ -231,6 +231,16 @@ def retro(cfg, run_id: str, model: str, log=print, sort_first: bool = True) -> s
     return "\n\n".join(parts)
 
 
+def unlink_removed(run: Memory, kb: Memory, done: list[dict[str, Any]]):
+    """What the audit took out of the general level is again an entry of the run alone."""
+    known = {e["id"] for e in kb.data["facts"] + kb.data["skills"]}
+    promoted = {c["id"] for c in done if str(c.get("done", "")).startswith("into")}
+    for e in run.data["facts"] + run.data["skills"]:
+        if e["id"] in promoted and e.get("kb") not in known:
+            e.pop("kb", None)
+    run.save()
+
+
 def _promote(cfg, run_id: str, model: str, log) -> str:
     run_dir = cfg.runs_root / run_id
     memory = run_dir / "memory"
@@ -265,6 +275,7 @@ def _promote(cfg, run_id: str, model: str, log) -> str:
     kb = general.general()
     general.write_readable(kb)
     done = json.loads(promote_file.read_text(encoding="utf-8"))
+    unlink_removed(Memory(memory), kb, done)
     promoted = sum(1 for c in done if str(c.get("done", "")).startswith("into"))
     skipped = sum(1 for c in done if str(c.get("done", "")).startswith("skipped"))
     commit = general.commit(f"chore(knowledge): retro of {run_id}: {promoted} promoted, {skipped} skipped, "

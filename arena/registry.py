@@ -51,9 +51,10 @@ def rewrite(cfg: Config):
     text = DOC.read_text(encoding="utf-8")
     head, rest = text.split(BEGIN, 1)
     old_table, tail = rest.split(END, 1)
-    # The status column is hand-kept (dev, dropped ...): carry it over.
+    # The status column is hand-kept (dev, dropped ...): carry it over, except what this script writes itself.
     notes = {m.group(1): m.group(2).strip() for m in
-             re.finditer(r"^\| `([^`]+)` \|(?:[^|]*\|){8}([^|]*)\|", old_table, re.M)}
+             re.finditer(r"^\| `([^`]+)` \|(?:[^|]*\|){8}([^|]*)\|", old_table, re.M)
+             if m.group(2).strip() not in ("published", "not published")}
     published = {p.name for p in (ROOT / "runs").iterdir() if p.is_dir()}
     dirs = {d.name: d for d in cfg.runs_root.iterdir() if d.is_dir() and (d / "run.json").exists()}
     for name in published:

@@ -102,7 +102,13 @@ class Recorder:
         if not hwnd:
             self.log("recording: game window not found, not recording")
             return
+        # Without a launch in between, the same client has only replaced its window and goes on writing the same
+        # sound file. It belongs to the new segment; the few seconds of the first window stay silent.
+        wav, self.pending_wav = self.pending_wav, None
+        if wav is None:
+            wav, self.wav = self.wav, None
         self.stop()
+        self.wav = wav
         self.hwnd = hwnd
         self.part += 1
         out = self._name(self.part, "mp4")
@@ -125,7 +131,6 @@ class Recorder:
                                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         self.video = out
         self.video_started = time.time()
-        self.wav, self.pending_wav = self.pending_wav, None
         self.files.append(str(out))
         self.log(f"recording to {out}" + (f" (+ game sound {self.wav.name})" if self.wav else ""))
 

@@ -140,6 +140,9 @@ def _sound(obs: Obs):
     devices = [d for d in obs.call("GetInputPropertiesListPropertyItems", inputName=_any_output(obs),
                                    propertyName="device_id")["propertyItems"] if SOUND_DEVICE in d["itemName"]]
     if not devices:
+        # The source without a device of its own would put the host's desktop sound on air.
+        if SOUND in {i["inputName"] for i in obs.call("GetInputList")["inputs"]}:
+            obs.call("RemoveInput", inputName=SOUND)
         print(f"no output device named like {SOUND_DEVICE!r}: the broadcast has no game sound")
         return
     for scene in (GAME_SCENE, PAUSE_SCENE):

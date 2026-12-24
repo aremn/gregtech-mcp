@@ -226,8 +226,7 @@ class Run:
         self.world = run["world"]
         log_text = (self.paths.root / "orchestrator.log").read_text(encoding="utf-8")
         self.recorder.part = log_text.count("recording to ")  # the next segment continues the numbering
-        numbers = [int(f.name[3:6]) for f in self.paths.episodes.glob("ep-*.jsonl")]
-        episodes = max(numbers, default=0) + 1
+        episodes = last_episode(self.paths.episodes) + 1
         self.first_resumed_episode = episodes
         active_s = float(ended.get("active_minutes", 0)) * 60
         self.log(f"resuming run {self.id}: session {n} from {active_s / 60:.1f} active min, episode {episodes}, "
@@ -686,14 +685,13 @@ class Run:
         end_reason = None
 
         try:
-            end_reason, active_s, episode = self._play(budget_s, active_s, episode, failures, idle_streak, idle_mark,
-                                                       end_reason)
+            end_reason, active_s = self._play(budget_s, active_s, episode, failures, idle_streak, idle_mark, end_reason)
         except KeyboardInterrupt:
             # Ctrl+C, Ctrl+Break, a closed console: end the run the normal way, with the time counted so far.
             episode, active_s = getattr(self, "last_status", (episode, active_s))
             self.log(f"interrupted in episode {episode}; ending the run")
             end_reason = "interrupted"
-        self.finish(end_reason or "budget", active_s, episode)
+        self.finish(end_reason or "budget", active_s)
 
     def _play(self, budget_s, active_s, episode, failures, idle_streak, idle_mark, end_reason):
         while active_s < budget_s:
@@ -825,7 +823,7 @@ class Run:
                 idle_streak = 0
                 idle_mark = self.referee_state().get("progress_events", 0)
             episode += 1
-        return end_reason, active_s, episode
+        return end_reason, active_s
 
     def record_episode(self, n: int, res: EpisodeResult):
         entry = {"episode": n, "seconds": round(res.seconds, 1), "exit": res.exit_code,
@@ -991,7 +989,7 @@ class Run:
                 out.write("\n".join(lines) + "\n")
         self.log(f"mod action log: {len(lines)} calls copied into actions.jsonl")
 
-    def finish(self, reason: str, active_s: float, episodes: int):
+    def finish(self, reason: str, active_s: float):
         self.game.api("POST", "/hud", {"clear": True}, timeout=3)
         self.game.pause()  # the recording is finished after the client closes (see start())
         self.game.set_locked(False)
@@ -1002,7 +1000,7 @@ class Run:
             self.referee.kill()
         ref = self.referee_state()
         summary = {
-            "run": self.id, "end_reason": reason, "episodes": episodes,
+            "run": self.id, "end_reason": reason, "episodes": last_episode(self.paths.episodes),
             "active_minutes": round(active_s / 60, 1), "budget_minutes": self.opts.budget_min,
             "milestones": ref.get("milestones", {}), "violations": ref.get("violations", []),
             "official": self.run_meta["official"],
@@ -1020,6 +1018,11 @@ class Run:
         self.log(f"run finished: {reason}; milestones {list(summary['milestones'])}; "
                  f"violations {len(summary['violations'])}")
         self.stop_partner(reason)
+
+
+def last_episode(folder: Path) -> int:
+    """The number of the last episode that was started; planning is episode 0."""
+    return max((int(f.name[3:6]) for f in folder.glob("ep-*.jsonl")), default=0)
 
 
 def close_crashed(cfg: Config, run_id: str):
@@ -1096,9 +1099,8 @@ def crash_summary(root: Path, recordings: list[str]) -> dict:
     status = json.loads((root / "status.json").read_text(encoding="utf-8")) if (root / "status.json").exists() else {}
     ref = json.loads((root / "referee_state.json").read_text(encoding="utf-8")) \
         if (root / "referee_state.json").exists() else {}
-    numbers = [int(f.name[3:6]) for f in (root / "episodes").glob("ep-*.jsonl")]
     summary = {
-        "run": root.name, "end_reason": "crashed", "episodes": max(numbers, default=0),
+        "run": root.name, "end_reason": "crashed", "episodes": last_episode(root / "episodes"),
         "active_minutes": status.get("active_minutes_used", 0), "budget_minutes": run.get("budget_min"),
         "milestones": ref.get("milestones", {}), "violations": ref.get("violations", []),
         "official": run.get("official"), "recordings": recordings,

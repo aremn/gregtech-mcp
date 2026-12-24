@@ -29,6 +29,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime
 from pathlib import Path
 
@@ -102,7 +103,10 @@ def deploy(cfg, build_only: bool = False):
 
 
 def built_jar() -> Path:
-    return max((config_mod.ROOT / "mod" / "build" / "libs").glob("arena-*.jar"), key=lambda p: p.stat().st_mtime)
+    jars = list((config_mod.ROOT / "mod" / "build" / "libs").glob("arena-*.jar"))
+    if not jars:
+        raise SystemExit("no built mod in mod/build/libs: run `python -m arena deploy --build-only` first")
+    return max(jars, key=lambda p: p.stat().st_mtime)
 
 
 def install_mod(cfg, jar: Path | None = None) -> str:
@@ -165,19 +169,23 @@ def publish(cfg, run_id: str):
     src = cfg.runs_root / run_id
     dst = config_mod.ROOT / "runs" / run_id
     files = [f for pattern in PUBLISH_FILES for f in sorted(src.glob(pattern))]
-    staged = []
-    for f in files:
-        target = dst / f.relative_to(src)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        text = _redact_home(f.read_text(encoding="utf-8"))
-        if f.name == "orchestrator.log":
-            text = _redact_launch(text)
-        target.write_text(text, encoding="utf-8")
-        staged.append(target)
-    check = subprocess.run([sys.executable, str(config_mod.ROOT / "tools" / "check_public.py"), *map(str, staged)])
-    if check.returncode != 0:
-        shutil.rmtree(dst)
-        raise SystemExit("not published: the artifacts contain data that must not be public (see above)")
+    if not files:
+        raise SystemExit(f"nothing to publish in {src}")
+    # Checked elsewhere first: runs/<run_id> may already hold a published version and its REPORT.md.
+    with tempfile.TemporaryDirectory() as tmp:
+        staged = []
+        for f in files:
+            target = Path(tmp) / f.relative_to(src)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            text = _redact_home(f.read_text(encoding="utf-8"))
+            if f.name == "orchestrator.log":
+                text = _redact_launch(text)
+            target.write_text(text, encoding="utf-8")
+            staged.append(target)
+        check = subprocess.run([sys.executable, str(config_mod.ROOT / "tools" / "check_public.py"), *map(str, staged)])
+        if check.returncode != 0:
+            raise SystemExit("not published: the artifacts contain data that must not be public (see above)")
+        shutil.copytree(tmp, dst, dirs_exist_ok=True)
     print(f"published {len(staged)} files to {dst}")
 
 
@@ -305,9 +313,10 @@ def main():
         target = cfg.runs_root / args.run_id
         if not target.exists():
             raise SystemExit(f"no run {args.run_id} in {cfg.runs_root}")
-        (target / "restart_client").write_text("install" if args.install else "", encoding="utf-8")
+        jar = built_jar() if args.install else None  # a request without a mod to install would crash the run
+        (target / "restart_client").write_text("install" if jar else "", encoding="utf-8")
         print(f"after its current episode {args.run_id} restarts its client"
-              + (f" with {built_jar().name} from mod/build/libs" if args.install else ""))
+              + (f" with {jar.name} from mod/build/libs" if jar else ""))
     elif args.cmd == "stop":
         target = cfg.runs_root / args.run_id
         if not target.exists():

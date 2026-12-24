@@ -399,8 +399,9 @@ class Memory:
         return [(p.stem, p.stat().st_size) for p in sorted(folder.glob("*.md"))] if folder.exists() else []
 
     def archive_text(self, name: str) -> str:
-        p = self.folder / ARCHIVE / f"{name.removesuffix('.md')}.md"
-        if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", p.stem) or not p.exists():
+        stem = name.removesuffix(".md")  # checked as a whole: a path must not lead out of the folder
+        p = self.folder / ARCHIVE / f"{stem}.md"
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", stem) or not p.exists():
             raise Refused(f"no archived note {name}; there are: {', '.join(n for n, _ in self.archive_names())}")
         return p.read_text(encoding="utf-8")
 

@@ -92,7 +92,7 @@ def _check(seen: str):
 
 
 def _check_last(f: dict[str, Any]):
-    """A verified status needs a call that supports it."""
+    """A verified or refuted status needs a call that supports it."""
     _check(next((e["seen"] for e in reversed(f["evidence"]) if re.search(r"#\d+\.\d+", e["seen"])), ""))
 
 
@@ -199,8 +199,9 @@ async def knowledge_list() -> dict[str, Any]:
 @mcp.tool()
 async def knowledge_read(name: str) -> dict[str, Any]:
     """Read an entry of the old markdown knowledge base."""
-    p = (KNOWLEDGE_DIR / f"{name.removesuffix('.md')}.md") if KNOWLEDGE_DIR else None
-    if not p or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", p.stem) or not p.exists():
+    stem = name.removesuffix(".md")
+    p = (KNOWLEDGE_DIR / f"{stem}.md") if KNOWLEDGE_DIR else None
+    if not p or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", stem) or not p.exists():
         return _err(Refused(f"no entry {name}"))
     return _ok(content=p.read_text(encoding="utf-8"))
 
@@ -340,7 +341,7 @@ async def promote_fact(run_id: str, into: str = "", text: str = "", topic: str =
     """Bring a candidate fact from the run's memory (run_id, e.g. "F12") into the general level: into="" adds it as a
     new general fact; into="F7" adds its evidence and counts to general fact F7 (same claim, maybe other words), with
     `text` rewording F7 if the run said it better. Coordinates and anything about one world do not belong here: skip
-    those. A verified status comes only with evidence that passes the check."""
+    those. A verified or refuted status comes only with evidence that passes the check."""
     try:
         m, src = mem(), source()
         f = src.fact(run_id)
@@ -367,7 +368,7 @@ async def promote_fact(run_id: str, into: str = "", text: str = "", topic: str =
             review.mark_reviewed(g)
             gid = g["id"]
         else:
-            if f["status"] == "verified":
+            if f["status"] in ("verified", "refuted"):  # a Player may withdraw a fact without any evidence
                 _check_last(f)
             new = {**{k: f[k] for k in ("topic", "status", "evidence", "confirm", "contradict")},
                    "id": m._next_id("F"), "text": " ".join((text or f["text"]).split())[:280],

@@ -85,6 +85,8 @@ _armed: dict[str, str] = {}          # danger kind -> its alert, not yet acknowl
 _acked: dict[str, float] = {}        # danger kind -> when it was acknowledged
 _muted: dict[str, float] = {}        # danger kind -> muted until (monotonic)
 _in_action: contextvars.ContextVar[bool] = contextvars.ContextVar("in_action", default=False)
+# Set by _gate until the tool's first request is let through: may it go during a danger (`escape`)?
+_admitted: contextvars.ContextVar[bool | None] = contextvars.ContextVar("admitted", default=None)
 
 
 def _turn() -> int:
@@ -150,6 +152,7 @@ def _gate(escape: bool = False) -> dict[str, Any] | None:
     if (refused := _interrupted(escape)) is not None:
         return refused  # not counted: nothing was done
     _in_action.set(True)
+    _admitted.set(escape)
     _actions += 1
     global _nudge, _nudged_t
     quiet = _status().get("quiet_min", 0)
@@ -185,8 +188,15 @@ def _danger(result: dict[str, Any]) -> bool:
 
 
 async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
+    global _actions
     try:
         async with _game_lock:
+            # A call of the same batch may have failed or met a danger while this one waited for its turn.
+            escape = _admitted.get()
+            _admitted.set(None)
+            if escape is not None and (refused := _interrupted(escape)) is not None:
+                _actions -= 1
+                return refused
             resp = await _client.request(method, path, **kwargs)
     except httpx.ConnectError:
         return {"ok": False, "error": "the game is not reachable right now; wait_idle a little and retry"}
@@ -591,12 +601,23 @@ async def pickup(radius: int = 8) -> dict[str, Any]:
     if not listing.get("ok"):
         return listing
     before = await _call("GET", "/state")
+    known = {_kind(a) for a in before.get("alerts") or []}
+
+    def in_danger(res: dict[str, Any]) -> bool:
+        """A danger that was not there when the Player asked for the pickup."""
+        return _danger(res | {"alerts": [a for a in res.get("alerts") or [] if _kind(a) not in known]})
+
+    danger = False
     unreached: list[dict[str, Any]] = []
     left: list[str] = []
     for item in listing.get("items", [])[:24]:
+        if danger:
+            left.append(f"{item['count']}x {item['item']}: stopped because of a danger")
+            continue
         # quiet: the whole pickup is one line on screen, not a walk line per item.
         walk = await _call("POST", "/walk", json={"x": item["x"], "y": item["y"], "z": item["z"], "within": 0.6,
                                                    "quiet": True}, timeout=30.0)
+        danger = in_danger(walk)
         if not walk.get("ok"):
             unreached.append(item | {"why": walk.get("result") or walk.get("error")})
         elif not await _picked_up(item):
@@ -604,6 +625,9 @@ async def pickup(radius: int = 8) -> dict[str, Any]:
     # What a straight walk could not reach (around a corner, up a step): let Baritone find a way, as a player would.
     for n, item in enumerate(unreached):
         where = f"{item['x']} {item['y']} {item['z']}"
+        if danger:
+            left.append(f"{item['count']}x {item['item']} at {where}: stopped because of a danger")
+            continue
         if n >= 5:
             left.append(f"{item['count']}x {item['item']} at {where}: {item['why']}")
             continue
@@ -614,10 +638,11 @@ async def pickup(radius: int = 8) -> dict[str, Any]:
         reached = False
         while time.monotonic() - started < 20:
             bar = await _call("GET", "/baritone/status", params={"quiet": 1})
+            danger = in_danger(bar)
             if bar.get("idle"):
                 reached = True
                 break
-            if bar.get("secondsWithoutMoving", 0) >= 10 or _danger(bar):
+            if danger or bar.get("secondsWithoutMoving", 0) >= 10:
                 break
             await asyncio.sleep(0.5)
         if not reached:

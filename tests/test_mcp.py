@@ -58,6 +58,7 @@ class FakeGame:
     async def request(self, method, path, **kwargs):
         body = kwargs.get("json") or kwargs.get("params") or {}
         self.calls.append((method, path, body))
+        await asyncio.sleep(0)  # other calls of the batch get their turn, as with a real request
         route = self.routes.get((method, path), self.routes.get(path, {"ok": True}))
         return Reply(copy.deepcopy(route(body) if callable(route) else route))
 
@@ -78,6 +79,7 @@ class McpTest(unittest.TestCase):
         M._actions = 0
         M._cut = None
         M._nudge = None
+        M._game_lock = asyncio.Lock()  # every run() has a loop of its own
         for d in (M._armed, M._acked, M._muted):
             d.clear()
         M._lava_seen.clear()
@@ -105,6 +107,30 @@ class DangerGate(McpTest):
         M._armed["LOW HEALTH"] = "LOW HEALTH: 4/20"
         self.assertTrue(run(M.move("back", 1)).get("ok"))
         self.assertEqual(game.paths(), ["/move"])
+
+
+class Batch(McpTest):
+    """Calls sent in one turn run at the same time and wait for each other at the game."""
+
+    def send(self, first_answer):
+        game = self.game({"/move": first_answer})
+
+        async def batch():
+            return await asyncio.gather(M.move("forward", 1), M.scan(), M.move("back", 1))
+        _first, second, third = run(batch())
+        return game, second, third
+
+    def test_a_danger_stops_the_calls_that_were_waiting(self):
+        game, second, third = self.send({"ok": True, "alerts": ["IN LAVA"]})
+        self.assertEqual(game.paths(), ["/move"])
+        for refused in (second, third):
+            self.assertTrue(refused["error"].startswith("INTERRUPTED"))
+        self.assertEqual(M._actions, 1)
+
+    def test_without_one_all_of_them_run(self):
+        game, second, third = self.send({"ok": True})
+        self.assertEqual(len(game.paths()), 3)
+        self.assertEqual((second["ok"], third["ok"], M._actions), (True, True, 3))
 
 
 class MineHints(McpTest):
@@ -242,6 +268,18 @@ class Pickup(McpTest):
     def test_baritone_that_found_no_way_is_idle_too(self):
         (line,) = self.left(walk_ok=False, baritone_goes=False, takes=True)
         self.assertIn("no way there", line)
+
+    def test_a_new_danger_ends_it(self):
+        items = [{"item": "minecraft:stick", "count": 1, "x": x, "y": 64.0, "z": 0.5} for x in (5.5, 9.5, 12.5)]
+        near = {"ok": True, "items": items}
+        for old, walked in (["LOW HEALTH: 4/20"], 3), ([], 1):
+            alerts = {"ok": False, "error": "blocked", "alerts": ["LOW HEALTH: 4/20"]}
+            game = self.game({"/items_nearby": near, "/walk": alerts, "/state": {"ok": True, "alerts": old},
+                              "/baritone/status": {"ok": True, "idle": True}})
+            with mock.patch.object(M.asyncio, "sleep", mock.AsyncMock()):
+                left = run(M.pickup(16))["left"]
+            self.assertEqual((game.paths().count("/walk"), len(left)), (walked, 3))
+            self.setUp()
 
     def test_a_full_inventory_leaves_the_item(self):
         (line,) = self.left(walk_ok=True, baritone_goes=False, takes=False)

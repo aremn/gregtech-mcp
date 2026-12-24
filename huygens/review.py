@@ -72,11 +72,11 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any
     out = []
     for f in after.get("facts", []):
         prev = old.get(f["id"])
-        if prev is None and f.get("merged"):  # a fact merged in an earlier session is judged by its status below
-            if any(m in old for m in f["merged"]):
-                out.append({"kind": "merge", "id": f["id"], "text": f["text"], "status": f["status"],
-                            "from": [f"{m}: {old[m]['text']}" for m in f["merged"] if m in old],
-                            "evidence": f["evidence"][-3:]})
+        # A fact merged in an earlier session, or only from facts of this one, is judged by its status below.
+        if prev is None and any(m in old for m in f.get("merged", [])):
+            out.append({"kind": "merge", "id": f["id"], "text": f["text"], "status": f["status"],
+                        "from": [f"{m}: {old[m]['text']}" for m in f["merged"] if m in old],
+                        "evidence": f["evidence"][-3:]})
         elif prev is None:
             if f["status"] in ("verified", "refuted"):
                 out.append({"kind": "new " + f["status"], "id": f["id"], "text": f["text"], "evidence": f["evidence"][-2:]})

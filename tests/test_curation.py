@@ -12,9 +12,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from huygens import general, review
+from huygens import curator, general, review
 from huygens.evidence import Evidence
-from huygens.store import Memory
+from huygens.store import ARCHIVE, Memory, Refused
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -94,6 +94,33 @@ class Curation(unittest.TestCase):
         (change,) = review.changes(before, self.kb.data)
         review.revert(self.kb, before, change)
         self.assertEqual({f["id"] for f in self.kb.data["facts"]}, {"F10", "F11"})
+
+    def test_a_fact_merged_from_new_ones_is_audited(self):
+        after = {"facts": [fact("F3", merged=["F1", "F2"], status="verified")]}
+        self.assertEqual([c["kind"] for c in review.changes({"facts": []}, after)], ["new verified"])
+
+    def test_a_withdrawn_fact_is_not_promoted_as_refuted(self):
+        self.fill(self.run, [fact("F1")])
+        self.run.update_fact("new-run#1", "F1", "retract")
+        self.run.save()
+        self.assertFalse(asyncio.run(self.curator.promote_fact("F1"))["ok"])
+        self.assertEqual(Memory(self.kb.folder).data["facts"], [])
+
+    def test_a_promotion_the_audit_undid_is_forgotten(self):
+        self.fill(self.kb, [fact("F1")])
+        self.fill(self.run, [fact("F5", kb="F1"), fact("F6", kb="F2"), fact("F7", kb="F3")])
+        curator.unlink_removed(self.run, self.kb, [{"id": "F5", "done": "into F1"}, {"id": "F6", "done": "into F2"}])
+        self.assertEqual([f.get("kb") for f in Memory(self.run.folder).data["facts"]], ["F1", None, "F3"])
+
+    def test_an_archived_note_is_read_only_from_the_archive(self):
+        (self.run.folder / ARCHIVE).mkdir(parents=True)
+        (self.run.folder / ARCHIVE / "plan.md").write_text("plan", encoding="utf-8")
+        secret = self.run.folder.parent / "judge.md"
+        secret.write_text("secret", encoding="utf-8")
+        self.assertEqual(self.run.archive_text("plan.md"), "plan")
+        for name in ("../../judge", str(secret)):
+            with self.assertRaises(Refused):
+                self.run.archive_text(name)
 
     def test_a_merged_fact_is_audited_when_its_status_changes(self):
         before = {"facts": [fact("F10", merged=["F1", "F2"])]}
