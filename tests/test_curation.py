@@ -58,6 +58,7 @@ class Import(unittest.TestCase):
             (only,) = run.data["facts"]
             self.assertEqual((only["kb"], only["text"]), ("F3", "both"))
             self.assertIn("own", [e["seen"] for e in only["evidence"]])
+            self.assertEqual((only["confirm"], only["contradict"]), (2 * fact("F1")["confirm"], 2 * fact("F1")["contradict"]))
             self.assertEqual(general.import_into(run, kb, "run#3"), {"added": 0, "refreshed": 0})
 
 
@@ -214,8 +215,9 @@ class Curation(unittest.TestCase):
         self.assertEqual(after.fact("F1")["text"], "needs 32 EU")
 
     def test_a_run_adds_only_its_own_confirmations(self):
-        self.fill(self.kb, [fact("F7", confirm=10)])
-        copy = fact("F1", confirm=11, kb="F7")
+        # The run has a copy of a fact that was merged into F7 since.
+        self.fill(self.kb, [fact("F7", confirm=10, merged=["F2"])])
+        copy = fact("F1", confirm=11, kb="F2")
         copy["evidence"].append({"where": "new-run#3", "seen": "again", "by": "player", "says": "for"})
         self.fill(self.run, [copy])
         for _ in range(2):  # the retro may be run again

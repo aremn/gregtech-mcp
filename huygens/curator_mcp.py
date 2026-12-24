@@ -354,7 +354,8 @@ async def promote_fact(run_id: str, into: str = "", text: str = "", topic: str =
         if into:
             g = m.fact(into)
             seen, confirm, contradict = f["evidence"], f["confirm"], f["contradict"]
-            if f.get("kb") == g["id"]:  # the run's copy of g: its counts already hold those of g
+            # The run's copy of g, or of a fact merged into g: its counts already hold those of the general level.
+            if f.get("kb") in (g["id"], *g.get("merged", [])):
                 seen = [e for e in seen if e["where"].split("#")[0] == src.folder.parent.name
                         and e not in g["evidence"]]  # a retro that is run again counts nothing twice
                 confirm = sum(e.get("says") == "for" for e in seen)

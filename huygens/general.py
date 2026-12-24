@@ -41,6 +41,8 @@ def import_into(run: Memory, kb: Memory, where: str) -> dict[str, int]:
         mine = copies[0] if copies else None
         for other in copies[1:]:
             mine["evidence"] += [e for e in other["evidence"] if e not in mine["evidence"]]
+            mine["confirm"] += other["confirm"]
+            mine["contradict"] += other["contradict"]
             run.data["facts"].remove(other)
         if mine and mine["kb"] != g["id"]:
             mine.update({"kb": g["id"], "kb_version": None})

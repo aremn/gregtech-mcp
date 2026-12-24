@@ -123,7 +123,7 @@ final class Teleports {
 
     private static synchronized void save() {
         Path f = file();
-        if (f == null || marks == null) {
+        if (f == null || marks == null || !f.getParent().equals(marksFor)) {  // the marks of the world left before
             return;
         }
         String json = GSON.toJson(marks);
