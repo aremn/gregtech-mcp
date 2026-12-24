@@ -18,6 +18,7 @@ import contextvars
 import functools
 import inspect
 import json
+import math
 import os
 import re
 import sys
@@ -567,6 +568,17 @@ async def walk_to(x: float, z: float, y: float | None = None, within: float = 0.
     return await _call("POST", "/walk", json=body, timeout=30.0)
 
 
+async def _picked_up(item: dict[str, Any]) -> bool:
+    """The player is where a dropped item lay, and it is not on the ground any more."""
+    await asyncio.sleep(0.3)  # an item is picked up a moment after the player touches it
+    pos = (await _call("GET", "/state", params={"quiet": 1})).get("pos") or {}
+    if not pos or math.dist([pos[c] for c in "xyz"], [item[c] for c in "xyz"]) > 2.5:
+        return False
+    near = await _call("GET", "/items_nearby", params={"radius": 4, "quiet": 1})
+    return not any(i["item"] == item["item"] and all(abs(i[c] - item[c]) <= 0.5 for c in "xyz")
+                   for i in near.get("items", []))
+
+
 @mcp.tool()
 @_hud_line("pick up the drops within {radius} blocks")
 async def pickup(radius: int = 8) -> dict[str, Any]:
@@ -579,20 +591,21 @@ async def pickup(radius: int = 8) -> dict[str, Any]:
     if not listing.get("ok"):
         return listing
     before = await _call("GET", "/state")
+    unreached: list[dict[str, Any]] = []
     left: list[str] = []
     for item in listing.get("items", [])[:24]:
         # quiet: the whole pickup is one line on screen, not a walk line per item.
         walk = await _call("POST", "/walk", json={"x": item["x"], "y": item["y"], "z": item["z"], "within": 0.6,
                                                    "quiet": True}, timeout=30.0)
         if not walk.get("ok"):
-            left.append(item | {"why": walk.get("result") or walk.get("error")})
-        await asyncio.sleep(0.3)
+            unreached.append(item | {"why": walk.get("result") or walk.get("error")})
+        elif not await _picked_up(item):
+            left.append(f"{item['count']}x {item['item']}: you stand at it, but it was not picked up (no free slot?)")
     # What a straight walk could not reach (around a corner, up a step): let Baritone find a way, as a player would.
-    still: list[str] = []
-    for n, item in enumerate(left):
+    for n, item in enumerate(unreached):
         where = f"{item['x']} {item['y']} {item['z']}"
         if n >= 5:
-            still.append(f"{item['count']}x {item['item']} at {where}: {item['why']}")
+            left.append(f"{item['count']}x {item['item']} at {where}: {item['why']}")
             continue
         await _call("POST", "/baritone", json={"command": f"goto {int(item['x'] // 1)} {int(item['y'] // 1)} "
                                                           f"{int(item['z'] // 1)}", "quiet": True})
@@ -609,8 +622,9 @@ async def pickup(radius: int = 8) -> dict[str, Any]:
             await asyncio.sleep(0.5)
         if not reached:
             await _call("POST", "/baritone/stop", json={"quiet": True})
-            still.append(f"{item['count']}x {item['item']} at {where}: no way there")
-    left = still
+        # Baritone is idle as well when it found no way.
+        if not reached or not await _picked_up(item):
+            left.append(f"{item['count']}x {item['item']} at {where}: no way there, or no free slot")
     after = await _call("GET", "/state")
 
     def counts(state: dict[str, Any]) -> dict[str, int]:

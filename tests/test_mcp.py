@@ -10,6 +10,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV = ("ARENA_PORT", "ARENA_NOTES_DIR", "ARENA_KNOWLEDGE_DIR", "ARENA_STATUS_FILE", "ARENA_EPISODE_ACTIONS",
@@ -213,6 +214,38 @@ class UseTool(McpTest):
         res = run(M.use_tool(1, 64, 1, "north", "wire_cutter"))
         self.assertNotIn("screenContents", res)
         self.assertEqual(game.paths(), ["/tool"])
+
+
+class Pickup(McpTest):
+    """One stick 10 blocks away. `takes`: the player picks it up when standing there."""
+
+    def left(self, walk_ok, baritone_goes, takes):
+        at, item = {"x": 0.5, "y": 64.0, "z": 0.5}, {"item": "minecraft:stick", "count": 2, "x": 10.5, "y": 64.0, "z": 0.5}
+
+        def go(moves):
+            if moves:
+                at["x"] = item["x"]
+            return {"ok": moves, "error": "blocked"}
+
+        def items(_body):
+            return {"ok": True, "items": [] if takes and at["x"] == item["x"] else [item]}
+
+        self.game({"/items_nearby": items, "/walk": lambda _b: go(walk_ok), "/baritone": lambda _b: go(baritone_goes),
+                   "/baritone/status": {"ok": True, "idle": True}, "/state": lambda _b: {"ok": True, "pos": at}})
+        with mock.patch.object(M.asyncio, "sleep", mock.AsyncMock()):
+            return run(M.pickup(16)).get("left")
+
+    def test_picked_up_on_the_way(self):
+        self.assertIsNone(self.left(walk_ok=True, baritone_goes=False, takes=True))
+        self.assertIsNone(self.left(walk_ok=False, baritone_goes=True, takes=True))
+
+    def test_baritone_that_found_no_way_is_idle_too(self):
+        (line,) = self.left(walk_ok=False, baritone_goes=False, takes=True)
+        self.assertIn("no way there", line)
+
+    def test_a_full_inventory_leaves_the_item(self):
+        (line,) = self.left(walk_ok=True, baritone_goes=False, takes=False)
+        self.assertIn("no free slot", line)
 
 
 class Risky(McpTest):
