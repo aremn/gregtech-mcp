@@ -5,11 +5,14 @@ import asyncio
 import importlib.util
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from huygens import review
+from huygens import general, review
 from huygens.evidence import Evidence
 from huygens.store import Memory
 
@@ -25,6 +28,22 @@ def fact(id, text="text", status="observed", confirm=1, **more):
 def skill(id, uses, ok, **more):
     return {"id": id, "name": "boil", "when": "w", "steps": ["quests"], "expect": "e", "pitfalls": "", "status": "proven",
             "uses": uses, "ok": ok, "failures": [], "created": "c", "updated": "u", **more}
+
+
+class Lock(unittest.TestCase):
+    def test_a_killed_retro_leaves_no_lock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            code = "from huygens import general\nwith general.lock():\n    print('locked', flush=True)\n    input()"
+            holder = subprocess.Popen([sys.executable, "-c", code], cwd=ROOT, env=os.environ | {"HUYGENS_KB_DIR": tmp},
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            with holder, mock.patch.object(general, "KB_DIR", Path(tmp)):
+                self.assertEqual(holder.stdout.readline().strip(), "locked")
+                with self.assertRaises(TimeoutError), general.lock(wait_s=0.1):
+                    pass
+                holder.kill()
+                holder.wait()
+                with general.lock(wait_s=5):
+                    pass
 
 
 class Curation(unittest.TestCase):

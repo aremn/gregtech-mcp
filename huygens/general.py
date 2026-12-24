@@ -9,7 +9,9 @@ session pulls in what is new there. `knowledge/GENERAL.md` is a readable copy, r
 from __future__ import annotations
 
 import os
+import sqlite3
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
 
 from .store import Memory, render_fact, render_skill
@@ -89,29 +91,21 @@ def commit(message: str) -> str:
 __all__ = ["general", "exists", "import_into", "write_readable", "commit", "render_fact"]
 
 
-class lock:
-    """One writer of the general level at a time: the two runs of a pair end together and both promote."""
+@contextmanager
+def lock(wait_s: float = 4 * 3600):
+    """One writer of the general level at a time: the two runs of a pair end together and both promote.
 
-    def __init__(self, wait_s: float = 4 * 3600):
-        self.path = KB_DIR / ".lock"
-        self.wait_s = wait_s
-
-    def __enter__(self):
-        import time
-        started = time.monotonic()
-        while True:
-            try:
-                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-                os.write(fd, str(os.getpid()).encode())
-                os.close(fd)
-                return self
-            except FileExistsError:
-                if time.monotonic() - started > self.wait_s:
-                    raise TimeoutError(f"the general level is locked by another retro ({self.path})")
-                time.sleep(10)
-
-    def __exit__(self, *exc):
-        self.path.unlink(missing_ok=True)
+    SQLite holds an operating system lock on an empty file, so it is gone with a killed process."""
+    path = KB_DIR / ".lock"
+    db = sqlite3.connect(path, timeout=wait_s, isolation_level=None)
+    try:
+        try:
+            db.execute("BEGIN EXCLUSIVE")
+        except sqlite3.OperationalError as e:
+            raise TimeoutError(f"the general level is locked by another retro ({path}): {e}") from e
+        yield
+    finally:
+        db.close()
 
 
 def exclude(kb: Memory, ids: list[str], reason: str, where: str) -> list[str]:

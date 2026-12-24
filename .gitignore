@@ -11,6 +11,9 @@ mod/libs/*.jar
 local/
 arena.local.json
 
+# held while a retro promotes facts
+knowledge/.lock
+
 # runs keep sanitised logs and reports, never raw game data
 runs/*/saves/
 runs/*/raw/

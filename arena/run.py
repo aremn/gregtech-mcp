@@ -537,21 +537,35 @@ class Run:
             since = self.run_meta.get("changes_seen", "")
         # A brand-new run starts from the tools as they are: nothing to announce, but later sessions count from here.
         self._tool_changes = changes.render(entries, since) if since is not None else ""
-        if entries:
-            self.run_meta["changes_seen"] = entries[-1][0]
-            (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
         return self._tool_changes
 
-    def memory_card(self) -> str:
-        """The Player's memory as the episode starts: built by a script (huygens/card.py), not by a model."""
+    def remember_tools(self):
+        """Saves which tools the Player has had, before a prompt is built. Building a prompt writes nothing: a seance
+        rebuilds the prompts of finished runs."""
+        self.tool_changes()  # what is new since the last session, before all of it is marked as seen
+        if entries := changes.parse(CHANGES_FILE):
+            self.run_meta["changes_seen"] = entries[-1][0]
+            (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
+        mine, theirs, _ = self.transcripts()
+        try:
+            # When each game tool first showed up: the curator looks for entries a newer tool made obsolete.
+            note_tools(Memory(self.paths.notes), (mine or theirs or [None])[-1], (theirs or mine or [None])[0])
+        except Exception as e:  # noqa: BLE001 - the run can go on without it
+            self.log(f"the tool list was not saved: {e}")
+
+    def transcripts(self) -> tuple[list[Path], list[Path], list[Path]]:
+        """This run's episodes, those of the session it continues, and the played ones to look back at."""
         mine = sorted(self.paths.episodes.glob("ep-*.jsonl"))
         prev_run = (self.run_meta.get("continues") or {}).get("run") if getattr(self, "continued", False) else None
         theirs = sorted((self.cfg.runs_root / prev_run / "episodes").glob("ep-*.jsonl")) if prev_run else []
         played = [p for p in mine if "-plan-" not in p.name] or [p for p in theirs if "-plan-" not in p.name]
+        return mine, theirs, played
+
+    def memory_card(self) -> str:
+        """The Player's memory as the episode starts: built by a script (huygens/card.py), not by a model."""
+        _, _, played = self.transcripts()
         try:
             mem = Memory(self.paths.notes)
-            # When each game tool first showed up: the curator looks for entries a newer tool made obsolete.
-            note_tools(mem, (mine or theirs or [None])[-1], (theirs or mine or [None])[0])
             return memory_card(mem, played[-1] if played else None)
         except Exception as e:  # noqa: BLE001 - a broken card must not stop the run; the tools still read memory
             self.log(f"memory card failed: {e}")
@@ -619,6 +633,7 @@ class Run:
         self.log(f"planning episode starting (up to {self.opts.plan_min} min, game paused)")
         self.game.api("POST", "/hud", {"status": "Planning: reading the quest book (game paused)"}, timeout=3)
         transcript = self.paths.episodes / f"ep-000-plan-{datetime.now():%H%M%S}.jsonl"
+        self.remember_tools()
         res = run_episode(self.cfg, self.paths, self.opts.model, self.planning_prompt(), transcript, should_stop,
                           on_text=self.hud_intent, effort=self.opts.effort,
                               on_activity=self.on_activity, on_turn=self.next_turn)
@@ -751,6 +766,7 @@ class Run:
             # `sel cleararea` on it and wrecked its own base (pair-10h-2-a and -b), so each episode starts with none.
             self.game.api("POST", "/baritone", {"command": "sel clear"}, timeout=5)
             self.last_text = time.monotonic()
+            self.remember_tools()
             res = run_episode(self.cfg, self.paths, self.opts.model, self.episode_prompt(episode, active_s),
                               transcript, should_stop, on_text=self.hud_intent, effort=self.opts.effort,
                               on_activity=self.on_activity, on_turn=self.next_turn)

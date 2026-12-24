@@ -14,6 +14,8 @@ from types import SimpleNamespace
 
 from arena.player import RunPaths
 from arena.run import Run, session_options
+from arena.seance import _episode_prompt
+from huygens.store import Memory
 
 ROOT = Path(__file__).resolve().parents[1]
 FORBIDDEN = ("Campaign rule", "quest_rule", "180", "stall", "Stall", "min left", "left for the next", "EU/t",
@@ -65,6 +67,25 @@ class Prompts(unittest.TestCase):
                     text = r.episode_prompt(n, 250 * 60)
                     self.check(text)
                     self.assertIn("P4 (LV processing)", text)
+
+    def test_a_seance_changes_nothing_in_a_finished_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for continued in (False, True):
+                r = make_run(Path(tmp) / str(continued), continued=continued)
+                root = r.paths.root
+                (root / "run.json").write_text(json.dumps(r.run_meta | {"budget_min": 60}), encoding="utf-8")
+                (root / "orchestrator.log").write_text("episode 1 starting (active 5.0 min)", encoding="utf-8")
+                Memory(r.paths.notes).save()
+                init = {"type": "system", "subtype": "init", "tools": ["mcp__arena__quests"]}
+                (r.paths.episodes / "ep-001-120000.jsonl").write_text(json.dumps(init), encoding="utf-8")
+                before = {p: p.read_bytes() for p in root.rglob("*") if p.is_file()}
+                text = _episode_prompt(r.cfg, r.paths, 1)  # run.json has no rules, like the first runs
+                self.assertIn("Rules: strict", text)
+                self.assertNotIn("(memory_read shows it)", text)
+                self.assertEqual({p: p.read_bytes() for p in root.rglob("*") if p.is_file()}, before)
+                r.remember_tools()
+                self.assertIn("changes_seen", json.loads((root / "run.json").read_text(encoding="utf-8")))
+                self.assertEqual(list(Memory(r.paths.notes).data["tools"]), ["quests"])
 
     def test_planning_prompts(self):
         with tempfile.TemporaryDirectory() as tmp:

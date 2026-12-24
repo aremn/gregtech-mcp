@@ -32,10 +32,12 @@ def _episode_prompt(cfg: Config, paths: RunPaths, n: int) -> str:
     opts = argparse.Namespace(**{k: run_meta.get(k) for k in (
         "category", "rules", "budget_min", "stall_min", "stall_on", "episode_actions", "effort", "model")})
     opts.stall_on = opts.stall_on or "progress"
+    opts.rules = opts.rules or "strict"  # every run before the setting existed (docs/RULES.md)
     r = Run.__new__(Run)
     r.cfg, r.opts, r.paths, r.run_meta, r.id = cfg, opts, paths, run_meta, paths.root.name
     r.continued = bool(run_meta.get("continues"))
     r.resumed, r.planned, r.first_resumed_episode = False, True, -1
+    r.log = print
     return r.episode_prompt(n, active_s)
 
 
