@@ -2,6 +2,7 @@ package io.github.aremn.arena;
 
 import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.world.Difficulty;
@@ -88,12 +89,15 @@ final class WorldControl {
     static JsonObject pause() {
         Minecraft mc = Minecraft.getInstance();
         requireWorld(mc);
-        // The pause menu does not open over another screen (a furnace the Player left open, say).
-        if (mc.screen != null && !mc.screen.isPauseScreen()) {
-            mc.player.closeContainer();
-            mc.setScreen(null);
+        // Over any other screen, unlike Minecraft.pauseGame: a furnace the Player left open, or the death screen,
+        // which comes back at once when it is closed.
+        if (mc.screen == null || !mc.screen.isPauseScreen()) {
+            if (mc.screen != null) {
+                mc.player.closeContainer();
+            }
+            mc.setScreen(new PauseScreen(true));
+            mc.getSoundManager().pause();
         }
-        mc.pauseGame(false);
         return paused(true);
     }
 

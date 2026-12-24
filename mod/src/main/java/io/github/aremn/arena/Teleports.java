@@ -139,6 +139,11 @@ final class Teleports {
         });
     }
 
+    /** The free cell above what the player stands on: on a slab or a path the feet are inside the block's own cell. */
+    private static double feetY(LocalPlayer p) {
+        return p.onGround() ? Math.ceil(p.getY()) : Math.floor(p.getY());
+    }
+
     private static String cell(String dim, double x, double y, double z) {
         return dim + "|" + (((int) Math.floor(x)) >> 2) + "|" + (((int) Math.floor(y)) >> 2) + "|"
                 + (((int) Math.floor(z)) >> 2);
@@ -160,7 +165,7 @@ final class Teleports {
         String dim = mc.level.dimension().location().toString();
         if (dead && !wasDead) {
             Marks m = marks();
-            m.death = new double[]{Math.floor(p.getX()), Math.floor(p.getY()), Math.floor(p.getZ())};
+            m.death = new double[]{Math.floor(p.getX()), feetY(p), Math.floor(p.getZ())};
             m.deathDim = dim;
             dirty = true;
         }
@@ -207,7 +212,7 @@ final class Teleports {
             NamedMark nm = new NamedMark();
             nm.dim = p.level().dimension().location().toString();
             nm.x = Math.floor(p.getX());
-            nm.y = Math.floor(p.getY());
+            nm.y = feetY(p);
             nm.z = Math.floor(p.getZ());
             m.named.put(key, nm);
             o.addProperty("mark", key + ": " + (int) nm.x + " " + (int) nm.y + " " + (int) nm.z + " (" + nm.dim + ")");
@@ -436,7 +441,10 @@ final class Teleports {
                 if (stack.isEmpty()) {
                     throw new IllegalArgumentException("slot " + slot + " is empty");
                 }
-                int n = count == null ? stack.getCount() : Math.max(1, Math.min(count, stack.getCount()));
+                if (count != null && count < 1) {
+                    throw new IllegalArgumentException("count must be at least 1");
+                }
+                int n = count == null ? stack.getCount() : Math.min(count, stack.getCount());
                 String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
                 stack.shrink(n);
                 inv.setChanged();

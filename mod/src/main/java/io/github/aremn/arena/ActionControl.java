@@ -6,6 +6,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.InteractionHand;
@@ -27,13 +28,14 @@ import java.util.concurrent.TimeUnit;
  * Same rules as a player: within reach, and only faces the player can actually see.
  */
 final class ActionControl {
-    private static final int BREAK_TIMEOUT_TICKS = 20 * 30;
+    private static final long BREAK_TIMEOUT_MS = 30_000;  // of real time, like the wait in `await`
     private static BreakTask breaking;
 
     private ActionControl() {
     }
 
-    private record BreakTask(BlockPos pos, Block block, Direction face, CompletableFuture<JsonObject> done, int[] ticks) {
+    private record BreakTask(BlockPos pos, Block block, Direction face, CompletableFuture<JsonObject> done, int[] ticks,
+                             long startedMs) {
     }
 
     static JsonObject selectSlot(int slot) {
@@ -62,10 +64,11 @@ final class ActionControl {
         Direction face = face(faceName);
         Vec3 hit = aim(mc, p, pos, face);
         requireReachable(mc, p, pos, face, hit);
-        look(p, hit);
-        // Sneaking makes a right-click place the held block on a machine instead of opening it.
+        lookAndTell(mc, p, hit);
+        // Sneaking makes a right-click place the held block on a machine instead of opening it. The client's own
+        // player sneaks by its input, the server's by the packet.
         if (sneak) {
-            p.setShiftKeyDown(true);
+            p.input.shiftKeyDown = true;
             mc.getConnection().send(new ServerboundPlayerCommandPacket(p, ServerboundPlayerCommandPacket.Action.PRESS_SHIFT_KEY));
         }
         InteractionResult r;
@@ -73,7 +76,7 @@ final class ActionControl {
             r = mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, pos, false));
         } finally {
             if (sneak) {
-                p.setShiftKeyDown(false);
+                p.input.shiftKeyDown = false;
                 mc.getConnection().send(new ServerboundPlayerCommandPacket(p, ServerboundPlayerCommandPacket.Action.RELEASE_SHIFT_KEY));
             }
         }
@@ -190,7 +193,8 @@ final class ActionControl {
                     + "Mineable with: " + String.join(", ", Harvest.tools(state))
                     + ". Select the right tool, or pass force=true to destroy it anyway.");
         }
-        breaking = new BreakTask(pos, state.getBlock(), face, new CompletableFuture<>(), new int[]{0});
+        breaking = new BreakTask(pos, state.getBlock(), face, new CompletableFuture<>(), new int[]{0},
+                System.currentTimeMillis());
         return breaking.done();
     }
 
@@ -212,7 +216,8 @@ final class ActionControl {
             finish(t, true, "broken");
             return;
         }
-        if (++t.ticks()[0] > BREAK_TIMEOUT_TICKS) {
+        t.ticks()[0]++;
+        if (System.currentTimeMillis() - t.startedMs() > BREAK_TIMEOUT_MS) {
             finish(t, false, "gave up after 30 s: " + id + " may need a better tool");
             return;
         }
@@ -383,7 +388,7 @@ final class ActionControl {
                 continue;
             }
             String item = BuiltInRegistries.ITEM.getKey(p.getMainHandItem().getItem()).toString();
-            look(p, hit);
+            lookAndTell(mc, p, hit);
             InteractionResult r = mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, ground, false));
             if (r.shouldSwing()) {
                 p.swing(InteractionHand.MAIN_HAND);
@@ -542,6 +547,12 @@ final class ActionControl {
         double horiz = Math.sqrt(d.x * d.x + d.z * d.z);
         p.setYRot((float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0));
         p.setXRot((float) -Math.toDegrees(Math.atan2(d.y, horiz)));
+    }
+
+    /** The server learns of a turn only on the next tick, but a machine or furnace is placed facing the player. */
+    private static void lookAndTell(Minecraft mc, LocalPlayer p, Vec3 target) {
+        look(p, target);
+        mc.getConnection().send(new ServerboundMovePlayerPacket.Rot(p.getYRot(), p.getXRot(), p.onGround()));
     }
 
     private static Direction face(String name) {

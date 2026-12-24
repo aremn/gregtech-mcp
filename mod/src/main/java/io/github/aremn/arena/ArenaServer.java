@@ -233,7 +233,8 @@ final class ArenaServer {
                     JsonObject seen = onClient(() -> {
                         JsonObject s = new JsonObject();
                         var mc = Minecraft.getInstance();
-                        if (mc.screen != null) {
+                        // The orchestrator may pause the game meanwhile.
+                        if (mc.screen != null && !(mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen)) {
                             s.addProperty("screen", mc.screen.getClass().getSimpleName());
                             mc.player.closeContainer();
                             mc.setScreen(null);
@@ -604,6 +605,7 @@ final class ArenaServer {
             int code = 200;
             try {
                 body = post ? readBody(exchange) : readQuery(exchange);
+                body.entrySet().removeIf(e -> e.getValue().isJsonNull());  // null is the same as not given
                 try {
                     result = handler.handle(body);
                 } catch (java.util.concurrent.ExecutionException e) {

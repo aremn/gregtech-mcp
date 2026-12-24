@@ -47,6 +47,7 @@ final class Movement {
         int settling = -1;  // -1: keys held; otherwise ticks spent sneaking until the body stands still
         int stillTicks;
         String stopped;
+        boolean interrupted;
 
         Hold(List<KeyMapping> keys, int ticks, Vec3 start, boolean risky, boolean sneak, int forward, int strafe) {
             this.keys = keys;
@@ -160,22 +161,26 @@ final class Movement {
                 }
             }
         }
-        if (p.onGround()) {
-            int drop = 0;
-            while (drop <= 4 && level.getBlockState(ahead.below(drop + 1)).getCollisionShape(level, ahead.below(drop + 1)).isEmpty()
-                    && level.getFluidState(ahead.below(drop + 1)).isEmpty()) {
-                drop++;
-            }
-            BlockPos bottom = ahead.below(drop + 1);
-            if (level.getFluidState(bottom).is(net.minecraft.tags.FluidTags.LAVA)) {  // lava is no floor
-                return "lava " + (drop + 1) + " blocks below the way at " + bottom.getX() + " " + bottom.getY() + " "
-                        + bottom.getZ();
-            }
-            if (drop > 3) {
-                return "a drop of more than 3 blocks ahead at " + ahead.getX() + " " + ahead.getZ();
-            }
+        if (!p.onGround()) {
+            return null;
         }
-        return null;
+        // At an edge the body's middle is already over a hole that is one block wide, and `next` is behind it.
+        String near = deadlyFall(level, BlockPos.containing(pos.add(dir.scale(LOOK_AHEAD / 3))));
+        return near != null ? near : deadlyFall(level, ahead);
+    }
+
+    private static String deadlyFall(Level level, BlockPos from) {
+        int drop = 0;
+        while (drop <= 4 && level.getBlockState(from.below(drop + 1)).getCollisionShape(level, from.below(drop + 1)).isEmpty()
+                && level.getFluidState(from.below(drop + 1)).isEmpty()) {
+            drop++;
+        }
+        BlockPos bottom = from.below(drop + 1);
+        if (level.getFluidState(bottom).is(net.minecraft.tags.FluidTags.LAVA)) {  // lava is no floor
+            return "lava " + (drop + 1) + " blocks below the way at " + bottom.getX() + " " + bottom.getY() + " "
+                    + bottom.getZ();
+        }
+        return drop > 3 ? "a drop of more than 3 blocks ahead at " + from.getX() + " " + from.getZ() : null;
     }
 
     /** Part of the body's footprint is over a drop of more than a block: what a player sees looking down. */
@@ -342,12 +347,20 @@ final class Movement {
             return;
         }
         if (h.settling >= 0) {
+            if (mc.isPaused()) {
+                return;  // the body has not come to rest, it is frozen
+            }
             mc.options.keyShift.setDown(true);  // the game polls the keys every tick
             Vec3 v = p.getDeltaMovement();
             h.stillTicks = Math.hypot(v.x, v.z) < 0.01 ? h.stillTicks + 1 : 0;
             if (h.stillTicks >= 3 || ++h.settling > SETTLE_MAX_TICKS) {
                 finish(mc, h, p);
             }
+            return;
+        }
+        if (mc.screen != null) {  // a pause too: the keys no longer reach the game
+            h.interrupted = true;
+            settle(mc, h);
             return;
         }
         h.stopped = danger(mc, p, h);
@@ -371,7 +384,10 @@ final class Movement {
         mc.options.keyShift.setDown(false);
         holding = null;
         JsonObject o = new JsonObject();
-        o.addProperty("ok", h.stopped == null);
+        o.addProperty("ok", h.stopped == null && !h.interrupted);
+        if (h.interrupted) {
+            o.addProperty("result", "interrupted (screen opened or game paused)");
+        }
         if (h.stopped != null) {
             o.addProperty("result", "stopped: " + h.stopped + "; move again with risky=True if you mean to go there");
         }

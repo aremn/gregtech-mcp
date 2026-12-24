@@ -174,6 +174,13 @@ final class BaritoneBridge {
         if (!initialised) {
             return;
         }
+        if (net.minecraft.client.Minecraft.getInstance().isPaused()) {
+            // Nothing can move now: every clock starts again when the game goes on.
+            runAwaySince = 0;
+            unreachableSince = 0;
+            lastMoveMs = System.currentTimeMillis();
+            return;
+        }
         IBaritone b = BaritoneAPI.getProvider().getPrimaryBaritone();
         Goal goal = b.getPathingBehavior().getGoal();
         boolean mining = b.getMineProcess().isActive();
@@ -209,7 +216,7 @@ final class BaritoneBridge {
         var mc = net.minecraft.client.Minecraft.getInstance();
         var p = mc.player;
         long now = System.currentTimeMillis();
-        boolean going = !mining || goal == null || p == null || mc.isPaused() || b.getPathingBehavior().isPathing()
+        boolean going = !mining || goal == null || p == null || b.getPathingBehavior().isPathing()
                 || (mc.gameMode != null && mc.gameMode.isDestroying());
         if (going || unreachablePos == null || unreachableSince == 0
                 || Math.hypot(p.getX() - unreachablePos.x, p.getZ() - unreachablePos.z) > 1.0
