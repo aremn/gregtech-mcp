@@ -103,8 +103,7 @@ final class ScreenControl {
         JsonArray slots = new JsonArray();
         JsonArray yours = new JsonArray();
         int yoursEmpty = 0;
-        java.util.Set<Integer> phantom = net.minecraftforge.fml.ModList.get().isLoaded("ldlib") && ModularScreens.is(mc.screen)
-                ? ModularScreens.phantomSlots(mc.screen) : java.util.Set.of();
+        java.util.Set<Integer> phantom = phantomSlots(mc);
         String lastOwner = null;
         int emptyFrom = -1, emptyTo = -1;  // a run of empty slots of one owner, shown as one line
         for (Slot slot : menu.slots) {
@@ -173,12 +172,14 @@ final class ScreenControl {
         if (slots.size() < 2) {
             throw new IllegalArgumentException("give at least two slots (for one, use click_slot)");
         }
-        int type = oneEach ? 1 : 0;
-        mc.gameMode.handleInventoryMouseClick(menu.containerId, -999, AbstractContainerMenu.getQuickcraftMask(0, type), ClickType.QUICK_CRAFT, p);
-        for (int s : slots) {
+        for (int s : slots) {  // before the drag starts: an unfinished one would swallow the next click
             if (s < 0 || s >= menu.slots.size()) {
                 throw new IllegalArgumentException("slot out of range 0-" + (menu.slots.size() - 1));
             }
+        }
+        int type = oneEach ? 1 : 0;
+        mc.gameMode.handleInventoryMouseClick(menu.containerId, -999, AbstractContainerMenu.getQuickcraftMask(0, type), ClickType.QUICK_CRAFT, p);
+        for (int s : slots) {
             mc.gameMode.handleInventoryMouseClick(menu.containerId, s, AbstractContainerMenu.getQuickcraftMask(1, type), ClickType.QUICK_CRAFT, p);
         }
         mc.gameMode.handleInventoryMouseClick(menu.containerId, -999, AbstractContainerMenu.getQuickcraftMask(2, type), ClickType.QUICK_CRAFT, p);
@@ -196,6 +197,11 @@ final class ScreenControl {
         }
         o.add("slots", now);
         return o;
+    }
+
+    private static java.util.Set<Integer> phantomSlots(Minecraft mc) {
+        return net.minecraftforge.fml.ModList.get().isLoaded("ldlib") && ModularScreens.is(mc.screen)
+                ? ModularScreens.phantomSlots(mc.screen) : java.util.Set.of();
     }
 
     static JsonObject click(int slot, int button, String mode) {
@@ -250,9 +256,11 @@ final class ScreenControl {
         };
         boolean all = item == null || item.isBlank() || item.equals("*");
         JsonArray slots = new JsonArray();
+        // A shift-click on a ghost slot moves nothing and clears it (a machine's circuit, a filter).
+        java.util.Set<Integer> phantom = phantomSlots(mc);
         for (net.minecraft.world.inventory.Slot slot : menu.slots) {
             boolean playerSlot = slot.container == p.getInventory();
-            if (playerSlot != in || !slot.hasItem()) {
+            if (playerSlot != in || !slot.hasItem() || phantom.contains(slot.index)) {
                 continue;
             }
             if (in && !includeHotbar && slot.getContainerSlot() < 9) {

@@ -134,11 +134,14 @@ final class Surroundings {
         return best;
     }
 
-    /** Line of sight from the eye to the block's centre reaches this block first. */
+    /** Line of sight from the eye to the middle of the block's shape reaches this block first. */
     private static boolean seen(Minecraft mc, LocalPlayer p, Vec3 eye, BlockPos pos) {
-        Vec3 target = Vec3.atCenterOf(pos);
-        // Water and lava are seen at their surface: the ray must be able to stop on fluids for them.
         BlockState state = mc.level.getBlockState(pos);
+        // Low blocks (surface rocks, carpets, young crops) lie below the centre of their cell.
+        var shape = state.getShape(mc.level, pos);
+        Vec3 target = shape.isEmpty() ? Vec3.atCenterOf(pos)
+                : shape.bounds().getCenter().add(pos.getX(), pos.getY(), pos.getZ());
+        // Water and lava are seen at their surface: the ray must be able to stop on fluids for them.
         boolean fluid = !state.getFluidState().isEmpty();
         // Plants (sugar cane, flowers, saplings, crops) have no collision, so the visual ray went through them and
         // they were never listed; for them the ray stops on their outline, as the eye does.

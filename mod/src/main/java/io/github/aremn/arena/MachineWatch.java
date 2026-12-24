@@ -78,20 +78,21 @@ final class MachineWatch {
         }
         // A cable that burned is fire or air now; one whose insulation melted is a bare wire (no event for either).
         for (var e : CABLES.entrySet()) {
-            if (cables.containsKey(e.getKey())) {
+            BlockPos at = BlockPos.of(e.getKey());
+            String wire = cables.get(e.getKey());  // a bare wire is a CableBlockEntity too
+            if (wire != null) {
+                if (e.getValue().endsWith("_cable") && wire.endsWith("_wire")) {
+                    add("CABLE INSULATION MELTED: " + e.getValue() + " at " + where(at) + " is a bare wire now (overheated)");
+                }
                 continue;
             }
-            BlockPos at = BlockPos.of(e.getKey());
             if (!mc.level.isLoaded(at)) {
                 continue;
             }
             var now = mc.level.getBlockState(at);
-            String nowId = BuiltInRegistries.BLOCK.getKey(now.getBlock()).toString();
             // Air alone is also a cable the player broke: only a cable that was hot counts as burned then.
             if (now.is(net.minecraft.tags.BlockTags.FIRE) || (now.isAir() && HEAT.getOrDefault(e.getKey(), 293) >= 1000)) {
                 add("CABLE BURNED: " + e.getValue() + " at " + where(at) + " (too much current or voltage for it)");
-            } else if (nowId.startsWith("gtceu:") && nowId.contains("wire")) {
-                add("CABLE INSULATION MELTED: " + e.getValue() + " at " + where(at) + " is a bare wire now (overheated)");
             }
         }
         CABLES.clear();

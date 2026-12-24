@@ -52,8 +52,15 @@ final class RefereeLedger {
         last.addProperty("count", last.get("count").getAsInt() - count);
     }
 
+    /** On the server thread, between two ticks: `takeBack` may still correct an event of the current one. */
+    static JsonObject read(long since) throws Exception {
+        var server = net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+        return server == null ? since(since)
+                : server.submit(() -> since(since)).get(10, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
     /** Events after `since`, oldest first, at most MAX_PER_READ; `seq` is the newest the Player's world has made. */
-    static synchronized JsonObject since(long since) {
+    private static synchronized JsonObject since(long since) {
         JsonArray out = new JsonArray();
         for (JsonObject e : EVENTS) {
             if (e.get("seq").getAsLong() > since) {

@@ -15,6 +15,7 @@ import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import java.io.DataInputStream;
@@ -42,15 +43,14 @@ final class SurfaceMap {
     private static final Map<String, it.unimi.dsi.fastutil.longs.LongOpenHashSet> DONE_CHUNKS = new HashMap<>();
     private static String worldName;
     private static long tick;
-    private static boolean dirty;
+    private static volatile boolean dirty;
 
     private static long key(int a, int b) {
         return ((long) a << 32) | (b & 0xffffffffL);
     }
 
-    private static Path file() {
-        var server = Minecraft.getInstance().getSingleplayerServer();
-        return server == null ? null : server.getWorldPath(LevelResource.ROOT).resolve("arena_surface_map.bin");
+    private static Path file(net.minecraft.server.MinecraftServer server) {
+        return server.getWorldPath(LevelResource.ROOT).resolve("arena_surface_map.bin");
     }
 
     private static synchronized void ensureWorld() {
@@ -65,8 +65,8 @@ final class SurfaceMap {
         worldName = name;
         CELLS.clear();
         DONE_CHUNKS.clear();
-        Path f = file();
-        if (f == null || !Files.exists(f)) {
+        Path f = file(server);
+        if (!Files.exists(f)) {
             return;
         }
         try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(f)))) {
@@ -84,11 +84,11 @@ final class SurfaceMap {
         }
     }
 
-    private static synchronized void save() {
-        Path f = file();
-        if (f == null) {
-            return;
+    private static synchronized void save(net.minecraft.server.MinecraftServer server) {
+        if (!server.getWorldData().getLevelName().equals(worldName)) {
+            return;  // nothing was recorded in this world yet, the cells are those of the last one
         }
+        Path f = file(server);
         try (DataOutputStream out = new DataOutputStream(new java.io.BufferedOutputStream(
                 Files.newOutputStream(f.resolveSibling("arena_surface_map.bin.tmp"))))) {
             out.writeInt(CELLS.size());
@@ -112,7 +112,16 @@ final class SurfaceMap {
         }
     }
 
-    /** Twice a second: record up to 16 newly loaded chunks around the player; save every 5 minutes. */
+    /** The game saves its world every 5 minutes and when it is left; the map is saved with it. */
+    @SubscribeEvent
+    public static void onWorldSave(LevelEvent.Save event) {
+        if (dirty && event.getLevel() instanceof net.minecraft.server.level.ServerLevel level
+                && level.dimension() == net.minecraft.world.level.Level.OVERWORLD) {
+            save(level.getServer());
+        }
+    }
+
+    /** Twice a second: record up to 16 newly loaded chunks around the player. */
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         Minecraft mc = Minecraft.getInstance();
@@ -146,9 +155,6 @@ final class SurfaceMap {
         }
         if (recorded > 0) {
             dirty = true;
-        }
-        if (dirty && (tick - 1) % 6000 == 0) {  // tick was already advanced past the multiple of 10
-            save();
         }
     }
 
