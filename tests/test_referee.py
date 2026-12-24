@@ -23,6 +23,7 @@ class Game:
         self.boot = "boot-A"
         self.events: list[dict] = []
         self.dropped = 0
+        self.commands: list[str] = []
         self.lock = threading.Lock()
 
     def add(self, *events):
@@ -36,7 +37,7 @@ class Game:
 
     def snapshot(self):
         return {"ok": True, "inWorld": True, "world": self.world, "difficulty": "peaceful", "allowCommands": False,
-                "keepInventory": True, "gameTime": 1000, "paused": False, "commands": [], "teleports": [],
+                "keepInventory": True, "gameTime": 1000, "paused": False, "commands": list(self.commands), "teleports": [],
                 "players": [{"name": "Claude", "gameMode": "survival", "dimension": "minecraft:overworld",
                              "x": 0, "y": 64, "z": 0, "deaths": 0,
                              "inventory": [{"id": "minecraft:stone_pickaxe", "count": 1}],
@@ -157,6 +158,48 @@ class RefereeWithLedger(unittest.TestCase):
             self.assertIn("M0", state["milestones_shadow"])
             self.assertGreaterEqual(state["growth_events"], 4)
             self.assertEqual(ref.verify(run_dir / "protocol.jsonl"), (True, "ok"))
+
+
+    def test_a_command_after_a_client_restart_is_a_violation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run_dir = Path(tmp)
+            run = {"id": "test", "commit": "x", "dirty": False, "category": "scratch", "world": "arena-test",
+                   "seed": "", "difficulty": "peaceful", "budget_min": 60, "model": "m", "rules": "pack"}
+            (run_dir / "run.json").write_text(json.dumps(run), encoding="utf-8")
+            game = Game("arena-test")
+            server = serve(game)
+            self.addCleanup(server.server_close)
+            self.addCleanup(server.shutdown)
+            t = self.start(run_dir, server.server_address[1])
+
+            def violations():
+                if not (run_dir / "protocol.jsonl").exists():
+                    return []
+                return [e["data"]["detail"] for e in entries(run_dir) if e["type"] == "violation"]
+
+            game.commands = ["Claude: /time set day"]
+            self.assertTrue(wait_for(lambda: len(violations()) == 1))
+            game.commands = ["Claude: /give"]  # a new client with a list of its own
+            self.assertTrue(wait_for(lambda: len(violations()) == 2))
+            (run_dir / "referee.stop").touch()
+            t.join(10)
+            self.assertEqual(violations(), ["command executed: Claude: /time set day",
+                                            "command executed: Claude: /give"])
+
+
+class Verify(unittest.TestCase):
+    def test_edited_and_cut_protocols(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "protocol.jsonl"
+            protocol = ref.Protocol(path)
+            for kind in ("run_start", "quest", "run_end"):
+                protocol.write(kind, id="a")
+            whole = path.read_text(encoding="utf-8")
+            self.assertEqual(ref.verify(path), (True, "ok"))
+            path.write_text(whole.replace('"quest"', '"death"'), encoding="utf-8")
+            self.assertFalse(ref.verify(path)[0])
+            path.write_text("\n".join(whole.splitlines()[:-1]), encoding="utf-8")
+            self.assertIn("no run_end", ref.verify(path)[1])
 
 
 class RulesetSwap(unittest.TestCase):

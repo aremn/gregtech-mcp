@@ -264,7 +264,7 @@ hour, the tier frontier. It computes both milestone rulesets: v1 (`referee/miles
 one `milestone_shadow`, and a session that changes the ruleset swaps them so nothing is awarded twice.
 
 Its protocol, `protocol.jsonl`, has one JSON line per event, each carrying the SHA-256 of the previous line
-(`arena verify <protocol.jsonl>` checks the chain): `run_start`, `session_start` (a `--resume`d run; both with the
+(`arena verify <protocol.jsonl>` checks the chain and says if the end is missing): `run_start`, `session_start` (a `--resume`d run; both with the
 milestone ruleset), `milestone`, `milestone_shadow`, `quest`, `new_item`, `machine_first_run`, `recipe_first`,
 `produced_first`, `production` (per heartbeat: recipes and minutes per tier, for generators and by hand, per machine
 type), `ledger_gap` (buffer overflow, a restarted client, or machines running with no finished recipe arriving: the

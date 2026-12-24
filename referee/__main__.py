@@ -3,8 +3,8 @@
     python -m referee --run-dir <run> --port 25590
 
 Independent from the orchestrator and invisible to the Player. Every protocol line carries
-the SHA-256 of the previous line, so the protocol cannot be edited after the fact without
-breaking the chain. Stops when <run>/referee.stop appears.
+the SHA-256 of the previous line, so an edited or missing line breaks the chain. The chain has no
+secret: it does not catch someone who also rewrites every later hash. Stops when <run>/referee.stop appears.
 
 Two sources, both read-only: a snapshot of the server state (/referee/snapshot: rules, inventory, quests, machines
 running near the player) and the production ledger (/referee/ledger: every recipe a GregTech machine finished, every
@@ -67,8 +67,8 @@ class Protocol:
 
 
 def verify(path: Path) -> tuple[bool, str]:
-    """Checks the hash chain of a protocol file."""
-    prev = "0" * 64
+    """Checks the hash chain of a protocol file. A file cut at the end has a valid chain, but no run_end."""
+    prev, kind = "0" * 64, None
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         entry = json.loads(line)
         claimed = entry.pop("hash")
@@ -76,8 +76,8 @@ def verify(path: Path) -> tuple[bool, str]:
             return False, f"line {n}: broken link"
         if hashlib.sha256(json.dumps(entry, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest() != claimed:
             return False, f"line {n}: content does not match its hash"
-        prev = claimed
-    return True, "ok"
+        prev, kind = claimed, entry["type"]
+    return True, "ok" if kind == "run_end" else "ok, but there is no run_end: the run crashed or the end was cut"
 
 
 def snapshot(port: int) -> dict | None:
@@ -146,7 +146,6 @@ def main():
     items_seen = set(state["items_seen"])
     machines_seen = set(state["machines_seen"])
     quests_done = set(state["quests_done"])
-    commands_seen = 0
     deaths_seen = state.get("deaths", 0)
     reachable = None
     misses = 0
@@ -291,9 +290,8 @@ def main():
                 problems.append(f"teleport under strict rules: {entry['detail']}")
             else:
                 protocol.write(entry["type"], detail=entry["detail"], game_time=snap["gameTime"])
-        for cmd in snap["commands"][commands_seen:]:
-            problems.append(f"command executed: {cmd}")
-        commands_seen = len(snap["commands"])
+        # The whole list each time: it starts again with every client, and a known violation is not written twice.
+        problems += [f"command executed: {cmd}" for cmd in snap["commands"]]
 
         player = next((p for p in snap["players"] if p["name"] == args.player), None)
         player_missing = player_missing + 1 if player is None else 0
