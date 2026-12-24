@@ -11,6 +11,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from arena import judge
+from arena.run import Run
 from arena.stall import BACKSTOP_S, Stall
 
 MIN = 60
@@ -33,6 +34,18 @@ class Window(unittest.TestCase):
         self.assertTrue(s.observe(6, 250 * MIN))
         self.assertFalse(s.due(500 * MIN))
         self.assertTrue(s.due(550 * MIN))
+
+    def test_a_half_written_state_is_not_growth(self):
+        run = Run.__new__(Run)
+        run.opts = SimpleNamespace(stall_on="production")
+        with tempfile.TemporaryDirectory() as folder:
+            run.paths = SimpleNamespace(root=Path(folder))
+            state = Path(folder) / "referee_state.json"
+            self.assertEqual(run.progress_count(), 0)
+            state.write_text('{"growth_events": 42}', encoding="utf-8")
+            self.assertEqual(run.progress_count(), 42)
+            state.write_text('{"growth_ev', encoding="utf-8")
+            self.assertEqual(run.progress_count(), 42)
 
     def test_verdicts(self):
         s = Stall(300 * MIN, judge=True, count=0, now_active=0)

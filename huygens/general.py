@@ -76,8 +76,7 @@ def commit(message: str) -> str:
         return "not committed (test folder)"
     files = [str(KB_DIR / "huygens.json"), str(KB_DIR / READABLE)]
     subprocess.run(["git", "add", *files], cwd=ROOT, capture_output=True)
-    res = subprocess.run(["git", "commit", "-m", message, "-m", "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
-                          "--", *files], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    res = subprocess.run(["git", "commit", "-m", message, "--", *files], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     out = (res.stdout + res.stderr).strip()
     if res.returncode == 0:
         return out.splitlines()[0] if out else "committed"

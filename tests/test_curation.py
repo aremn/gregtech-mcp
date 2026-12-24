@@ -1,0 +1,103 @@
+"""The curator's bookkeeping (huygens/curator_mcp.py, review.py, evidence.py): merges can be undone, counts are added
+once, and every tool call has a reference of its own."""
+
+import asyncio
+import importlib.util
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from huygens import review
+from huygens.evidence import Evidence
+from huygens.store import Memory
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def fact(id, text="text", status="observed", confirm=1, **more):
+    evidence = [{"where": "old-run#1", "seen": f"seen {id}", "by": "player", "says": "for"}]
+    return {"id": id, "topic": "steam", "text": text, "status": status, "evidence": evidence, "confirm": confirm,
+            "contradict": 0, "created": "old-run#1", "updated": "old-run#1", **more}
+
+
+def skill(id, uses, ok, **more):
+    return {"id": id, "name": "boil", "when": "w", "steps": ["quests"], "expect": "e", "pitfalls": "", "status": "proven",
+            "uses": uses, "ok": ok, "failures": [], "created": "c", "updated": "u", **more}
+
+
+class Curation(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        self.kb, self.run = Memory(root / "kb"), Memory(root / "new-run" / "memory")
+        promote = root / "promote.json"
+        promote.write_text("[]", encoding="utf-8")
+        env = {"HUYGENS_MODE": "promote", "HUYGENS_MEMORY_DIR": str(root / "kb"), "HUYGENS_WHERE": "curator",
+               "HUYGENS_SOURCE_DIR": str(root / "new-run" / "memory"), "HUYGENS_PROMOTE_FILE": str(promote)}
+        old = {k: os.environ.get(k) for k in env}
+        os.environ.update(env)
+        try:
+            spec = importlib.util.spec_from_file_location("curator_under_test", ROOT / "huygens" / "curator_mcp.py")
+            self.curator = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(self.curator)
+        finally:
+            for k, v in old.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+    def fill(self, memory, facts=(), skills=()):
+        memory.data["facts"], memory.data["skills"] = list(facts), list(skills)
+        memory.save()
+
+    def test_undoing_a_merge_restores_a_fact_that_was_itself_merged(self):
+        before = {"facts": [fact("F10", merged=["F1", "F2"]), fact("F11")]}
+        self.fill(self.kb, json.loads(json.dumps(before["facts"])))
+        self.curator._merge(self.kb, ["F10", "F11"], "both")
+        (change,) = review.changes(before, self.kb.data)
+        review.revert(self.kb, before, change)
+        self.assertEqual({f["id"] for f in self.kb.data["facts"]}, {"F10", "F11"})
+
+    def test_a_merged_fact_is_audited_when_its_status_changes(self):
+        before = {"facts": [fact("F10", merged=["F1", "F2"])]}
+        after = {"facts": [fact("F10", merged=["F1", "F2"], status="refuted")]}
+        self.assertEqual([c["kind"] for c in review.changes(before, after)], ["refuted"])
+
+    def test_a_run_adds_only_its_own_confirmations(self):
+        self.fill(self.kb, [fact("F7", confirm=10)])
+        copy = fact("F1", confirm=11, kb="F7")
+        copy["evidence"].append({"where": "new-run#3", "seen": "again", "by": "player", "says": "for"})
+        self.fill(self.run, [copy])
+        self.assertTrue(asyncio.run(self.curator.promote_fact("F1", into="F7"))["ok"])
+        (general,) = Memory(self.kb.folder).data["facts"]
+        self.assertEqual(general["confirm"], 11)
+        self.assertEqual([e["where"] for e in general["evidence"]], ["old-run#1", "new-run#3"])
+
+    def test_uses_of_a_skill_are_added_once(self):
+        self.fill(self.kb, skills=[skill("S1", 5, 5)])
+        self.fill(self.run, skills=[skill("S2", 3, 2)])
+        for _ in range(2):
+            self.assertTrue(asyncio.run(self.curator.promote_skill("S2", into="S1"))["ok"])
+        (general,) = Memory(self.kb.folder).data["skills"]
+        self.assertEqual((general["uses"], general["ok"]), (8, 7))
+
+    def test_an_unknown_topic_is_refused(self):
+        self.fill(self.run, [fact("F1")])
+        self.assertFalse(asyncio.run(self.curator.promote_fact("F1", topic="metallurgy"))["ok"])
+        self.assertEqual(Memory(self.kb.folder).data["facts"], [])
+
+    def test_a_retried_episode_keeps_references_unique(self):
+        episodes = self.run.folder.parent / "episodes"
+        episodes.mkdir(parents=True)
+        for name in ("ep-005-140000", "ep-005-150000"):
+            use = {"type": "tool_use", "id": "t1", "name": "mcp__arena__inspect", "input": {"at": name}}
+            result = {"type": "tool_result", "tool_use_id": "t1", "content": name}
+            lines = [{"type": "assistant", "message": {"content": [use]}}, {"type": "user", "message": {"content": [result]}}]
+            (episodes / f"{name}.jsonl").write_text("\n".join(map(json.dumps, lines)), encoding="utf-8")
+        found = Evidence([episodes.parent])
+        self.assertEqual([c.ref for c in found.calls], ["new-run#5.1", "new-run#5.2"])
+
+
+if __name__ == "__main__":
+    unittest.main()

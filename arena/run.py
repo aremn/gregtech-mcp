@@ -109,6 +109,8 @@ RULES_NOTE = {
 
 
 class Run:
+    _referee_state: dict = {"milestones": {}, "progress_events": 0}  # the last one read
+
     def __init__(self, cfg: Config, opts):
         self.cfg = cfg
         self.opts = opts
@@ -369,9 +371,10 @@ class Run:
     def referee_state(self) -> dict:
         path = self.paths.root / "referee_state.json"
         try:
-            return json.loads(path.read_text(encoding="utf-8"))
+            self._referee_state = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
-            return {"milestones": {}, "progress_events": 0}
+            pass  # not there yet, or the Referee is writing it: counts that drop to 0 would look like growth
+        return self._referee_state
 
     def write_status(self, episode: int, active_s: float, wrap_up: bool = False):
         ref = self.referee_state()
@@ -1015,10 +1018,12 @@ def close_crashed(cfg: Config, run_id: str):
     if not status_file.exists():
         raise SystemExit(f"no status.json in {root}: nothing to close")
     alive = subprocess.run(["powershell", "-NoProfile", "-Command",
-                            "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'python*' -and $_.CommandLine -like "
-                            "'*arena run*--id " + run_id + "*' } | Select-Object -ExpandProperty ProcessId"],
+                            "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'python*' -and $_.CommandLine -match "
+                            "'arena run.*--id " + re.escape(run_id) + "(\\s|$)' } | Select-Object -ExpandProperty ProcessId"],
                            capture_output=True, text=True, timeout=60,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
+    # `arena run --resume` closes its own run: the match is this process, and the launcher of a virtual environment.
+    alive = [pid for pid in alive if int(pid) not in (os.getpid(), os.getppid())]
     if alive:
         raise SystemExit(f"the orchestrator of {run_id} is running (pid {', '.join(alive)}): stop it with `arena stop`")
     slot = json.loads((root / "run.json").read_text(encoding="utf-8")).get("slot", 1)

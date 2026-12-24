@@ -55,11 +55,12 @@ def _text(content) -> str:
 def load(runs: list[Path]) -> list[Call]:
     calls: list[Call] = []
     for run in runs:
+        count: dict[int, int] = {}  # an episode retried after a rate limit has two transcripts: the numbers go on
         for f in sorted((run / "episodes").glob("ep-*.jsonl")):
             m = re.match(r"ep-(\d+)", f.name)
             ep = int(m.group(1)) if m else 0
             uses: dict[str, tuple[int, str, str, str]] = {}
-            said, n = "", 0
+            said = ""
             for raw in f.read_text(encoding="utf-8", errors="replace").splitlines():
                 try:
                     event = json.loads(raw)
@@ -73,10 +74,10 @@ def load(runs: list[Path]) -> list[Call]:
                     if kind == "text" and event.get("type") == "assistant":
                         said = " ".join(str(block.get("text", "")).split())[:300]
                     elif kind == "tool_use":
-                        n += 1
+                        count[ep] = count.get(ep, 0) + 1
                         name = block.get("name", "").removeprefix("mcp__arena__")
                         args = json.dumps(block.get("input") or {}, ensure_ascii=False)
-                        uses[block["id"]] = (n, name, args, said)
+                        uses[block["id"]] = (count[ep], name, args, said)
                     elif kind == "tool_result" and block.get("tool_use_id") in uses:
                         i, name, args, before = uses.pop(block["tool_use_id"])
                         if name.startswith(NOT_EVIDENCE):

@@ -32,7 +32,7 @@ sys.path.append(str(ROOT))
 from huygens import review, scope  # noqa: E402
 from huygens.card import overview  # noqa: E402
 from huygens.evidence import Evidence, supports  # noqa: E402
-from huygens.store import Memory, Refused  # noqa: E402
+from huygens.store import TOPICS, Memory, Refused  # noqa: E402
 
 MODE = os.environ.get("HUYGENS_MODE", "sort")
 MEMORY_DIR = Path(os.environ["HUYGENS_MEMORY_DIR"])
@@ -89,6 +89,19 @@ def _check(seen: str):
     ok, why = supports(evidence(), seen)
     if not ok:
         raise Refused(f"not accepted: {why}")
+
+
+def _check_last(f: dict[str, Any]):
+    """A verified status needs a call that supports it."""
+    _check(next((e["seen"] for e in reversed(f["evidence"]) if re.search(r"#\d+\.\d+", e["seen"])), ""))
+
+
+def _topic(topic: str) -> str:
+    """The memory shows only known topics: a fact under another one would never be seen again."""
+    topic = topic.strip().lower()
+    if topic and topic not in TOPICS:
+        raise Refused(f"topic must be one of: {', '.join(TOPICS)}")
+    return topic
 
 
 def _promote_queue() -> list[dict[str, Any]]:
@@ -252,12 +265,12 @@ def _merge(m: Memory, ids: list[str], text: str, topic: str = "") -> dict[str, A
         status = "disputed"
     for f in old:
         m.data["facts"].remove(f)
-    merged = {"id": m._next_id("F"), "topic": topic or old[0]["topic"], "text": " ".join(text.split())[:280],
+    merged = {"id": m._next_id("F"), "topic": _topic(topic) or old[0]["topic"], "text": " ".join(text.split())[:280],
               "status": status, "evidence": [e for f in old for e in f["evidence"]][-10:],
               "confirm": sum(f["confirm"] for f in old), "contradict": sum(f["contradict"] for f in old),
               "created": min(f["created"] for f in old), "updated": WHERE,
-              # every original fact behind it, through merges of merges: the audit sees them all and can restore them
-              "merged": [m for f in old for m in (f.get("merged") or [f["id"]])]}
+              # every fact behind it, through merges of merges: the audit sees them all and can restore them
+              "merged": [i for f in old for i in (f["id"], *f.get("merged", []))]}
     kb = [f["kb"] for f in old if f.get("kb")]
     if kb:
         merged["kb"] = kb[0]
@@ -335,12 +348,18 @@ async def promote_fact(run_id: str, into: str = "", text: str = "", topic: str =
             raise Refused(f"not accepted: {scope.RULE}. Reword it to the game fact alone, or skip it")
         if into:
             g = m.fact(into)
-            g["evidence"] = (g["evidence"] + f["evidence"])[-10:]
-            g["confirm"] += f["confirm"]
-            g["contradict"] += f["contradict"]
+            seen, confirm, contradict = f["evidence"], f["confirm"], f["contradict"]
+            if f.get("kb") == g["id"]:  # the run's copy of g: its counts already hold those of g
+                seen = [e for e in seen if e["where"].split("#")[0] == src.folder.parent.name]
+                confirm = sum(e.get("says") == "for" for e in seen)
+                contradict = sum(e.get("says") == "against" for e in seen)
+            g["evidence"] = (g["evidence"] + seen)[-10:]
+            g["confirm"] += confirm
+            g["contradict"] += contradict
             if text:
                 g["text"] = " ".join(text.split())[:280]
             if f["status"] == "verified" and g["status"] in ("hypothesis", "observed"):
+                _check_last(f)
                 g["status"] = "verified"
             if f["status"] in ("refuted", "disputed") and g["status"] != "refuted":
                 g["status"] = "disputed"
@@ -349,12 +368,12 @@ async def promote_fact(run_id: str, into: str = "", text: str = "", topic: str =
             gid = g["id"]
         else:
             if f["status"] == "verified":
-                _check(next((e["seen"] for e in reversed(f["evidence"]) if re.search(r"#\d+\.\d+", e["seen"])), ""))
+                _check_last(f)
             new = {**{k: f[k] for k in ("topic", "status", "evidence", "confirm", "contradict")},
                    "id": m._next_id("F"), "text": " ".join((text or f["text"]).split())[:280],
                    "created": WHERE, "updated": WHERE}
             if topic:
-                new["topic"] = topic
+                new["topic"] = _topic(topic)
             review.mark_reviewed(new)
             m.data["facts"].append(new)
             gid = new["id"]
@@ -380,7 +399,8 @@ async def promote_skill(run_id: str, into: str = "") -> dict[str, Any]:
         if into:
             g = m.skill(into)
             g.update(body)
-            g["uses"], g["ok"] = g["uses"] + s["uses"], g["ok"] + s["ok"]
+            uses, ok = s.get("counted", [0, 0])  # a session that continues a run brings its promoted skills along
+            g["uses"], g["ok"] = g["uses"] + s["uses"] - uses, g["ok"] + s["ok"] - ok
             g["updated"] = WHERE
             gid = g["id"]
         else:
@@ -388,7 +408,7 @@ async def promote_skill(run_id: str, into: str = "") -> dict[str, Any]:
             g.update({"status": s["status"], "uses": s["uses"], "ok": s["ok"]})
             gid = g["id"]
         m.save()
-        s["kb"] = gid
+        s["kb"], s["counted"] = gid, [s["uses"], s["ok"]]
         src.save()
         _promote_done(run_id, f"into {gid}")
         return _ok(general=gid)

@@ -200,7 +200,7 @@ def candidates(run: Memory) -> list[dict[str, Any]]:
             out.append({"id": f["id"], "kind": "fact", "status": f["status"], "text": f["text"], "kb": f.get("kb"),
                         "why": why, **_scope(f["text"])})
     for s in run.data["skills"]:
-        if s["status"] == "proven" and (not s.get("kb") or s.get("uses")):
+        if s["status"] == "proven" and (not s.get("kb") or s["uses"] > s.get("counted", [0, 0])[0]):
             text = " ".join([s["name"], s["when"], *s["steps"], s.get("expect", "")])
             out.append({"id": s["id"], "kind": "skill", "status": s["status"], "text": s["name"], "kb": s.get("kb"),
                         "why": f"proven (used {s['uses']}, ok {s['ok']})", **_scope(text)})

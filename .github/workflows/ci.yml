@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Without the published runs, which take 400 MB.
+          filter: blob:none
+          sparse-checkout: |
+            arena
+            docs
+            huygens
+            knowledge
+            mcp
+            player
+            referee
+            tests
+            tools
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run --no-project --python 3.13 --with "mcp>=2" --with httpx --with pytest python -m pytest -q tests

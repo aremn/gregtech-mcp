@@ -320,7 +320,8 @@ final class ModularScreens {
         screen.mouseClicked(b.x(), b.y(), 0);
         screen.mouseReleased(b.x(), b.y(), 0);
         screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_END, 0, 0);
-        for (int i = 0; i < tf.getCurrentString().length() + 2; i++) {
+        int clears = tf.getCurrentString().length() + 2;  // counted once: every backspace makes the text shorter
+        for (int i = 0; i < clears; i++) {
             screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE, 0, 0);
         }
         for (char c : text.toCharArray()) {

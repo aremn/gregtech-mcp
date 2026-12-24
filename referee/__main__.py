@@ -344,7 +344,8 @@ def main():
                 if m["id"] not in v1_book() and check(m, player):
                     award("v1", m["id"], m["name"], snap["gameTime"])
             # A second guard on the ledger's hook: machines keep running and no recipe ever finishes.
-            if player.get("machinesWorking"):
+            # A paused game finishes no recipe either, so a pause starts the wait again.
+            if player.get("machinesWorking") and not snap["paused"]:
                 working_since = working_since or time.monotonic()
                 silent = min(time.monotonic() - working_since, time.monotonic() - last_recipe)
                 if silent > LEDGER_SILENT_S and not state["ledger"].get("silent_reported"):

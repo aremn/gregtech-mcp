@@ -172,7 +172,8 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
                 return
             time.sleep(3)
 
-    threading.Thread(target=watchdog, daemon=True).start()
+    watching = threading.Thread(target=watchdog, daemon=True)
+    watching.start()
 
     try:
         _read(proc, transcript, result, on_text, on_activity, on_turn)
@@ -181,6 +182,7 @@ def run_episode(cfg: Config, paths: RunPaths, model: str, prompt: str, transcrip
         _kill_tree(proc)
         raise
     result.exit_code = proc.wait()
+    watching.join()  # its last should_stop() must not resume the game or write the status after this returns
     result.seconds = time.monotonic() - started
     result.stopped_by = stop_reason[0] if stop_reason else None
     return result
