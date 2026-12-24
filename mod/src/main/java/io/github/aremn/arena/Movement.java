@@ -348,7 +348,8 @@ final class Movement {
         }
         if (h.settling >= 0) {
             if (mc.isPaused()) {
-                return;  // the body has not come to rest, it is frozen
+                answer(mc, h, p);  // nobody waits for the end of a pause
+                return;  // sneak stays down: the body has not come to rest, it is frozen
             }
             mc.options.keyShift.setDown(true);  // the game polls the keys every tick
             Vec3 v = p.getDeltaMovement();
@@ -383,6 +384,11 @@ final class Movement {
         h.keys.forEach(key -> key.setDown(false));
         mc.options.keyShift.setDown(false);
         holding = null;
+        answer(mc, h, p);
+    }
+
+    /** The first answer counts, later ones are ignored. */
+    private static void answer(Minecraft mc, Hold h, LocalPlayer p) {
         JsonObject o = new JsonObject();
         o.addProperty("ok", h.stopped == null && !h.interrupted);
         if (h.interrupted) {
