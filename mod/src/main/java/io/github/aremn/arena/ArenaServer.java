@@ -478,15 +478,18 @@ final class ArenaServer {
                 var level = server.getLevel(Minecraft.getInstance().level.dimension());
                 java.util.List<java.util.Map<String, Double>> samples = new java.util.ArrayList<>();
                 long start = System.currentTimeMillis();
+                long first = 0, last = 0;
                 while (System.currentTimeMillis() - start < seconds * 1000) {
                     samples.add(server.submit(() -> GtObserve.sample(level, pos)).get(CLIENT_TIMEOUT_MS, TimeUnit.MILLISECONDS));
+                    last = System.nanoTime();
+                    first = samples.size() == 1 ? last : first;
                     Thread.sleep(250);
                 }
                 JsonObject o = new JsonObject();
                 o.addProperty("ok", true);
                 o.addProperty("watchedSeconds", Math.round((System.currentTimeMillis() - start) / 100.0) / 10.0);
                 o.addProperty("samples", samples.size());
-                o.add("readings", GtObserve.summarise(samples, (System.currentTimeMillis() - start) / 1000.0));
+                o.add("readings", GtObserve.summarise(samples, (last - first) / 1e9));
                 return o;
             });
             route(http, "/machine/circuit", true, body -> {

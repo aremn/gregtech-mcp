@@ -41,7 +41,7 @@ final class SurfaceMap {
 
     private static final Map<String, Long2ByteOpenHashMap> CELLS = new HashMap<>();
     private static final Map<String, it.unimi.dsi.fastutil.longs.LongOpenHashSet> DONE_CHUNKS = new HashMap<>();
-    private static String worldName;
+    private static Path world;
     private static long tick;
     private static volatile boolean dirty;
 
@@ -58,11 +58,11 @@ final class SurfaceMap {
         if (server == null) {
             return;
         }
-        String name = server.getWorldData().getLevelName();
-        if (name.equals(worldName)) {
+        Path current = server.getWorldPath(LevelResource.ROOT);  // two worlds may have the same name
+        if (current.equals(world)) {
             return;
         }
-        worldName = name;
+        world = current;
         CELLS.clear();
         DONE_CHUNKS.clear();
         Path f = file(server);
@@ -85,7 +85,7 @@ final class SurfaceMap {
     }
 
     private static synchronized void save(net.minecraft.server.MinecraftServer server) {
-        if (!server.getWorldData().getLevelName().equals(worldName)) {
+        if (!server.getWorldPath(LevelResource.ROOT).equals(world)) {
             return;  // nothing was recorded in this world yet, the cells are those of the last one
         }
         Path f = file(server);

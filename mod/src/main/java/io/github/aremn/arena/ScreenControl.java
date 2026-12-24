@@ -46,6 +46,19 @@ final class ScreenControl {
         return describe();
     }
 
+    /** How many more of these items the inventory takes. The off hand only adds to a stack it already holds. */
+    private static int room(Inventory inv, ItemStack items) {
+        int room = 0;
+        for (ItemStack there : inv.items) {
+            room += there.isEmpty() ? items.getMaxStackSize() : spaceOn(there, items);
+        }
+        return room + spaceOn(inv.offhand.get(0), items);
+    }
+
+    private static int spaceOn(ItemStack there, ItemStack items) {
+        return ItemStack.isSameItemSameTags(there, items) ? Math.max(0, there.getMaxStackSize() - there.getCount()) : 0;
+    }
+
     /**
      * Closing drops what cannot go back into the inventory (crafting grid, carried item), as in the game.
      * Unless forced, refuse and say what would be dropped.
@@ -65,9 +78,9 @@ final class ScreenControl {
                 }
             }
             ItemStack carried = menu.getCarried();
-            if (!carried.isEmpty() && p.getInventory().getSlotWithRemainingSpace(carried) < 0
-                    && p.getInventory().getFreeSlot() < 0) {
-                dropped.add(carried.getCount() + "x " + BuiltInRegistries.ITEM.getKey(carried.getItem()) + " (carried)");
+            int over = carried.getCount() - room(p.getInventory(), carried);
+            if (over > 0) {
+                dropped.add(over + "x " + BuiltInRegistries.ITEM.getKey(carried.getItem()) + " (carried)");
             }
             if (!dropped.isEmpty() && !force) {
                 throw new IllegalStateException("inventory full: closing would drop " + dropped

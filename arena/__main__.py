@@ -299,6 +299,8 @@ def main():
         sys.exit(0 if ok else 1)
 
     if args.cmd == "run":
+        if args.resume and args.continue_from:
+            ap.error("run takes --resume or --continue-from, not both: one goes on with a run, the other starts a new one")
         if (args.resume or args.continue_from) and not args.id:
             ap.error("run --resume and run --continue-from need --id (the run to resume, or the new session's id)")
         from .run import start

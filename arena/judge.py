@@ -149,7 +149,9 @@ def _actions(game_dir: Path, since: datetime, until: datetime) -> list[str]:
             xyz = [req.get(k) for k in ("x", "y", "z")]
             if all(isinstance(v, (int, float)) for v in xyz):
                 places[(int(xyz[0]) // 16 * 16, int(xyz[2]) // 16 * 16)] += 1
-            ok = d.get("code") == 200
+            # What the game refuses, such as a craft without the ingredients, is answered with 200 and "ok": false.
+            response = d.get("response")
+            ok = d.get("code") == 200 and isinstance(response, dict) and response.get("ok") is True
             item = req.get("item")
             if path == "/craft" and ok and isinstance(item, str) and ITEM_ID.match(item):
                 crafted[item] += 1

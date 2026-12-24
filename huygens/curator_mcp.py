@@ -269,7 +269,7 @@ def _merge(m: Memory, ids: list[str], text: str, topic: str = "") -> dict[str, A
     for f in old:
         m.data["facts"].remove(f)
     merged = {"id": m._next_id("F"), "topic": _topic(topic) or old[0]["topic"], "text": " ".join(text.split())[:280],
-              "status": status, "evidence": [e for f in old for e in f["evidence"]][-10:],
+              "status": status, "evidence": [e for f in old for e in f["evidence"]],
               "confirm": sum(f["confirm"] for f in old), "contradict": sum(f["contradict"] for f in old),
               "created": min(f["created"] for f in old), "updated": WHERE,
               # every fact behind it, through merges of merges: the audit sees them all and can restore them
@@ -355,10 +355,11 @@ async def promote_fact(run_id: str, into: str = "", text: str = "", topic: str =
             g = m.fact(into)
             seen, confirm, contradict = f["evidence"], f["confirm"], f["contradict"]
             if f.get("kb") == g["id"]:  # the run's copy of g: its counts already hold those of g
-                seen = [e for e in seen if e["where"].split("#")[0] == src.folder.parent.name]
+                seen = [e for e in seen if e["where"].split("#")[0] == src.folder.parent.name
+                        and e not in g["evidence"]]  # a retro that is run again counts nothing twice
                 confirm = sum(e.get("says") == "for" for e in seen)
                 contradict = sum(e.get("says") == "against" for e in seen)
-            g["evidence"] = (g["evidence"] + seen)[-10:]
+            g["evidence"] = g["evidence"] + seen
             g["confirm"] += confirm
             g["contradict"] += contradict
             if text:
@@ -442,7 +443,7 @@ async def skill_add(name: str, when: str, steps: list[str], expect: str = "", pi
         m = mem()
         s = m.add_skill(WHERE, TOOLS, name, when, steps, expect, pitfalls)
         if proven:
-            m.update_skill(WHERE, TOOLS, s["id"], "prove")
+            m.update_skill(WHERE, TOOLS, s["id"], "prove", by="curator")
         return _ok(skill=s["id"])
     except Refused as e:
         return _err(e)
@@ -460,7 +461,7 @@ async def skill_set(id: str, op: str, note: str = "", name: str = "", when: str 
             m.data["skills"].remove(m.skill(id))
             m.save()
             return _ok(deleted=id)
-        s = m.update_skill(WHERE, TOOLS, id, op, note, name=name, when=when, steps=steps, expect=expect,
+        s = m.update_skill(WHERE, TOOLS, id, op, note, by="curator", name=name, when=when, steps=steps, expect=expect,
                            pitfalls=pitfalls)
         return _ok(skill=s["id"], status=s["status"])
     except Refused as e:

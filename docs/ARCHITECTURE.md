@@ -54,7 +54,7 @@ explosion, a burning cable) or a failed action cuts the batch: the rest of the c
 refused with `INTERRUPTED`. While a danger lasts, counted game calls are refused with `DANGER` except the ones that
 get the Player out (`baritone`, `move`, `look`, `walk_to`, `teleport`) and `state`; free calls such as `baritone_stop`
 and `respawn` always work. `alerts_ack` accepts the current dangers, `alerts_mute` silences one kind for up to 10 minutes.
-Some calls do not walk into a known danger unless they say `risky=True`: `move` and `walk_to` stop before lava or fire
+Some calls do not walk into a known danger unless they say `risky=True`: `move` (without sneak) and `walk_to` stop before lava or fire
 they get closer to and before a drop of 4+ blocks, and `break_block` refuses a block next to lava a LAVA NEARBY alert
 named in the episode (the refusal cuts the batch like a failed call).
 

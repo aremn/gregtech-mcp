@@ -275,7 +275,7 @@ class Memory:
         return skill
 
     def update_skill(self, where: str, tool_names: set[str], sid: str, op: str, note: str = "",
-                     **fields: Any) -> dict[str, Any]:
+                     by: str = "player", **fields: Any) -> dict[str, Any]:
         s = self.skill(sid)
         note = _clip(note, LINE_MAX, "the note")
         if op == "used":
@@ -296,7 +296,7 @@ class Memory:
             s["status"] = "retired"
             if note:
                 s["failures"] = (s.get("failures", []) + [f"{where}: retired: {note}"])[-5:]
-        elif op == "prove":
+        elif op == "prove" and by == "curator":
             s["status"] = "proven"
         else:
             raise Refused("op must be used, failed, edit or retire")

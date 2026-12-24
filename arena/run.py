@@ -148,9 +148,7 @@ class Run:
         if cap is not None and self.opts.budget_min > cap:
             raise SystemExit(f"budget {self.opts.budget_min} min exceeds max_budget_min {cap} in arena.local.json; "
                              "longer runs need the machine owner's approval")
-        dirty = bool(git("status", "--porcelain"))
-        if dirty and not self.opts.dev:
-            raise SystemExit("working tree is dirty: commit first, or pass --dev for an unofficial run")
+        dirty = clean_tree(self.opts.dev)
         with_knowledge = self.opts.category == "experience"
         # The general level of memory (huygens/general.py) goes into the Player's own memory (load_general); the old
         # markdown knowledge base is copied only while there is no general level yet.
@@ -199,6 +197,9 @@ class Run:
         cap = self.cfg.max_budget_min
         if self.opts.budget_min is not None and cap is not None and self.opts.budget_min > cap:
             raise SystemExit(f"budget {self.opts.budget_min} min exceeds max_budget_min {cap} in arena.local.json")
+        dirty = clean_tree(self.opts.dev)
+        if dirty or self.opts.dev:
+            run["official"] = False
         sessions = run.setdefault("sessions", [])
         n = len(sessions) + 2
         (self.paths.root / "summary.json").rename(self.paths.root / f"summary-session{n - 1}.json")
@@ -220,7 +221,7 @@ class Run:
             shutil.copytree(ROOT / "knowledge", self.paths.knowledge)
         sessions.append({
             "session": n, "started": datetime.now().astimezone().isoformat(timespec="seconds"),
-            "commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain")),
+            "commit": git("rev-parse", "HEAD"), "dirty": dirty,
             "knowledge_commit": git("log", "-1", "--format=%H", "--", "knowledge") if with_knowledge else None,
             "active_minutes_before": ended.get("active_minutes"), "previous_end": ended.get("end_reason"),
         })
@@ -626,7 +627,8 @@ class Run:
         write_mcp_config(self.cfg, self.paths, self.opts.episode_actions, self.with_knowledge, planning=True,
                          rules=self.opts.rules)
         self.write_status(0, 0.0)
-        cap_s = self.opts.plan_min * 60
+        plan_min = min(self.opts.plan_min, self.opts.budget_min)  # its time counts
+        cap_s = plan_min * 60
         started = time.monotonic()
 
         def should_stop():
@@ -640,7 +642,7 @@ class Run:
             return reason
 
         before = self.plan_snapshot()  # a campaign session inherits one
-        self.log(f"planning episode starting (up to {self.opts.plan_min} min, game paused)")
+        self.log(f"planning episode starting (up to {plan_min} min, game paused)")
         self.game.api("POST", "/hud", {"status": "Planning: reading the quest book (game paused)"}, timeout=3)
         transcript = self.paths.episodes / f"ep-000-plan-{datetime.now():%H%M%S}.jsonl"
         self.remember_tools()
@@ -1032,6 +1034,14 @@ class Run:
         self.stop_partner(reason)
 
 
+def clean_tree(dev: bool) -> bool:
+    """Whether the working tree is dirty; then only --dev lets a session start, and the run is unofficial."""
+    dirty = bool(git("status", "--porcelain"))
+    if dirty and not dev:
+        raise SystemExit("working tree is dirty: commit first, or pass --dev for an unofficial run")
+    return dirty
+
+
 def last_episode(folder: Path) -> int:
     """The number of the last episode that was started; planning is episode 0."""
     return max((int(f.name[3:6]) for f in folder.glob("ep-*.jsonl")), default=0)
@@ -1050,7 +1060,7 @@ def close_crashed(cfg: Config, run_id: str):
         raise SystemExit(f"no status.json in {root}: nothing to close")
     alive = subprocess.run(["powershell", "-NoProfile", "-Command",
                             "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'python*' -and $_.CommandLine -match "
-                            "'arena run.*--id " + re.escape(run_id) + "(\\s|$)' } | Select-Object -ExpandProperty ProcessId"],
+                            "'arena run.*--id[ =]" + re.escape(run_id) + "(\\s|$)' } | Select-Object -ExpandProperty ProcessId"],
                            capture_output=True, text=True, timeout=60,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
     # `arena run --resume` closes its own run: the match is this process, and the launcher of a virtual environment.

@@ -66,7 +66,7 @@ final class Teleports {
     private static final int MAX_NAMED = 50;
 
     private static Marks marks;
-    private static String marksFor;
+    private static Path marksFor;
     private static long tick;
     private static boolean dirty;
     private static boolean wasDead;
@@ -81,10 +81,10 @@ final class Teleports {
         if (server == null) {
             throw new IllegalStateException("not in a world");
         }
-        String name = server.getWorldData().getLevelName();
-        if (marks == null || !name.equals(marksFor)) {
+        Path world = server.getWorldPath(LevelResource.ROOT);  // two worlds may have the same name
+        if (marks == null || !world.equals(marksFor)) {
             marks = new Marks();
-            marksFor = name;
+            marksFor = world;
             try {
                 Path f = file();
                 if (f != null && Files.exists(f)) {
@@ -356,67 +356,60 @@ final class Teleports {
         Target t = onClient(() -> resolve(to, x, y, z));
 
         var server = Minecraft.getInstance().getSingleplayerServer();
-        JsonObject done;
-        try {
-            done = server.submit(() -> {
-                ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
-                ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(t.dim())));
-                if (level == null) {
-                    throw new IllegalStateException("dimension " + t.dim() + " is not available");
+        JsonObject done = onServer(server, 20, "teleport", () -> {
+            ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
+            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, new ResourceLocation(t.dim())));
+            if (level == null) {
+                throw new IllegalStateException("dimension " + t.dim() + " is not available");
+            }
+            double tx = t.x(), ty = t.y(), tz = t.z();
+            if (t.what().equals("world spawn")) {
+                BlockPos s = level.getSharedSpawnPos();
+                tx = s.getX();
+                tz = s.getZ();
+            }
+            if (t.surface()) {
+                level.getChunk(((int) tx) >> 4, ((int) tz) >> 4);  // load or generate it first
+                ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) tx, (int) tz);
+            }
+            if (!t.surface()) {
+                // A mark remembers a place, not what happened to it since: short-24h-1 dug a shaft under a spot
+                // it had stood on, teleported there twice and fell to its death both times.
+                level.getChunk(((int) tx) >> 4, ((int) tz) >> 4);
+                BlockPos feet = BlockPos.containing(tx, ty, tz);
+                if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                        || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+                    throw new IllegalStateException("that spot is filled with blocks now: pick another mark");
                 }
-                double tx = t.x(), ty = t.y(), tz = t.z();
-                if (t.what().equals("world spawn")) {
-                    BlockPos s = level.getSharedSpawnPos();
-                    tx = s.getX();
-                    tz = s.getZ();
+                boolean floor = false;
+                for (int d = 1; d <= 3 && !floor; d++) {
+                    BlockPos below = feet.below(d);
+                    floor = !level.getBlockState(below).getCollisionShape(level, below).isEmpty()
+                            || !level.getFluidState(below).isEmpty();
                 }
-                if (t.surface()) {
-                    level.getChunk(((int) tx) >> 4, ((int) tz) >> 4);  // load or generate it first
-                    ty = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) tx, (int) tz);
+                if (!floor) {
+                    throw new IllegalStateException("no floor under " + feet.getX() + " " + feet.getY() + " "
+                            + feet.getZ() + " any more (a hole or shaft below): pick another mark");
                 }
-                if (!t.surface()) {
-                    // A mark remembers a place, not what happened to it since: short-24h-1 dug a shaft under a spot
-                    // it had stood on, teleported there twice and fell to its death both times.
-                    level.getChunk(((int) tx) >> 4, ((int) tz) >> 4);
-                    BlockPos feet = BlockPos.containing(tx, ty, tz);
-                    if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
-                            || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
-                        throw new IllegalStateException("that spot is filled with blocks now: pick another mark");
-                    }
-                    boolean floor = false;
-                    for (int d = 1; d <= 3 && !floor; d++) {
-                        BlockPos below = feet.below(d);
-                        floor = !level.getBlockState(below).getCollisionShape(level, below).isEmpty()
-                                || !level.getFluidState(below).isEmpty();
-                    }
-                    if (!floor) {
-                        throw new IllegalStateException("no floor under " + feet.getX() + " " + feet.getY() + " "
-                                + feet.getZ() + " any more (a hole or shaft below): pick another mark");
-                    }
-                }
-                String danger = landingDanger(level, BlockPos.containing(tx, ty, tz));
-                if (danger != null) {
-                    throw new IllegalStateException("not safe to land at " + (int) tx + " " + (int) ty + " " + (int) tz
-                            + ": " + danger + ". Pick another mark, or stand somewhere safe and set_mark the same "
-                            + "name again to move it there");
-                }
-                String from = (int) Math.floor(sp.getX()) + " " + (int) Math.floor(sp.getY()) + " "
-                        + (int) Math.floor(sp.getZ()) + " (" + sp.level().dimension().location() + ")";
-                sp.teleportTo(level, tx + 0.5, ty, tz + 0.5, sp.getYRot(), sp.getXRot());
-                sp.fallDistance = 0;
-                JsonObject o = new JsonObject();
-                o.addProperty("ok", true);
-                o.addProperty("to", t.what());
-                o.addProperty("pos", (int) tx + " " + (int) ty + " " + (int) tz + " (" + t.dim() + ")");
-                o.addProperty("from", from);
-                return o;
-            }).get(20, TimeUnit.SECONDS);
-        } catch (java.util.concurrent.ExecutionException e) {
-            throw new IllegalStateException(e.getCause().getMessage(), e.getCause());
-        } catch (Exception e) {
-            throw new IllegalStateException("teleport failed: " + e);
-        }
-        record("teleport", t.what() + ": " + done.get("from").getAsString() + " -> " + done.get("pos").getAsString());
+            }
+            String danger = landingDanger(level, BlockPos.containing(tx, ty, tz));
+            if (danger != null) {
+                throw new IllegalStateException("not safe to land at " + (int) tx + " " + (int) ty + " " + (int) tz
+                        + ": " + danger + ". Pick another mark, or stand somewhere safe and set_mark the same "
+                        + "name again to move it there");
+            }
+            String from = (int) Math.floor(sp.getX()) + " " + (int) Math.floor(sp.getY()) + " "
+                    + (int) Math.floor(sp.getZ()) + " (" + sp.level().dimension().location() + ")";
+            sp.teleportTo(level, tx + 0.5, ty, tz + 0.5, sp.getYRot(), sp.getXRot());
+            sp.fallDistance = 0;
+            JsonObject o = new JsonObject();
+            o.addProperty("ok", true);
+            o.addProperty("to", t.what());
+            o.addProperty("pos", (int) tx + " " + (int) ty + " " + (int) tz + " (" + t.dim() + ")");
+            o.addProperty("from", from);
+            record("teleport", t.what() + ": " + from + " -> " + o.get("pos").getAsString());
+            return o;
+        });
         if (ArenaServer.baritoneLoaded()) {
             onClient(BaritoneBridge::stop);  // a path planned before the jump is meaningless after it
         }
@@ -429,38 +422,47 @@ final class Teleports {
         if (server == null) {
             throw new IllegalStateException("not in a world");
         }
-        JsonObject done;
+        return onServer(server, 10, "delete", () -> {
+            ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
+            var inv = sp.getInventory();
+            if (slot < 0 || slot >= inv.getContainerSize()) {
+                throw new IllegalArgumentException("slot must be 0-" + (inv.getContainerSize() - 1));
+            }
+            var stack = inv.getItem(slot);
+            if (stack.isEmpty()) {
+                throw new IllegalArgumentException("slot " + slot + " is empty");
+            }
+            if (count != null && count < 1) {
+                throw new IllegalArgumentException("count must be at least 1");
+            }
+            int n = count == null ? stack.getCount() : Math.min(count, stack.getCount());
+            String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+            stack.shrink(n);
+            inv.setChanged();
+            JsonObject o = new JsonObject();
+            o.addProperty("ok", true);
+            o.addProperty("deleted", n + "x " + id);
+            o.addProperty("left", stack.getCount());
+            record("trash", o.get("deleted").getAsString());
+            return o;
+        });
+    }
+
+    /**
+     * Runs a change on the server thread. The task records itself, so the Referee sees also one that ends after the
+     * caller stopped waiting; one that has not started by then never runs, because the Player will send it again.
+     */
+    private static JsonObject onServer(net.minecraft.server.MinecraftServer server, int seconds, String what,
+                                       java.util.function.Supplier<JsonObject> task) {
+        var pending = server.submit(task);
         try {
-            done = server.submit(() -> {
-                ServerPlayer sp = server.getPlayerList().getPlayers().get(0);
-                var inv = sp.getInventory();
-                if (slot < 0 || slot >= inv.getContainerSize()) {
-                    throw new IllegalArgumentException("slot must be 0-" + (inv.getContainerSize() - 1));
-                }
-                var stack = inv.getItem(slot);
-                if (stack.isEmpty()) {
-                    throw new IllegalArgumentException("slot " + slot + " is empty");
-                }
-                if (count != null && count < 1) {
-                    throw new IllegalArgumentException("count must be at least 1");
-                }
-                int n = count == null ? stack.getCount() : Math.min(count, stack.getCount());
-                String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-                stack.shrink(n);
-                inv.setChanged();
-                JsonObject o = new JsonObject();
-                o.addProperty("ok", true);
-                o.addProperty("deleted", n + "x " + id);
-                o.addProperty("left", stack.getCount());
-                return o;
-            }).get(10, TimeUnit.SECONDS);
+            return pending.get(seconds, TimeUnit.SECONDS);
         } catch (java.util.concurrent.ExecutionException e) {
             throw new IllegalStateException(e.getCause().getMessage(), e.getCause());
         } catch (Exception e) {
-            throw new IllegalStateException("delete failed: " + e);
+            pending.cancel(false);
+            throw new IllegalStateException(what + " failed: " + e);
         }
-        record("trash", done.get("deleted").getAsString());
-        return done;
     }
 
     private static synchronized void record(String type, String detail) {

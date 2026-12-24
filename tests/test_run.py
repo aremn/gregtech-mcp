@@ -18,7 +18,7 @@ def write(path: Path, data):
 
 def options(**given):
     names = ("category", "episode_actions", "effort", "model", "difficulty", "stall_min", "stall_on", "stall_judge",
-             "milestones", "budget_min", "memory_from")
+             "milestones", "budget_min", "memory_from", "dev")
     return SimpleNamespace(**{**dict.fromkeys(names), "rules": "pack", **given})
 
 
@@ -51,6 +51,20 @@ class Sessions(unittest.TestCase):
             self.run_in_slot("old", 1).prepare_resume()
         self.assertEqual((self.old / "run.json").read_text(encoding="utf-8"), before)
         self.assertTrue((self.old / "summary.json").exists())
+
+    def test_a_run_resumed_with_changed_code_is_not_official(self):
+        write(self.old / "run.json", {"id": "old", "world": "arena-old", "budget_min": 60, "slot": 2, "official": True})
+        (self.old / "orchestrator.log").write_text("", encoding="utf-8")
+        run = self.run_in_slot("old", 2)
+        run.recorder = MagicMock()
+        with patch("arena.run.git", return_value=" M arena/run.py"), patch("arena.run.session_options", return_value={}), \
+                patch("arena.run.write_mcp_config"):
+            with self.assertRaisesRegex(SystemExit, "dirty"):
+                run.prepare_resume()
+            self.assertTrue((self.old / "summary.json").exists())
+            run.opts.dev = True
+            run.prepare_resume()
+        self.assertFalse(json.loads((self.old / "run.json").read_text(encoding="utf-8"))["official"])
 
     def test_a_continued_run_numbers_its_verdicts_anew_and_keeps_the_rules(self):
         run = self.run_in_slot("new", 2)

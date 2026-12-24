@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest import mock
 
 from huygens import curator, general, review
-from huygens.evidence import Evidence
+from huygens.evidence import Call, Evidence, supports
 from huygens.store import ARCHIVE, Memory, Refused
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,6 +45,20 @@ class Import(unittest.TestCase):
             self.assertEqual((first["steps"], first["uses"], first["ok"], first["status"]),
                              (["quests twice"], 4, 1, "proven"))
             self.assertEqual(second["status"], "retired")
+
+
+    def test_facts_merged_on_the_general_level_are_one_in_the_campaign_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            kb, run = Memory(Path(tmp) / "kb"), Memory(Path(tmp) / "run")
+            kb.data["facts"] = [fact("F1"), fact("F2")]
+            general.import_into(run, kb, "run#0")
+            run.data["facts"][1]["evidence"].append({"where": "run#1", "seen": "own", "by": "player", "says": "for"})
+            kb.data["facts"] = [fact("F3", "both", merged=["F1", "F2"])]
+            general.import_into(run, kb, "run#2")
+            (only,) = run.data["facts"]
+            self.assertEqual((only["kb"], only["text"]), ("F3", "both"))
+            self.assertIn("own", [e["seen"] for e in only["evidence"]])
+            self.assertEqual(general.import_into(run, kb, "run#3"), {"added": 0, "refreshed": 0})
 
 
 class Lock(unittest.TestCase):
@@ -94,6 +108,34 @@ class Curation(unittest.TestCase):
         (change,) = review.changes(before, self.kb.data)
         review.revert(self.kb, before, change)
         self.assertEqual({f["id"] for f in self.kb.data["facts"]}, {"F10", "F11"})
+
+    def test_an_undone_merge_can_be_decided_again(self):
+        before = {"facts": [fact("F10"), fact("F11")]}
+        self.fill(self.kb, json.loads(json.dumps(before["facts"])))
+        self.assertTrue(asyncio.run(self.curator.pair_verdict("F10", "F11", "merge", text="both"))["ok"])
+        after = Memory(self.kb.folder)
+        (change,) = review.changes(before, after.data)
+        review.revert(after, before, change)
+        self.assertEqual(review.decided(after), set())
+
+    def test_a_merge_keeps_all_evidence(self):
+        evidence = [{"where": f"r#{i}", "seen": "s", "by": "player", "says": "for"} for i in range(6)]
+        self.fill(self.kb, [fact("F1", evidence=evidence), fact("F2", evidence=evidence)])
+        self.assertEqual(len(self.curator._merge(self.kb, ["F1", "F2"], "both")["evidence"]), 12)
+
+    def test_what_the_player_said_is_not_evidence(self):
+        call = Call("r#1.1", "inspect", "{}", '{"error": "out of reach"}', "copper conducts electricity",
+                    frozenset({"inspect", "error", "out", "reach"}))
+        found = Evidence([])
+        found.calls, found.by_ref = [call], {call.ref: 0}
+        self.assertFalse(supports(found, "r#1.1 copper conducts electricity")[0])
+        self.assertTrue(supports(found, "r#1.1 error out of reach")[0])
+
+    def test_only_the_curator_calls_a_skill_proven(self):
+        self.fill(self.run, skills=[skill("S1", 0, 0, status="candidate")])
+        with self.assertRaises(Refused):
+            self.run.update_skill("new-run#1", {"quests"}, "S1", "prove")
+        self.assertEqual(self.run.update_skill("c", {"quests"}, "S1", "prove", by="curator")["status"], "proven")
 
     def test_a_fact_merged_from_new_ones_is_audited(self):
         after = {"facts": [fact("F3", merged=["F1", "F2"], status="verified")]}
@@ -176,7 +218,8 @@ class Curation(unittest.TestCase):
         copy = fact("F1", confirm=11, kb="F7")
         copy["evidence"].append({"where": "new-run#3", "seen": "again", "by": "player", "says": "for"})
         self.fill(self.run, [copy])
-        self.assertTrue(asyncio.run(self.curator.promote_fact("F1", into="F7"))["ok"])
+        for _ in range(2):  # the retro may be run again
+            self.assertTrue(asyncio.run(self.curator.promote_fact("F1", into="F7"))["ok"])
         (general,) = Memory(self.kb.folder).data["facts"]
         self.assertEqual(general["confirm"], 11)
         self.assertEqual([e["where"] for e in general["evidence"]], ["old-run#1", "new-run#3"])

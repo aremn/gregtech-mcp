@@ -169,8 +169,7 @@ def supports(ev: "Evidence", seen: str) -> tuple[bool, str]:
     for ref in refs:
         if ref not in ev.by_ref:
             return False, f"there is no game call {ref}"
-        c = ev.calls[ev.by_ref[ref]]
-        text_words |= set(c.words) | words(c.said)
+        text_words |= ev.calls[ev.by_ref[ref]].words  # not `said`: what the Player expected is not what it saw
     quoted = words(re.sub(r"[\w.-]+#\d+\.\d+", " ", seen))
     if len(quoted) < 2:
         return False, "say what the call showed, in its own terms (values, messages)"

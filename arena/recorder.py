@@ -224,6 +224,7 @@ def mux_sound(ffmpeg: Path, segment: dict, tmp_dir: Path) -> str:
     # Leading silence rather than a stream start offset: some players ignore the offset and play the sound early.
     # The audio track then starts at 0 like the video.
     timing = ["-af", f"adelay={int(shift * 1000)}:all=1"] if shift > 0 else ["-af", f"atrim=start={-shift:.3f},asetpts=PTS-STARTPTS"]
+    timing[1] += ",apad"  # a client that crashed left less sound than picture, and -shortest must not cut the picture
     tmp = tmp_dir / (video.stem + ".sound.mp4")
     cmd = [str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y",
            "-i", str(video),

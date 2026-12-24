@@ -103,6 +103,10 @@ def revert(mem: Memory, before: dict[str, Any], item: dict[str, Any]):
     if item["kind"] == "merge":
         if current:
             facts.remove(current)
+        # The pair is open again, or the queue would never show it.
+        parts = {ref.split(":", 1)[0] for ref in item["from"]}
+        mem.data["decided"] = [d for d in mem.data.get("decided", [])
+                               if not (d[2:] == ["merged"] and parts.issuperset(d[:2]))]
         for ref in item["from"]:
             fid = ref.split(":", 1)[0]
             if fid in old and not any(f["id"] == fid for f in facts):

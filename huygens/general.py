@@ -36,7 +36,14 @@ def import_into(run: Memory, kb: Memory, where: str) -> dict[str, int]:
     added = refreshed = 0
     by_kb = {f.get("kb"): f for f in run.data["facts"] if f.get("kb")}
     for g in kb.data["facts"]:
-        mine = by_kb.get(g["id"])
+        # The run may still have copies of the facts that were merged into this one since.
+        copies = [by_kb[i] for i in (g["id"], *g.get("merged", [])) if i in by_kb]
+        mine = copies[0] if copies else None
+        for other in copies[1:]:
+            mine["evidence"] += [e for e in other["evidence"] if e not in mine["evidence"]]
+            run.data["facts"].remove(other)
+        if mine and mine["kb"] != g["id"]:
+            mine.update({"kb": g["id"], "kb_version": None})
         if mine is None:
             run.data["facts"].append({
                 "id": run._next_id("F"), "kb": g["id"], "kb_version": g["updated"], "topic": g["topic"],

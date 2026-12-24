@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.WorldData;
 import net.minecraftforge.event.CommandEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import java.util.ArrayList;
@@ -23,6 +24,14 @@ final class RefereeProbe {
     private static final List<String> COMMANDS = new ArrayList<>();
 
     private RefereeProbe() {
+    }
+
+    /** The commands of a world opened before in the same client are not of this one. */
+    @SubscribeEvent
+    public static void onServerStarting(ServerStartingEvent event) {
+        synchronized (COMMANDS) {
+            COMMANDS.clear();
+        }
     }
 
     /** Every command executed on the integrated server, by anyone. A clean run has none. */
