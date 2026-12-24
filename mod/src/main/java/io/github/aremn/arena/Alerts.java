@@ -1,6 +1,7 @@
 package io.github.aremn.arena;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
@@ -107,7 +108,17 @@ final class Alerts {
         return String.join("; ", cells);
     }
 
-    static JsonArray current() {
+    /** Client thread: {"alerts": [...]}, or an empty object if there is nothing to say. */
+    static JsonObject current() {
+        JsonObject o = new JsonObject();
+        JsonArray alerts = list();
+        if (!alerts.isEmpty()) {
+            o.add("alerts", alerts);
+        }
+        return o;
+    }
+
+    private static JsonArray list() {
         JsonArray a = new JsonArray();
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null) {

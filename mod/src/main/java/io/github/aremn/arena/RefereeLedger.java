@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
@@ -43,6 +44,12 @@ final class RefereeLedger {
             EVENTS.removeFirst();
             dropped++;
         }
+    }
+
+    /** Lowers the count of the newest event: these items were not taken after all. */
+    private static synchronized void takeBack(int count) {
+        JsonObject last = EVENTS.getLast();
+        last.addProperty("count", last.get("count").getAsInt() - count);
     }
 
     /** Events after `since`, oldest first, at most MAX_PER_READ; `seq` is the newest the Player's world has made. */
@@ -119,11 +126,16 @@ final class RefereeLedger {
 
     /**
      * Taking items out of a furnace. On a shift-click the game fires this twice: with the whole stack, then with
-     * what could not be moved (usually nothing); empty ones are skipped.
+     * what did not fit into the inventory and stayed in the furnace. The second one corrects the first.
      */
     @SubscribeEvent
     public static void onSmelted(PlayerEvent.ItemSmeltedEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getSmelting().isEmpty()) {
+            return;
+        }
+        if (player.containerMenu instanceof AbstractFurnaceMenu menu
+                && menu.getSlot(AbstractFurnaceMenu.RESULT_SLOT).getItem() == event.getSmelting()) {
+            takeBack(event.getSmelting().getCount());
             return;
         }
         JsonObject o = event("smelt", player);

@@ -158,8 +158,8 @@ final class SurfaceMap {
         for (int cx = 0; cx < 4; cx++) {
             for (int cz = 0; cz < 4; cz++) {
                 int x = bx + cx * 4 + 2, z = bz + cz * 4 + 2;
-                // the heightmap gives the first free y above the top block
-                int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) - 1;
+                // a chunk gives the y of the top block itself, unlike Level.getHeight, which is one higher
+                int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15);
                 BlockPos pos = new BlockPos(x, top, z);
                 m.put(key(x >> 2, z >> 2), kind(chunk, pos, top));
             }

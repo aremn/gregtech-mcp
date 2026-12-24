@@ -202,7 +202,8 @@ final class ScreenControl {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = requirePlayer(mc);
         AbstractContainerMenu menu = menu(mc);
-        if (slot < -999 || slot >= menu.slots.size()) {
+        boolean outside = slot == AbstractContainerMenu.SLOT_CLICKED_OUTSIDE;
+        if ((slot < 0 && !outside) || slot >= menu.slots.size()) {
             throw new IllegalArgumentException("slot out of range 0-" + (menu.slots.size() - 1));
         }
         ClickType type = switch (mode) {
@@ -213,6 +214,9 @@ final class ScreenControl {
             case "pickup_all" -> ClickType.PICKUP_ALL;
             default -> throw new IllegalArgumentException("mode: pickup | quick_move | swap | throw | pickup_all");
         };
+        if (outside && type != ClickType.PICKUP) {
+            throw new IllegalArgumentException("only pickup works outside the window");
+        }
         mc.gameMode.handleInventoryMouseClick(menu.containerId, slot, button, type, p);
         JsonObject o = new JsonObject();
         o.addProperty("ok", true);
@@ -503,7 +507,7 @@ final class ScreenControl {
             }
             boolean found = false;
             for (Slot s : menu.slots) {
-                if (s.container instanceof Inventory && s.hasItem() && ing.test(s.getItem())
+                if (isStorage(s) && s.hasItem() && ing.test(s.getItem())
                         && used.getOrDefault(s.index, 0) < s.getItem().getCount()) {
                     used.merge(s.index, 1, Integer::sum);
                     found = true;
@@ -517,6 +521,11 @@ final class ScreenControl {
             }
         }
         return null;
+    }
+
+    /** The 36 slots a player keeps things in. Worn armour and the offhand are not ingredients. */
+    private static boolean isStorage(Slot s) {
+        return s.container instanceof Inventory && s.getContainerSlot() < 36;
     }
 
     private static boolean fits(CraftingRecipe r, int grid) {
@@ -549,6 +558,17 @@ final class ScreenControl {
 
     /** Puts one matching item into each grid cell from the player's inventory. Returns what is missing, or null. */
     private static String fillGrid(Minecraft mc, LocalPlayer p, AbstractContainerMenu menu, List<Ingredient> layout, int firstGrid) {
+        // The last batch can leave something else in a cell: an empty bucket where the milk was.
+        for (int cell = 0; cell < layout.size(); cell++) {
+            Slot s = menu.getSlot(firstGrid + cell);
+            if (s.hasItem() && !layout.get(cell).test(s.getItem())) {
+                mc.gameMode.handleInventoryMouseClick(menu.containerId, s.index, 0, ClickType.QUICK_MOVE, p);
+                if (s.hasItem()) {
+                    return "room in your inventory for " + BuiltInRegistries.ITEM.getKey(s.getItem().getItem())
+                            + ", which is in the grid";
+                }
+            }
+        }
         for (int cell = 0; cell < layout.size(); cell++) {
             Ingredient ing = layout.get(cell);
             if (ing.isEmpty()) {
@@ -560,7 +580,7 @@ final class ScreenControl {
             }
             int source = -1;
             for (Slot s : menu.slots) {
-                if (s.container instanceof Inventory && s.hasItem() && ing.test(s.getItem())) {
+                if (isStorage(s) && s.hasItem() && ing.test(s.getItem())) {
                     source = s.index;
                     break;
                 }

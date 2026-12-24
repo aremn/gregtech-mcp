@@ -14,7 +14,9 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Watching a machine, cable or pipe for a while, as a player keeps looking at it (Jade, its screen) and sees the
@@ -80,19 +82,23 @@ final class GtObserve {
         return m;
     }
 
-    /** Readings over the whole watch, per name: first, last, min, max, average and change per second. */
+    /**
+     * Readings over the whole watch, per name: first, last, min, max, average and change per second. A name missing
+     * from a sample counts as 0: a fluid that was not there yet, or had drained.
+     */
     static JsonObject summarise(java.util.List<Map<String, Double>> samples, double seconds) {
         JsonObject out = new JsonObject();
-        Map<String, double[]> acc = new LinkedHashMap<>();  // first, last, min, max, sum, count
+        Set<String> names = new LinkedHashSet<>();
+        samples.forEach(s -> names.addAll(s.keySet()));
+        Map<String, double[]> acc = new LinkedHashMap<>();  // first, last, min, max, sum
         for (var s : samples) {
-            for (var e : s.entrySet()) {
-                double v = e.getValue();
-                double[] a = acc.computeIfAbsent(e.getKey(), k -> new double[]{v, v, v, v, 0, 0});
+            for (String name : names) {
+                double v = s.getOrDefault(name, 0.0);
+                double[] a = acc.computeIfAbsent(name, k -> new double[]{v, v, v, v, 0});
                 a[1] = v;
                 a[2] = Math.min(a[2], v);
                 a[3] = Math.max(a[3], v);
                 a[4] += v;
-                a[5]++;
             }
         }
         for (var e : acc.entrySet()) {
@@ -104,7 +110,7 @@ final class GtObserve {
                 j.addProperty("min", round(a[2]));
                 j.addProperty("max", round(a[3]));
             }
-            j.addProperty("average", round(a[4] / a[5]));
+            j.addProperty("average", round(a[4] / samples.size()));
             if (seconds > 0 && a[1] != a[0]) {
                 j.addProperty("changePerSecond", round((a[1] - a[0]) / seconds));
             }

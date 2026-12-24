@@ -74,7 +74,10 @@ final class ArenaServer {
                 return onClient(() -> ScreenControl.close(force));
             });
             route(http, "/screen/click", true, body -> {
-                int slot = (int) num(body, "slot", Long.MIN_VALUE);
+                if (!body.has("slot")) {
+                    throw new IllegalArgumentException("slot is required");
+                }
+                int slot = body.get("slot").getAsInt();
                 int button = (int) num(body, "button", 0);
                 String mode = body.has("mode") ? body.get("mode").getAsString() : "pickup";
                 return onClient(() -> ScreenControl.click(slot, button, mode));
@@ -616,9 +619,14 @@ final class ArenaServer {
                 ArenaMod.LOG.warn("Arena API {} failed", path, e);
             }
             if (isPlayerEndpoint(path) && !path.equals("/respawn")) {
-                var alerts = Alerts.current();
-                if (!alerts.isEmpty()) {
-                    result.add("alerts", alerts);
+                try {
+                    JsonObject seen = onClient(Alerts::current);
+                    if (seen.has("alerts")) {
+                        result.add("alerts", seen.get("alerts"));
+                    }
+                } catch (Exception e) {
+                    result.addProperty("alertsError", String.valueOf(e.getMessage()));
+                    ArenaMod.LOG.warn("alerts not read for {}", path, e);
                 }
             }
             send(exchange, code, result);

@@ -99,8 +99,18 @@ final class Movement {
         int ticks = (int) Math.max(1, Math.min(MAX_TICKS, Math.round(seconds * 20)));
         holding = new Hold(keys, ticks, p.position(), risky, keys.contains(mc.options.keyShift),
                 Integer.signum(forward), Integer.signum(strafe));
-        keys.forEach(key -> key.setDown(true));
+        holding.stopped = danger(mc, p, holding);
+        if (holding.stopped != null) {
+            settle(mc, holding);
+        } else {
+            keys.forEach(key -> key.setDown(true));
+        }
         return holding.done;
+    }
+
+    private static String danger(Minecraft mc, LocalPlayer p, Hold h) {
+        Vec3 dir = h.sneak || h.risky ? null : direction(p, h);
+        return dir == null ? null : dangerAhead(mc.level, p, dir);
     }
 
     /** The horizontal way the held keys move the body, as the game turns key input into motion (unit, or null). */
@@ -340,14 +350,10 @@ final class Movement {
             }
             return;
         }
-        if (!h.sneak && !h.risky) {
-            Vec3 dir = direction(p, h);
-            String danger = dir == null ? null : dangerAhead(mc.level, p, dir);
-            if (danger != null) {
-                h.stopped = danger;
-                settle(mc, h);  // sneaking stops the slide at an edge
-                return;
-            }
+        h.stopped = danger(mc, p, h);
+        if (h.stopped != null) {
+            settle(mc, h);  // sneaking stops the slide at an edge
+            return;
         }
         if (--h.ticksLeft > 0) {
             h.keys.forEach(key -> key.setDown(true));

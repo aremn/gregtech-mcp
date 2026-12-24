@@ -28,3 +28,24 @@ jobs:
             tools
       - uses: astral-sh/setup-uv@v5
       - run: uv run --no-project --python 3.13 --with "mcp>=2" --with httpx --with pytest python -m pytest -q tests
+
+  mod:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mod
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: mod
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      # Baritone is not in any Maven repository.
+      - run: >
+          curl -sSfL --create-dirs -o libs/baritone-api-forge-1.10.5.jar
+          https://github.com/cabaletta/baritone/releases/download/v1.10.5/baritone-api-forge-1.10.5.jar
+      - run: bash gradlew compileJava --console=plain

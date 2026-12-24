@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -32,7 +33,7 @@ final class ActionControl {
     private ActionControl() {
     }
 
-    private record BreakTask(BlockPos pos, Direction face, CompletableFuture<JsonObject> done, int[] ticks) {
+    private record BreakTask(BlockPos pos, Block block, Direction face, CompletableFuture<JsonObject> done, int[] ticks) {
     }
 
     static JsonObject selectSlot(int slot) {
@@ -189,7 +190,7 @@ final class ActionControl {
                     + "Mineable with: " + String.join(", ", Harvest.tools(state))
                     + ". Select the right tool, or pass force=true to destroy it anyway.");
         }
-        breaking = new BreakTask(pos, face, new CompletableFuture<>(), new int[]{0});
+        breaking = new BreakTask(pos, state.getBlock(), face, new CompletableFuture<>(), new int[]{0});
         return breaking.done();
     }
 
@@ -207,7 +208,7 @@ final class ActionControl {
             return;
         }
         String id = BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(t.pos()).getBlock()).toString();
-        if (mc.level.getBlockState(t.pos()).isAir()) {
+        if (!mc.level.getBlockState(t.pos()).is(t.block())) {  // air, or the water or gravel that took its place
             finish(t, true, "broken");
             return;
         }

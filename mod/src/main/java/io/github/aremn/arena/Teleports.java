@@ -144,9 +144,12 @@ final class Teleports {
                 + (((int) Math.floor(z)) >> 2);
     }
 
-    /** Every second: the place the player stands on becomes a visited mark; a death becomes the death mark. */
+    /**
+     * Every second: the place the player stands on becomes a visited mark; a death becomes the death mark. Marks are
+     * read and written under this class's lock, because HTTP threads save them too.
+     */
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
+    public static synchronized void onClientTick(TickEvent.ClientTickEvent event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (event.phase != TickEvent.Phase.END || p == null || mc.level == null || mc.getSingleplayerServer() == null
@@ -177,38 +180,40 @@ final class Teleports {
 
     /** A named waypoint where the player stands (like /sethome for "home"), or removes one. */
     static JsonObject setMark(String name, boolean remove) {
-        return onClient(() -> {
-            LocalPlayer p = requirePlayer();
-            String key = name == null ? "" : name.strip().toLowerCase(java.util.Locale.ROOT);
-            if (key.isEmpty() || key.length() > 32 || java.util.Set.of("death", "spawn", "visited", "vein").contains(key)) {
-                throw new IllegalArgumentException("a mark needs a name of up to 32 characters (not death, spawn, visited, vein)");
+        return onClient(() -> changeMark(name, remove));
+    }
+
+    private static synchronized JsonObject changeMark(String name, boolean remove) {
+        LocalPlayer p = requirePlayer();
+        String key = name == null ? "" : name.strip().toLowerCase(java.util.Locale.ROOT);
+        if (key.isEmpty() || key.length() > 32 || java.util.Set.of("death", "spawn", "visited", "vein").contains(key)) {
+            throw new IllegalArgumentException("a mark needs a name of up to 32 characters (not death, spawn, visited, vein)");
+        }
+        Marks m = marks();
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        if (remove) {
+            if (m.named.remove(key) == null) {
+                throw new IllegalArgumentException("no mark named " + key);
             }
-            Marks m = marks();
-            JsonObject o = new JsonObject();
-            o.addProperty("ok", true);
-            if (remove) {
-                if (m.named.remove(key) == null) {
-                    throw new IllegalArgumentException("no mark named " + key);
-                }
-                o.addProperty("removed", key);
-            } else {
-                if (!p.onGround()) {
-                    throw new IllegalStateException("stand on the ground to set a mark");
-                }
-                if (!m.named.containsKey(key) && m.named.size() >= MAX_NAMED) {
-                    throw new IllegalStateException("already " + MAX_NAMED + " marks: remove one first");
-                }
-                NamedMark nm = new NamedMark();
-                nm.dim = p.level().dimension().location().toString();
-                nm.x = Math.floor(p.getX());
-                nm.y = Math.floor(p.getY());
-                nm.z = Math.floor(p.getZ());
-                m.named.put(key, nm);
-                o.addProperty("mark", key + ": " + (int) nm.x + " " + (int) nm.y + " " + (int) nm.z + " (" + nm.dim + ")");
+            o.addProperty("removed", key);
+        } else {
+            if (!p.onGround()) {
+                throw new IllegalStateException("stand on the ground to set a mark");
             }
-            save();
-            return o;
-        });
+            if (!m.named.containsKey(key) && m.named.size() >= MAX_NAMED) {
+                throw new IllegalStateException("already " + MAX_NAMED + " marks: remove one first");
+            }
+            NamedMark nm = new NamedMark();
+            nm.dim = p.level().dimension().location().toString();
+            nm.x = Math.floor(p.getX());
+            nm.y = Math.floor(p.getY());
+            nm.z = Math.floor(p.getZ());
+            m.named.put(key, nm);
+            o.addProperty("mark", key + ": " + (int) nm.x + " " + (int) nm.y + " " + (int) nm.z + " (" + nm.dim + ")");
+        }
+        save();
+        return o;
     }
 
     /** Named marks in a dimension, as name -> {x, z}, for the map. */
@@ -227,18 +232,20 @@ final class Teleports {
     }
 
     static JsonObject listMarks() {
-        return onClient(() -> {
-            Marks m = marks();
-            JsonObject o = new JsonObject();
-            o.addProperty("ok", true);
-            JsonObject named = new JsonObject();
-            m.named.forEach((k, v) -> named.addProperty(k, (int) v.x + " " + (int) v.y + " " + (int) v.z + " (" + v.dim + ")"));
-            o.add("marks", named);
-            if (m.death != null) {
-                o.addProperty("death", (int) m.death[0] + " " + (int) m.death[1] + " " + (int) m.death[2] + " (" + m.deathDim + ")");
-            }
-            return o;
-        });
+        return onClient(Teleports::describeMarks);
+    }
+
+    private static synchronized JsonObject describeMarks() {
+        Marks m = marks();
+        JsonObject o = new JsonObject();
+        o.addProperty("ok", true);
+        JsonObject named = new JsonObject();
+        m.named.forEach((k, v) -> named.addProperty(k, (int) v.x + " " + (int) v.y + " " + (int) v.z + " (" + v.dim + ")"));
+        o.add("marks", named);
+        if (m.death != null) {
+            o.addProperty("death", (int) m.death[0] + " " + (int) m.death[1] + " " + (int) m.death[2] + " (" + m.deathDim + ")");
+        }
+        return o;
     }
 
     private record Target(String dim, double x, double y, double z, boolean surface, String what) {
@@ -284,62 +291,64 @@ final class Teleports {
         return "a drop of 10 blocks or more below";
     }
 
-    static JsonObject teleport(String to, Integer x, Integer y, Integer z) {
-        Target t = onClient(() -> {
-            LocalPlayer p = requirePlayer();
-            if (p.isDeadOrDying()) {
-                throw new IllegalStateException("you are dead: respawn first");
+    private static synchronized Target resolve(String to, Integer x, Integer y, Integer z) {
+        LocalPlayer p = requirePlayer();
+        if (p.isDeadOrDying()) {
+            throw new IllegalStateException("you are dead: respawn first");
+        }
+        Marks m = marks();
+        String dim = p.level().dimension().location().toString();
+        switch (to == null ? "" : to.toLowerCase(java.util.Locale.ROOT)) {
+            case "death" -> {
+                if (m.death == null) {
+                    throw new IllegalStateException("you have not died in this world");
+                }
+                return new Target(m.deathDim, m.death[0], m.death[1], m.death[2], false, "death point");
             }
-            Marks m = marks();
-            String dim = p.level().dimension().location().toString();
-            switch (to == null ? "" : to.toLowerCase(java.util.Locale.ROOT)) {
-                case "death" -> {
-                    if (m.death == null) {
-                        throw new IllegalStateException("you have not died in this world");
-                    }
-                    return new Target(m.deathDim, m.death[0], m.death[1], m.death[2], false, "death point");
+            case "spawn" -> {
+                return new Target(Level.OVERWORLD.location().toString(), 0, 0, 0, true, "world spawn");
+            }
+            case "visited" -> {
+                if (x == null || y == null || z == null) {
+                    throw new IllegalArgumentException("visited needs x, y and z");
                 }
-                case "spawn" -> {
-                    return new Target(Level.OVERWORLD.location().toString(), 0, 0, 0, true, "world spawn");
-                }
-                case "visited" -> {
-                    if (x == null || y == null || z == null) {
-                        throw new IllegalArgumentException("visited needs x, y and z");
-                    }
-                    for (int dx = -1; dx <= 1; dx++) {
-                        for (int dy = -1; dy <= 1; dy++) {
-                            for (int dz = -1; dz <= 1; dz++) {
-                                if (m.visited.contains(cell(dim, x + dx * 4, y + dy * 4, z + dz * 4))) {
-                                    return new Target(dim, x, y, z, false, "visited place");
-                                }
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        for (int dz = -1; dz <= 1; dz++) {
+                            if (m.visited.contains(cell(dim, x + dx * 4, y + dy * 4, z + dz * 4))) {
+                                return new Target(dim, x, y, z, false, "visited place");
                             }
                         }
                     }
-                    throw new IllegalArgumentException("you have never stood near " + x + " " + y + " " + z
-                            + " in this dimension; only places you have been to are allowed");
                 }
-                case "vein" -> {
-                    if (x == null || z == null) {
-                        throw new IllegalArgumentException("vein needs the x and z of a vein centre from ore_map");
-                    }
-                    if (p.level().dimensionType().hasCeiling()) {
-                        throw new IllegalArgumentException("vein teleport lands on the surface; this dimension has a roof");
-                    }
-                    if (!ArenaServer.gtLoaded() || !GtVeins.known(x, z)) {
-                        throw new IllegalArgumentException("no vein on your map is centred near " + x + " " + z);
-                    }
-                    return new Target(dim, x, 0, z, true, "vein marker");
-                }
-                default -> {
-                    NamedMark nm = m.named.get(to == null ? "" : to.strip().toLowerCase(java.util.Locale.ROOT));
-                    if (nm == null) {
-                        throw new IllegalArgumentException("to must be one of your marks " + m.named.keySet()
-                                + ", death, spawn, visited (with x y z) or vein (with x z)");
-                    }
-                    return new Target(nm.dim, nm.x, nm.y, nm.z, false, "mark " + to.strip().toLowerCase(java.util.Locale.ROOT));
-                }
+                throw new IllegalArgumentException("you have never stood near " + x + " " + y + " " + z
+                        + " in this dimension; only places you have been to are allowed");
             }
-        });
+            case "vein" -> {
+                if (x == null || z == null) {
+                    throw new IllegalArgumentException("vein needs the x and z of a vein centre from ore_map");
+                }
+                if (p.level().dimensionType().hasCeiling()) {
+                    throw new IllegalArgumentException("vein teleport lands on the surface; this dimension has a roof");
+                }
+                if (!ArenaServer.gtLoaded() || !GtVeins.known(x, z)) {
+                    throw new IllegalArgumentException("no vein on your map is centred near " + x + " " + z);
+                }
+                return new Target(dim, x, 0, z, true, "vein marker");
+            }
+            default -> {
+                NamedMark nm = m.named.get(to == null ? "" : to.strip().toLowerCase(java.util.Locale.ROOT));
+                if (nm == null) {
+                    throw new IllegalArgumentException("to must be one of your marks " + m.named.keySet()
+                            + ", death, spawn, visited (with x y z) or vein (with x z)");
+                }
+                return new Target(nm.dim, nm.x, nm.y, nm.z, false, "mark " + to.strip().toLowerCase(java.util.Locale.ROOT));
+            }
+        }
+    }
+
+    static JsonObject teleport(String to, Integer x, Integer y, Integer z) {
+        Target t = onClient(() -> resolve(to, x, y, z));
 
         var server = Minecraft.getInstance().getSingleplayerServer();
         JsonObject done;
