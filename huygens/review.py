@@ -5,9 +5,9 @@ topics with such facts not yet read as a whole (duplicates in other words show o
 run into the general level, every candidate not yet promoted or skipped. A curation session gets it by `queue`,
 and when a session ends with the queue not empty, another pass is started on what is left.
 
-The audit: the changes a session made that decide what is true (verified, refuted, merged, promoted) are listed
-from the memory before and after; an independent session judges a sample against the evidence, and what it rejects
-is put back as it was.
+The audit: the changes a session made that decide what is true (verified, refuted, merged, promoted, a checked claim
+reworded) are listed from the memory before and after; an independent session judges a sample against the evidence,
+and what it rejects is put back as it was.
 """
 
 from __future__ import annotations
@@ -66,8 +66,8 @@ def mark_reviewed(f: dict[str, Any]):
 # ------------------------------------------------------------ audit
 
 def changes(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
-    """Decisions about truth made between two states of a memory: statuses set to verified or refuted, merges, and
-    new verified or refuted entries (promotions)."""
+    """Decisions about truth made between two states of a memory: statuses set to verified or refuted, merges,
+    new verified or refuted entries (promotions), and verified or refuted claims that now say something else."""
     old = {f["id"]: f for f in before.get("facts", [])}
     out = []
     for f in after.get("facts", []):
@@ -83,12 +83,15 @@ def changes(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any
         elif prev["status"] != f["status"] and f["status"] in ("verified", "refuted"):
             out.append({"kind": f["status"], "id": f["id"], "text": f["text"], "was": prev["status"],
                         "evidence": [e for e in f["evidence"] if e not in prev["evidence"]][-2:] or f["evidence"][-1:]})
+        elif prev["text"] != f["text"] and f["status"] in ("verified", "refuted"):
+            out.append({"kind": "reworded", "id": f["id"], "text": f["text"], "status": f["status"],
+                        "was": prev["text"], "evidence": f["evidence"][-3:]})
     return out
 
 
 def sample(items: list[dict[str, Any]], n: int = 10) -> list[dict[str, Any]]:
-    """Refutations first (they take a claim away), then merges, then verifications."""
-    order = {"refuted": 0, "new refuted": 0, "merge": 1, "verified": 2, "new verified": 2}
+    """Refutations first (they take a claim away), then merges and rewordings, then verifications."""
+    order = {"refuted": 0, "new refuted": 0, "merge": 1, "reworded": 1, "verified": 2, "new verified": 2}
     return sorted(items, key=lambda c: order.get(c["kind"], 3))[:n]
 
 

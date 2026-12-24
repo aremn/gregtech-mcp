@@ -136,9 +136,10 @@ data are not evidence). Guards, all by script:
 - a queue (`huygens/review.py`): facts changed since they were reviewed, candidate duplicate pairs, topics to read
   whole (where duplicates in other words show), candidates to promote; while it is not empty another pass starts
   (three at most), and what is left goes into the report;
-- verified or refuted must cite calls (run#episode.call) that exist and contain what the verdict quotes;
-- an independent audit session judges a sample of the decisions (refutations, merges, verifications, promotions)
-  against the evidence, and those it rejects are put back;
+- verified or refuted must cite calls (run#episode.call) that exist and contain at least half of the words the
+  verdict quotes. A wrong number among right words passes this check and is left to the audit;
+- an independent audit session judges a sample of the decisions (refutations, merges, rewordings of
+  checked facts, verifications, promotions) against the evidence, and those it rejects are put back;
 - nothing on the general level is deleted: merges keep all evidence, wrong facts are refuted and kept.
 Reports, transcripts and the memory before each session stay in `<run>/curator/`; the orchestrator log gets one line
 per step. Curator time is not active time.

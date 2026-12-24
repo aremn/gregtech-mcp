@@ -100,6 +100,18 @@ class Curation(unittest.TestCase):
         after = {"facts": [fact("F10", merged=["F1", "F2"], status="refuted")]}
         self.assertEqual([c["kind"] for c in review.changes(before, after)], ["refuted"])
 
+    def test_a_checked_claim_that_says_something_else_is_audited(self):
+        checked, open_one = fact("F1", "needs 32 EU", "verified"), fact("F2", "maybe", "observed")
+        before = {"facts": [checked, open_one]}
+        self.fill(self.kb, json.loads(json.dumps(before["facts"])))
+        for id in ("F1", "F2"):
+            self.assertTrue(asyncio.run(self.curator.fact_set(id, "edit", text="needs 512 EU"))["ok"])
+        after = Memory(self.kb.folder)
+        (change,) = review.changes(before, after.data)
+        self.assertEqual((change["kind"], change["id"], change["was"]), ("reworded", "F1", "needs 32 EU"))
+        review.revert(after, before, change)
+        self.assertEqual(after.fact("F1")["text"], "needs 32 EU")
+
     def test_a_run_adds_only_its_own_confirmations(self):
         self.fill(self.kb, [fact("F7", confirm=10)])
         copy = fact("F1", confirm=11, kb="F7")

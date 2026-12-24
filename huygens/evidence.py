@@ -159,8 +159,9 @@ class Evidence:
 
 
 def supports(ev: "Evidence", seen: str) -> tuple[bool, str]:
-    """Does `seen` cite real calls and quote what they showed? Every ref in it must exist, and most of its own words
-    (numbers included) must occur in the cited calls. The check a curator cannot talk its way around."""
+    """Does `seen` cite real calls and quote what they showed? Every ref in it must exist, and at least half of its
+    own words must occur in the cited calls. This stops invented citations, not a wrong number among right words: that
+    is for the audit to catch."""
     refs = re.findall(r"[\w.-]+#\d+\.\d+", seen)
     if not refs:
         return False, "cite the call it rests on (run#episode.call)"
