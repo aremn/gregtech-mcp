@@ -188,6 +188,9 @@ class Run:
         refreshed (the retro of the last session). Returns the active seconds and the episode number to go on from."""
         run = json.loads((self.paths.root / "run.json").read_text(encoding="utf-8"))
         ended = json.loads((self.paths.root / "summary.json").read_text(encoding="utf-8"))
+        if run.get("slot", 1) != self.cfg.slot:
+            raise SystemExit(f"{self.id} was played in slot {run.get('slot', 1)}; its world is there")
+        run.setdefault("rules", "strict")  # runs from before the option, as the Referee reads them
         cap = self.cfg.max_budget_min
         if self.opts.budget_min is not None and cap is not None and self.opts.budget_min > cap:
             raise SystemExit(f"budget {self.opts.budget_min} min exceeds max_budget_min {cap} in arena.local.json")
@@ -245,6 +248,7 @@ class Run:
         prev_summary = json.loads((prev / "summary.json").read_text(encoding="utf-8"))
         if prev_run.get("slot", 1) != self.cfg.slot:
             raise SystemExit(f"{prev_id} was played in slot {prev_run.get('slot', 1)}; its world is there")
+        prev_run.setdefault("rules", "strict")  # runs from before the option, as the Referee reads them
         # A campaign keeps its conditions: these always come from the previous session, and a different value on the
         # command line (or its default) is ignored, said in the log so that nobody believes it applied.
         for key in ("category", "rules", "episode_actions", "effort", "model", "difficulty"):
@@ -273,6 +277,8 @@ class Run:
         if (prev / "referee_state.json").exists():
             state = json.loads((prev / "referee_state.json").read_text(encoding="utf-8"))
             state["violations"] = []  # a new protocol; teleports_seen stays, or old teleports would be logged again
+            for key in ("judge_seen", "session_marked"):  # verdicts and sessions are numbered from 1 in every run
+                state.pop(key, None)
             (self.paths.root / "referee_state.json").write_text(json.dumps(state, indent=1), encoding="utf-8")
         self.run_meta.update({
             "world": self.world, "seed_value": prev_run.get("seed_value"),
@@ -777,6 +783,11 @@ class Run:
                 (self.paths.root / "run.json").write_text(json.dumps(self.run_meta, indent=2), encoding="utf-8")
             active_s += max(0.0, res.seconds - excluded())
 
+            if res.stopped_by in ("budget", "stalled", "operator_stop", "partner_ended"):
+                end_reason = res.stopped_by
+                break
+            if res.stopped_by == "game_down" or self.game.api("GET", "/ping", timeout=5) is None:
+                self.recover()
             if res.rate_limited:
                 wait = (res.reset_at - time.time() + 60) if res.reset_at else RATE_LIMIT_FALLBACK_WAIT_S
                 wait = max(60.0, wait)
@@ -787,13 +798,9 @@ class Run:
                 if self.stop_requested():
                     end_reason = self.stop_reason()
                     break
+                episode += 1  # it has its transcript and its line in the index
                 continue  # the wait itself is not counted
 
-            if res.stopped_by in ("budget", "stalled", "operator_stop", "partner_ended"):
-                end_reason = res.stopped_by
-                break
-            if res.stopped_by == "game_down" or self.game.api("GET", "/ping", timeout=5) is None:
-                self.recover()
             if res.exit_code not in (0, None) and not self.network_ok():
                 # The API or the proxy is unreachable: not the Player's failure. Wait with the game paused.
                 if not self.wait_for_network():
@@ -1050,7 +1057,8 @@ def close_crashed(cfg: Config, run_id: str):
         cfg = load_config(slot)  # the run's own game
     # A Player session outlives a killed orchestrator when it was not in its process tree: stop it first.
     subprocess.run(["powershell", "-NoProfile", "-Command",
-                    "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*" + str(root / "mcp.json")
+                    "Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -like '*"
+                    + str(root / "mcp.json")
                     + "*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"],
                    capture_output=True, timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     game = Game(cfg)

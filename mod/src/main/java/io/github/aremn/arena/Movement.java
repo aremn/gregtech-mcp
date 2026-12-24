@@ -194,7 +194,8 @@ final class Movement {
                 BlockPos c = BlockPos.containing(x, box.minY, z);
                 var inside = level.getBlockState(c).getCollisionShape(level, c);
                 boolean wall = !inside.isEmpty() && c.getY() + inside.max(Direction.Axis.Y) > box.minY + 0.01;
-                if (!wall && deadlyFall(level, c) == null) {
+                BlockPos under = BlockPos.containing(x, box.minY - 0.1, z);
+                if (!wall && !level.getBlockState(under).getCollisionShape(level, under).isEmpty()) {
                     return true;
                 }
             }
