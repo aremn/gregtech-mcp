@@ -120,6 +120,18 @@ class Batch(McpTest):
         _first, second, third = run(batch())
         return game, second, third
 
+    def test_a_lost_connection_stops_the_calls_that_were_waiting(self):
+        def fail(_body):
+            raise error
+
+        for error in (M.httpx.ReadTimeout("slow"), M.httpx.ReadError("closed")):
+            with self.subTest(error=error):
+                self.setUp()
+                game, second, third = self.send(fail)
+                self.assertEqual(game.paths(), ["/move"])
+                for refused in (second, third):
+                    self.assertTrue(refused["error"].startswith("INTERRUPTED"))
+
     def test_a_danger_stops_the_calls_that_were_waiting(self):
         game, second, third = self.send({"ok": True, "alerts": ["IN LAVA"]})
         self.assertEqual(game.paths(), ["/move"])

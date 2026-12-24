@@ -100,6 +100,14 @@ def _kind(alert: str) -> str | None:
     return next((k for k in DANGER_KINDS if alert.startswith(k)), None)
 
 
+def _cut_if_failed(result: dict[str, Any], method: str):
+    """The rest of a batch was sent in the belief that its earlier actions work."""
+    global _cut
+    failed = result.get("ok") is False or ("error" in result and "ok" not in result)
+    if failed and method == "POST" and _in_action.get() and _cut is None:
+        _cut = (_turn(), f"a call failed: {str(result.get('error') or result.get('result'))[:160]}")
+
+
 def _watch(result: dict[str, Any], method: str):
     """After every call: arm new dangers and cut the batch on a new danger or a failed action."""
     global _cut
@@ -113,9 +121,7 @@ def _watch(result: dict[str, Any], method: str):
             continue
         _armed[k] = alert
         _cut = (_turn(), alert)
-    failed = result.get("ok") is False or ("error" in result and "ok" not in result)
-    if failed and method == "POST" and _in_action.get() and _cut is None:
-        _cut = (_turn(), f"a call failed: {str(result.get('error') or result.get('result'))[:160]}")
+    _cut_if_failed(result, method)
 
 
 def _interrupted(escape: bool) -> dict[str, Any] | None:
@@ -198,10 +204,11 @@ async def _call(method: str, path: str, **kwargs) -> dict[str, Any]:
                 _actions -= 1
                 return refused
             resp = await _client.request(method, path, **kwargs)
-    except httpx.ConnectError:
-        return {"ok": False, "error": "the game is not reachable right now; wait_idle a little and retry"}
-    except httpx.TimeoutException:
-        return {"ok": False, "error": "the game did not answer in time; retry"}
+    except httpx.TransportError as e:
+        res = {"ok": False, "error": "the game did not answer in time; retry" if isinstance(e, httpx.TimeoutException)
+               else "the game is not reachable right now; wait_idle a little and retry"}
+        _cut_if_failed(res, method)
+        return res
     res = resp.json()
     if isinstance(res, dict):
         _remember_lava(res)
