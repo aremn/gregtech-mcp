@@ -5,8 +5,10 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -178,12 +180,26 @@ final class Movement {
             return null;
         }
         // At an edge the body's middle is already over a hole that is one block wide, and `next` is behind it.
-        // Stepping back from that hole is allowed.
-        Vec3 step = pos.add(dir.scale(LOOK_AHEAD / 3));
-        BlockPos near = BlockPos.containing(step);
-        Vec3 middle = Vec3.atCenterOf(near);
-        String fall = middle.distanceTo(step) < middle.distanceTo(pos) ? deadlyFall(level, near) : null;
-        return fall != null ? fall : deadlyFall(level, ahead);
+        // While a part of the body still stands on something after the step, it does not fall: it may step back.
+        Vec3 step = dir.scale(LOOK_AHEAD / 3);
+        String fall = deadlyFall(level, BlockPos.containing(pos.add(step)));
+        return fall != null && !stands(level, p.getBoundingBox().move(step)) ? fall : deadlyFall(level, ahead);
+    }
+
+    /** A corner of the body is over a floor. The top of a wall that the body touches is no floor. */
+    private static boolean stands(Level level, AABB body) {
+        var box = body.deflate(0.05, 0, 0.05);
+        for (double x : new double[]{box.minX, box.maxX}) {
+            for (double z : new double[]{box.minZ, box.maxZ}) {
+                BlockPos c = BlockPos.containing(x, box.minY, z);
+                var inside = level.getBlockState(c).getCollisionShape(level, c);
+                boolean wall = !inside.isEmpty() && c.getY() + inside.max(Direction.Axis.Y) > box.minY + 0.01;
+                if (!wall && deadlyFall(level, c) == null) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static String deadlyFall(Level level, BlockPos from) {
