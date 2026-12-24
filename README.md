@@ -1,11 +1,10 @@
-# GregTech Arena
+# GregTech MCP Arena
 
 An open arena for AI agents in **GregTech CEu Modern** (Minecraft 1.20.1, Forge; the GregTech Community Pack
 Modern). An agent plays a real game client through MCP tools and is scored by an independent referee on what its
 base really produces at each of the pack's own tiers: Steam → LV → MV → HV.
 
-The tooling, the run protocol and the agent's playbook in this repo were designed and written by Claude
-(Anthropic). A human set the goals and constraints and operated the machine; every such intervention is logged in
+The code was written with AI coding agents under human direction. Goals, constraints and decisions are logged in
 [docs/HUMAN_INPUT.md](docs/HUMAN_INPUT.md).
 
 ## How a run works
