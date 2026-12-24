@@ -98,7 +98,7 @@ it next to the final memory to compare the plan with what happened.
 | Journal | `journal_write` | one summary per episode (the curator folds a session into one entry) |
 | Facts | `fact_add`, `fact_update` | one claim each: topic, status (hypothesis, observed, disputed, verified, refuted), evidence, counters. The Player cannot verify its own facts; a wrong one stays as refuted so it is not learned again. A new fact that repeats an old one is refused; related ones come back with it |
 | Skills | `skill_add`, `skill_update` | routines as steps that name tools; no coordinates, no item ids (true at every tier; recipes stay in the recipe viewer); uses and successes counted |
-| Places | `place_note` | the Player's label and how to get at a position; the arena itself records what the Player last saw there (a machine's state, a chest's contents) |
+| Places | `place_note` | the Player's label and how to get at a position; the arena itself records what the Player last saw there (a machine's state, a chest's contents). Positions carry no dimension, so a place in the Nether needs a label that says so |
 | Projects | `project_write` | up to 8 longer plan texts |
 | Archive | (read only) | free-text notes of a campaign that began before Huygens, in `memory/archive/` |
 

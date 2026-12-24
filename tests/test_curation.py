@@ -30,6 +30,23 @@ def skill(id, uses, ok, **more):
             "uses": uses, "ok": ok, "failures": [], "created": "c", "updated": "u", **more}
 
 
+class Import(unittest.TestCase):
+    def test_a_campaign_gets_the_corrected_version_of_a_skill(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            kb, run = Memory(Path(tmp) / "kb"), Memory(Path(tmp) / "run")
+            kb.data["skills"] = [skill("S1", 5, 5), skill("S2", 5, 5, name="smelt")]
+            general.import_into(run, kb, "run#0")
+            first, second = run.data["skills"]
+            first.update({"uses": 4, "ok": 1})
+            self.assertEqual(general.import_into(run, kb, "run#1"), {"added": 0, "refreshed": 0})
+            kb.data["skills"][0].update({"steps": ["quests twice"], "updated": "later"})
+            kb.data["skills"][1].update({"status": "retired", "updated": "later"})
+            self.assertEqual(general.import_into(run, kb, "run#2"), {"added": 0, "refreshed": 2})
+            self.assertEqual((first["steps"], first["uses"], first["ok"], first["status"]),
+                             (["quests twice"], 4, 1, "proven"))
+            self.assertEqual(second["status"], "retired")
+
+
 class Lock(unittest.TestCase):
     def test_a_killed_retro_leaves_no_lock(self):
         with tempfile.TemporaryDirectory() as tmp:

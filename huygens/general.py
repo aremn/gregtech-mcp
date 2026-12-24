@@ -31,7 +31,8 @@ def exists() -> bool:
 
 def import_into(run: Memory, kb: Memory, where: str) -> dict[str, int]:
     """Brings the general facts and skills into a run's memory, or refreshes the copies it has. Refuted ones come too:
-    they keep a false claim from being learned again."""
+    they keep a false claim from being learned again. A refreshed skill keeps the run's own counts and status, but a
+    skill retired on either level stays retired."""
     added = refreshed = 0
     by_kb = {f.get("kb"): f for f in run.data["facts"] if f.get("kb")}
     for g in kb.data["facts"]:
@@ -47,14 +48,22 @@ def import_into(run: Memory, kb: Memory, where: str) -> dict[str, int]:
             mine.update({"text": g["text"], "status": g["status"], "topic": g["topic"], "kb_version": g["updated"],
                          "updated": where, "reviewed": where})
             refreshed += 1
-    names = {s.get("kb") for s in run.data["skills"]}
+    skills = {s["kb"]: s for s in run.data["skills"] if s.get("kb")}
     for g in kb.data["skills"]:
-        if g["id"] in names or g["status"] == "retired":
+        body = {k: g[k] for k in ("name", "when", "steps", "expect", "pitfalls")}
+        if mine := skills.get(g["id"]):
+            if mine.get("kb_version") != g["updated"]:
+                mine.update({**body, "kb_version": g["updated"], "updated": where})
+                if g["status"] == "retired":
+                    mine["status"] = "retired"
+                refreshed += 1
+            continue
+        if g["status"] == "retired":
             continue
         if any(s["name"].lower() == g["name"].lower() for s in run.data["skills"]):
             continue
-        run.data["skills"].append({**{k: g[k] for k in ("name", "when", "steps", "expect", "pitfalls", "status")},
-                                   "id": run._next_id("S"), "kb": g["id"], "uses": 0, "ok": 0, "failures": [],
+        run.data["skills"].append({**body, "status": g["status"], "id": run._next_id("S"), "kb": g["id"],
+                                   "kb_version": g["updated"], "uses": 0, "ok": 0, "failures": [],
                                    "created": where, "updated": where})
         added += 1
     run.save()
