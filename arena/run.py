@@ -1060,7 +1060,7 @@ def close_crashed(cfg: Config, run_id: str):
         raise SystemExit(f"no status.json in {root}: nothing to close")
     alive = subprocess.run(["powershell", "-NoProfile", "-Command",
                             "Get-CimInstance Win32_Process | Where-Object { $_.Name -like 'python*' -and $_.CommandLine -match "
-                            "'arena run.*--id[ =]+\"?" + re.escape(run_id) + "(\"|\\s|$)' } | Select-Object -ExpandProperty ProcessId"],
+                            "'arena run.*--id\"?[ =]+\"?" + re.escape(run_id) + "(\"|\\s|$)' } | Select-Object -ExpandProperty ProcessId"],
                            capture_output=True, text=True, timeout=60,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.split()
     # `arena run --resume` closes its own run: the match is this process, and the launcher of a virtual environment.

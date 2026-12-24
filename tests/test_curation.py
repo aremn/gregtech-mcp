@@ -52,13 +52,14 @@ class Import(unittest.TestCase):
             kb, run = Memory(Path(tmp) / "kb"), Memory(Path(tmp) / "run")
             kb.data["facts"] = [fact("F1"), fact("F2")]
             general.import_into(run, kb, "run#0")
+            run.data["facts"][1]["contradict"] = 2
             run.data["facts"][1]["evidence"].append({"where": "run#1", "seen": "own", "by": "player", "says": "for"})
             kb.data["facts"] = [fact("F3", "both", merged=["F1", "F2"])]
             general.import_into(run, kb, "run#2")
             (only,) = run.data["facts"]
             self.assertEqual((only["kb"], only["text"]), ("F3", "both"))
             self.assertIn("own", [e["seen"] for e in only["evidence"]])
-            self.assertEqual((only["confirm"], only["contradict"]), (2 * fact("F1")["confirm"], 2 * fact("F1")["contradict"]))
+            self.assertEqual((only["confirm"], only["contradict"]), (2, 2))
             self.assertEqual(general.import_into(run, kb, "run#3"), {"added": 0, "refreshed": 0})
 
 
