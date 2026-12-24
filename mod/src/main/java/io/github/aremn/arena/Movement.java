@@ -72,9 +72,7 @@ final class Movement {
         if (mc.screen != null) {
             throw new IllegalStateException("close the open screen first (" + mc.screen.getClass().getSimpleName() + " is open)");
         }
-        if (holding != null || walking != null) {
-            throw new IllegalStateException("already moving");
-        }
+        requireFree();
         List<KeyMapping> keys = new ArrayList<>();
         int forward = 0, strafe = 0;
         for (String k : keysSpec.toLowerCase(Locale.ROOT).split("[ ,+]+")) {
@@ -98,6 +96,7 @@ final class Movement {
             }
         }
         int ticks = (int) Math.max(1, Math.min(MAX_TICKS, Math.round(seconds * 20)));
+        dropAnswered(mc);
         holding = new Hold(keys, ticks, p.position(), risky, keys.contains(mc.options.keyShift),
                 Integer.signum(forward), Integer.signum(strafe));
         holding.stopped = danger(mc, p, holding);
@@ -107,6 +106,20 @@ final class Movement {
             keys.forEach(key -> key.setDown(true));
         }
         return holding.done;
+    }
+
+    /** A move that a pause cut short is answered at once and comes to rest after the pause: the next move may start. */
+    private static void requireFree() {
+        if (walking != null || (holding != null && !holding.done.isDone())) {
+            throw new IllegalStateException("already moving");
+        }
+    }
+
+    private static void dropAnswered(Minecraft mc) {
+        if (holding != null) {
+            mc.options.keyShift.setDown(false);
+            holding = null;
+        }
     }
 
     private static String danger(Minecraft mc, LocalPlayer p, Hold h) {
@@ -165,8 +178,12 @@ final class Movement {
             return null;
         }
         // At an edge the body's middle is already over a hole that is one block wide, and `next` is behind it.
-        String near = deadlyFall(level, BlockPos.containing(pos.add(dir.scale(LOOK_AHEAD / 3))));
-        return near != null ? near : deadlyFall(level, ahead);
+        // Stepping back from that hole is allowed.
+        Vec3 step = pos.add(dir.scale(LOOK_AHEAD / 3));
+        BlockPos near = BlockPos.containing(step);
+        Vec3 middle = Vec3.atCenterOf(near);
+        String fall = middle.distanceTo(step) < middle.distanceTo(pos) ? deadlyFall(level, near) : null;
+        return fall != null ? fall : deadlyFall(level, ahead);
     }
 
     private static String deadlyFall(Level level, BlockPos from) {
@@ -238,9 +255,7 @@ final class Movement {
         if (mc.screen != null) {
             throw new IllegalStateException("close the open screen first");
         }
-        if (holding != null || walking != null) {
-            throw new IllegalStateException("already moving");
-        }
+        requireFree();
         if (ArenaServer.baritoneLoaded() && BaritoneBridge.busy()) {
             throw new IllegalStateException("Baritone is moving you: baritone_stop first");
         }
@@ -250,6 +265,7 @@ final class Movement {
             throw new IllegalArgumentException(String.format(Locale.ROOT, "%.0f blocks away; walk_to goes up to %.0f"
                     + " (use Baritone goto for longer ways)", dist, MAX_WALK));
         }
+        dropAnswered(mc);
         walking = new Walk(target, Math.max(0.3, within), risky, p.position(), (int) (dist * 8) + 60);
         return walking.done;
     }
